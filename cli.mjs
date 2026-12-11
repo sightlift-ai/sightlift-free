@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SightLift Free for Claude: the command Claude runs, in chat's code sandbox, in Cowork, or in Claude Code.
+// SightLift Me for Claude: the command Claude runs, in chat's code sandbox, in Cowork, or in Claude Code.
 // Each free tool is a command of its own; the first, work-with-ai, reads one person's
 // Claude history where it already is and shows the read as one page.
 // It reads only the files it is given, writes only into its output folder, and sends nothing anywhere.

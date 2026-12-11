@@ -1,6 +1,6 @@
 # Security
 
-SightLift Free for Claude runs inside the person's own Claude.
+SightLift Me for Claude runs inside the person's own Claude.
 It reads their Claude history where it already is, writes one folder, and makes no network request.
 A report that it sends data anywhere, reads more than its README says, or can be made to follow instructions planted in a conversation is a security report.
 

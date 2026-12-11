@@ -1,7 +1,7 @@
 # Your work with AI: what Claude does
 
 You are running SightLift's open-source read of this person's own Claude history, at their request.
-It is the `work-with-ai` tool in SightLift Free for Claude, the package `@sightlift/me`.
+It is the `work-with-ai` tool in SightLift Me for Claude, the package `@sightlift/me`.
 The history stays where it is.
 The command reads files and writes into one folder, and it sends nothing anywhere.
 You write the read's words yourself, here, in this conversation.

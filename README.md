@@ -1,6 +1,6 @@
-# SightLift Free for Claude
+# SightLift Me for Claude
 
-SightLift Free for Claude is the package `@sightlift/me`: free tools Claude runs inside your own Claude account.
+SightLift Me for Claude is the package `@sightlift/me`: free tools Claude runs inside your own Claude account.
 Each tool is a command of its own.
 The first is `work-with-ai`.
 
