@@ -1,0 +1,1424 @@
+{
+ "read": {
+  "span": {
+   "from": "2026-09-26",
+   "to": "2026-12-04",
+   "days": 70
+  },
+  "sources": {
+   "code": 8,
+   "cowork": 34
+  },
+  "files": 42,
+  "conversations": 42,
+  "activeDays": 30,
+  "byDay": {
+   "2026-12-02": 2,
+   "2026-11-23": 1,
+   "2026-11-15": 1,
+   "2026-11-09": 4,
+   "2026-11-03": 1,
+   "2026-12-01": 2,
+   "2026-11-20": 1,
+   "2026-10-29": 1,
+   "2026-12-03": 3,
+   "2026-11-25": 2,
+   "2026-11-17": 2,
+   "2026-11-14": 1,
+   "2026-11-01": 2,
+   "2026-11-29": 1,
+   "2026-11-21": 2,
+   "2026-11-13": 1,
+   "2026-11-05": 2,
+   "2026-10-28": 1,
+   "2026-10-24": 1,
+   "2026-10-20": 1,
+   "2026-10-16": 1,
+   "2026-10-12": 1,
+   "2026-10-08": 1,
+   "2026-10-04": 1,
+   "2026-09-30": 1,
+   "2026-09-26": 1,
+   "2026-10-27": 1,
+   "2026-10-18": 1,
+   "2026-10-09": 1,
+   "2026-11-27": 1
+  },
+  "prompts": 620,
+  "steps": 99,
+  "longest": [
+   {
+    "title": "Fix the login redirect",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-12-03",
+    "last": "2026-12-03"
+   },
+   {
+    "title": "Fix the flaky export test",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-25",
+    "last": "2026-11-25"
+   },
+   {
+    "title": "Fix the date picker crash",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-17",
+    "last": "2026-11-17"
+   }
+  ],
+  "phrases": [
+   {
+    "text": "call transcript into crm notes",
+    "conversations": 7,
+    "prompts": 7,
+    "shown": "call transcript into CRM notes"
+   },
+   {
+    "text": "crm notes with next steps",
+    "conversations": 7,
+    "prompts": 7,
+    "shown": "CRM notes with next steps"
+   },
+   {
+    "text": "make the next steps shorter",
+    "conversations": 7,
+    "prompts": 7,
+    "shown": "make the next steps shorter"
+   },
+   {
+    "text": "sales call transcript into crm",
+    "conversations": 7,
+    "prompts": 7,
+    "shown": "sales call transcript into CRM"
+   },
+   {
+    "text": "turn this sales call transcript",
+    "conversations": 7,
+    "prompts": 7,
+    "shown": "Turn this sales call transcript"
+   }
+  ],
+  "retyped": [
+   {
+    "shown": "Turn this sales call transcript into CRM notes with next steps, owners, and…",
+    "conversations": 7,
+    "days": [
+     "2026-10-09",
+     "2026-10-18",
+     "2026-10-27",
+     "2026-11-05",
+     "2026-11-14",
+     "2026-11-23",
+     "2026-12-02"
+    ],
+    "words": 14,
+    "titles": [
+     4,
+     12,
+     19,
+     26,
+     32,
+     35,
+     38
+    ]
+   },
+   {
+    "shown": "Write the AI usage update for the exec team covering Q3 from these notes",
+    "conversations": 6,
+    "days": [
+     "2026-11-03",
+     "2026-11-09",
+     "2026-11-15",
+     "2026-11-21",
+     "2026-11-27",
+     "2026-12-03"
+    ],
+    "words": 14,
+    "titles": [
+     3,
+     9,
+     14,
+     18,
+     21,
+     27
+    ]
+   }
+  ],
+  "skillsUsed": [
+   {
+    "name": "follow-up-email",
+    "runs": 4,
+    "last30": 3,
+    "prior30": 1,
+    "last": "2026-12-02",
+    "conversations": 1
+   },
+   {
+    "name": "exec-ai-update",
+    "runs": 2,
+    "last30": 1,
+    "prior30": 1,
+    "last": "2026-12-01",
+    "conversations": 1
+   }
+  ],
+  "shipped": {
+   "conversations": 42,
+   "files": 23,
+   "commit": 5,
+   "push": 5,
+   "prOpened": 5,
+   "prMerged": 0,
+   "tests": 5,
+   "withCommit": [
+    1,
+    10,
+    16,
+    23,
+    28
+   ],
+   "withPR": [
+    1,
+    10,
+    16,
+    23,
+    28
+   ],
+   "byDay": {
+    "2026-12-03": 1,
+    "2026-11-25": 1,
+    "2026-11-17": 1,
+    "2026-11-09": 1,
+    "2026-11-01": 1
+   },
+   "convsWithCommit": 5,
+   "convsWithPR": 5,
+   "made": {
+    "emails": 4,
+    "docs": 14,
+    "decks": 3,
+    "sheets": 4
+   },
+   "madeIn": {
+    "emails": [
+     5,
+     12,
+     19,
+     26
+    ],
+    "docs": [
+     11,
+     29,
+     13,
+     20,
+     2,
+     24,
+     36,
+     31,
+     34,
+     42,
+     6,
+     15,
+     22,
+     30
+    ],
+    "decks": [
+     3,
+     9,
+     39
+    ],
+    "sheets": [
+     17,
+     33,
+     41,
+     40
+    ]
+   }
+  },
+  "models": {
+   "list": [
+    {
+     "model": "claude-opus-5-5",
+     "replies": 24,
+     "input": 9600,
+     "output": 99600,
+     "cacheRead": 21060000,
+     "cacheWrite": 720000,
+     "cacheWrite1h": 720000,
+     "cacheWrite5m": 0,
+     "conversations": 20,
+     "last30": 14,
+     "prior30": 8,
+     "usd": 12,
+     "priced": true
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "replies": 12,
+     "input": 4800,
+     "output": 52500,
+     "cacheRead": 10260000,
+     "cacheWrite": 360000,
+     "cacheWrite1h": 360000,
+     "cacheWrite5m": 0,
+     "conversations": 12,
+     "last30": 8,
+     "prior30": 3,
+     "usd": 3,
+     "priced": true
+    },
+    {
+     "model": "claude-haiku-4-5-20251001",
+     "replies": 11,
+     "input": 4400,
+     "output": 49100,
+     "cacheRead": 9570000,
+     "cacheWrite": 330000,
+     "cacheWrite1h": 330000,
+     "cacheWrite5m": 0,
+     "conversations": 11,
+     "last30": 6,
+     "prior30": 5,
+     "usd": 1.87,
+     "priced": true
+    }
+   ],
+   "byDay": {
+    "2026-12-02": 0.93,
+    "2026-11-23": 0.45,
+    "2026-11-15": 0.54,
+    "2026-11-09": 0.83,
+    "2026-11-03": 0.19,
+    "2026-12-01": 0.43,
+    "2026-11-20": 0.47,
+    "2026-10-29": 0.18,
+    "2026-12-03": 1.15,
+    "2026-11-25": 0.7,
+    "2026-11-17": 0.87,
+    "2026-11-14": 1.04,
+    "2026-11-01": 1.02,
+    "2026-11-29": 0.24,
+    "2026-11-21": 1.06,
+    "2026-11-13": 0.21,
+    "2026-11-05": 0.86,
+    "2026-10-28": 0.28,
+    "2026-10-24": 0.18,
+    "2026-10-20": 0.54,
+    "2026-10-16": 0.45,
+    "2026-10-12": 0.24,
+    "2026-10-08": 0.17,
+    "2026-10-04": 0.47,
+    "2026-09-30": 0.5,
+    "2026-09-26": 0.27,
+    "2026-10-27": 0.99,
+    "2026-10-18": 0.44,
+    "2026-10-09": 1.06,
+    "2026-11-27": 0.16
+   },
+   "usd": 16.87,
+   "unpriced": 0
+  },
+  "titles": [
+   {
+    "title": "Fix the login redirect",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-12-03",
+    "last": "2026-12-03",
+    "whole": true,
+    "usd": 1.03,
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   {
+    "title": "Pricing page copy",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-12-03",
+    "last": "2026-12-03",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Exec AI update, Q3",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-12-03",
+    "last": "2026-12-03",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "CRM notes: Northwind call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-12-02",
+    "last": "2026-12-02",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Follow-ups",
+    "source": "cowork",
+    "steps": 4,
+    "prompts": 1,
+    "tools": [
+     "Skill"
+    ],
+    "first": "2026-12-02",
+    "last": "2026-12-02",
+    "whole": true,
+    "usd": 0.57,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Call prep: Acme",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-12-01",
+    "last": "2026-12-01",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Exec update with skill",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Skill"
+    ],
+    "first": "2026-12-01",
+    "last": "2026-12-01",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Fix the build",
+    "source": "code",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Bash"
+    ],
+    "first": "2026-11-29",
+    "last": "2026-11-29",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5",
+    "effort": "low"
+   },
+   {
+    "title": "Exec AI update, Oct",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-27",
+    "last": "2026-11-27",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Fix the flaky export test",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-25",
+    "last": "2026-11-25",
+    "whole": true,
+    "usd": 1.03,
+    "model": "claude-opus-5-5",
+    "effort": "xhigh"
+   },
+   {
+    "title": "Board memo, December",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-25",
+    "last": "2026-11-25",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "CRM notes: Contoso call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-23",
+    "last": "2026-11-23",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Hiring plan, sales",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-21",
+    "last": "2026-11-21",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Exec AI update, Nov",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-21",
+    "last": "2026-11-21",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Call prep: Initech",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-20",
+    "last": "2026-11-20",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Fix the date picker crash",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-17",
+    "last": "2026-11-17",
+    "whole": true,
+    "usd": 1.03,
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   {
+    "title": "Churn analysis, Q3",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-17",
+    "last": "2026-11-17",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Exec AI update, week 46",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-15",
+    "last": "2026-11-15",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "CRM notes: Fabrikam call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-14",
+    "last": "2026-11-14",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Onboarding doc, week one",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-13",
+    "last": "2026-11-13",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Exec AI update, week 47",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-09",
+    "last": "2026-11-09",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Call prep: Stark",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-09",
+    "last": "2026-11-09",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Fix the billing webhook",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-09",
+    "last": "2026-11-09",
+    "whole": true,
+    "usd": 1.03,
+    "model": "claude-opus-5-5",
+    "effort": "max"
+   },
+   {
+    "title": "Pricing page FAQ",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-09",
+    "last": "2026-11-09",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Fix the CI cache",
+    "source": "code",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Bash"
+    ],
+    "first": "2026-11-05",
+    "last": "2026-11-05",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5",
+    "effort": "medium"
+   },
+   {
+    "title": "CRM notes: Initech call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-05",
+    "last": "2026-11-05",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Exec AI update, week 48",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-03",
+    "last": "2026-11-03",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Fix the search ranking",
+    "source": "code",
+    "steps": 8,
+    "prompts": 1,
+    "tools": [
+     "Bash",
+     "Edit",
+     "Grep"
+    ],
+    "first": "2026-11-01",
+    "last": "2026-11-01",
+    "whole": true,
+    "usd": 1.03,
+    "model": "claude-opus-5-5",
+    "effort": "high"
+   },
+   {
+    "title": "Board memo, Q4 plan",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-11-01",
+    "last": "2026-11-01",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Call prep: Wayne",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-29",
+    "last": "2026-10-29",
+    "whole": true,
+    "usd": 0.23,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Hiring plan, support",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-28",
+    "last": "2026-10-28",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "CRM notes: Globex call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-27",
+    "last": "2026-10-27",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Churn analysis by plan",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-24",
+    "last": "2026-10-24",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Onboarding doc for sales",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-20",
+    "last": "2026-10-20",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "CRM notes: Umbrella call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-18",
+    "last": "2026-10-18",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Pricing page, enterprise tier",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-16",
+    "last": "2026-10-16",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Fix the lint step",
+    "source": "code",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Bash"
+    ],
+    "first": "2026-10-12",
+    "last": "2026-10-12",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5",
+    "effort": "low"
+   },
+   {
+    "title": "CRM notes: Hooli call",
+    "source": "cowork",
+    "steps": 1,
+    "prompts": 2,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-09",
+    "last": "2026-10-09",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-haiku-4-5-20251001"
+   },
+   {
+    "title": "Board memo, hiring section",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-08",
+    "last": "2026-10-08",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Hiring plan, 2027 budget",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-10-04",
+    "last": "2026-10-04",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Churn cohort sheet",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-09-30",
+    "last": "2026-09-30",
+    "whole": true,
+    "usd": 0.34,
+    "model": "claude-sonnet-5-5"
+   },
+   {
+    "title": "Onboarding checklist",
+    "source": "cowork",
+    "steps": 2,
+    "prompts": 1,
+    "tools": [
+     "Write"
+    ],
+    "first": "2026-09-26",
+    "last": "2026-09-26",
+    "whole": true,
+    "usd": 0.35,
+    "model": "claude-sonnet-5-5"
+   }
+  ],
+  "listed": 0,
+  "habits": {
+   "prompts": 620,
+   "thanks": 41,
+   "please": 38,
+   "questions": 63,
+   "late": 14,
+   "latest": "01:48",
+   "longestWords": 2140,
+   "one": {
+    "word": "shorter",
+    "times": 9
+   }
+  }
+ },
+ "claude": {
+  "summary": "You hand Claude your sales follow-through and keep the writing in your own voice.",
+  "topics": [
+   {
+    "label": "Sales calls",
+    "sentence": "You turn call transcripts into CRM notes and prep for the next call.",
+    "subtopics": [
+     {
+      "label": "CRM notes",
+      "titles": [
+       4,
+       12,
+       19,
+       26,
+       32,
+       35,
+       38
+      ]
+     },
+     {
+      "label": "Call prep",
+      "titles": [
+       6,
+       15,
+       22,
+       30
+      ]
+     },
+     {
+      "label": "Follow-ups",
+      "titles": [
+       5
+      ]
+     }
+    ]
+   },
+   {
+    "label": "Product fixes",
+    "sentence": "You fix bugs end to end, from the failing test to the pull request.",
+    "subtopics": [
+     {
+      "label": "Bug fixes",
+      "titles": [
+       1,
+       10,
+       16,
+       23,
+       28
+      ]
+     },
+     {
+      "label": "Build",
+      "titles": [
+       8,
+       25,
+       37
+      ]
+     }
+    ]
+   },
+   {
+    "label": "Exec updates",
+    "sentence": "You write the exec team's AI usage update from your notes.",
+    "subtopics": [
+     {
+      "label": "AI usage update",
+      "titles": [
+       3,
+       7,
+       9,
+       14,
+       18,
+       21,
+       27
+      ]
+     }
+    ]
+   },
+   {
+    "label": "Company docs",
+    "sentence": "You draft the board memo, hiring plan, and onboarding doc.",
+    "subtopics": [
+     {
+      "label": "Board memo",
+      "titles": [
+       11,
+       29,
+       39
+      ]
+     },
+     {
+      "label": "Hiring plan",
+      "titles": [
+       13,
+       31,
+       40
+      ]
+     },
+     {
+      "label": "Onboarding",
+      "titles": [
+       20,
+       34,
+       42
+      ]
+     }
+    ]
+   },
+   {
+    "label": "Pricing and analysis",
+    "sentence": "You write pricing page copy and work through the churn numbers.",
+    "subtopics": [
+     {
+      "label": "Pricing page",
+      "titles": [
+       2,
+       24,
+       36
+      ]
+     },
+     {
+      "label": "Churn",
+      "titles": [
+       17,
+       33,
+       41
+      ]
+     }
+    ]
+   }
+  ],
+  "tags": [
+   {
+    "n": 1,
+    "complexity": "Complex",
+    "output": "Code"
+   },
+   {
+    "n": 2,
+    "complexity": "Simple",
+    "output": "Documentation"
+   },
+   {
+    "n": 3,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 4,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 5,
+    "complexity": "Simple",
+    "output": "Email"
+   },
+   {
+    "n": 6,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 7,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 8,
+    "complexity": "Simple",
+    "output": "Code"
+   },
+   {
+    "n": 9,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 10,
+    "complexity": "Complex",
+    "output": "Code"
+   },
+   {
+    "n": 11,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 12,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 13,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 14,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 15,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 16,
+    "complexity": "Complex",
+    "output": "Code"
+   },
+   {
+    "n": 17,
+    "complexity": "Medium",
+    "output": "Analysis / chart"
+   },
+   {
+    "n": 18,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 19,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 20,
+    "complexity": "Simple",
+    "output": "Documentation"
+   },
+   {
+    "n": 21,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 22,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 23,
+    "complexity": "Complex",
+    "output": "Code"
+   },
+   {
+    "n": 24,
+    "complexity": "Simple",
+    "output": "Documentation"
+   },
+   {
+    "n": 25,
+    "complexity": "Simple",
+    "output": "Code"
+   },
+   {
+    "n": 26,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 27,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 28,
+    "complexity": "Complex",
+    "output": "Code"
+   },
+   {
+    "n": 29,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 30,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 31,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 32,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 33,
+    "complexity": "Medium",
+    "output": "Analysis / chart"
+   },
+   {
+    "n": 34,
+    "complexity": "Simple",
+    "output": "Documentation"
+   },
+   {
+    "n": 35,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 36,
+    "complexity": "Simple",
+    "output": "Documentation"
+   },
+   {
+    "n": 37,
+    "complexity": "Simple",
+    "output": "Code"
+   },
+   {
+    "n": 38,
+    "complexity": "Medium",
+    "output": "Meeting notes"
+   },
+   {
+    "n": 39,
+    "complexity": "Medium",
+    "output": "Memo / report"
+   },
+   {
+    "n": 40,
+    "complexity": "Medium",
+    "output": "Documentation"
+   },
+   {
+    "n": 41,
+    "complexity": "Medium",
+    "output": "Analysis / chart"
+   },
+   {
+    "n": 42,
+    "complexity": "Simple",
+    "output": "Documentation"
+   }
+  ],
+  "wins": [
+   {
+    "head": "Seven calls became CRM notes the same day",
+    "sentence": "Each one ended with next steps and owners."
+   },
+   {
+    "head": "Five bugs went from report to pull request",
+    "sentence": "Each fix came with a test that failed first."
+   }
+  ],
+  "skills": [
+   {
+    "retyped": 1,
+    "conversations": [
+     4,
+     12,
+     19,
+     26,
+     32,
+     35,
+     38
+    ],
+    "name": "crm-call-notes",
+    "say": "turn this call into CRM notes",
+    "description": "Use when the person pastes a sales call transcript and wants CRM notes with next steps.",
+    "instructions": "Turn a sales call transcript into CRM notes.\n\n1. Ask for the transcript if it is not in the message, and the account name.\n2. Write a three-line summary of what the customer needs.\n3. List the next steps, each with an owner and a date; keep each step to one short line.\n4. Flag anything the customer said about renewal timing or risk.\n5. End with the open questions for [customer].\n\nWrite only what the customer said, with no guesses."
+   },
+   {
+    "retyped": 0,
+    "conversations": [
+     6,
+     15,
+     22,
+     30
+    ],
+    "name": "call-prep-brief",
+    "say": "prep me for my call with [customer]",
+    "description": "Use when the person asks to prep for a call or meeting with a customer or prospect.",
+    "instructions": "Write a one-page brief before a customer call.\n\n1. Ask who the call is with and what it is for.\n2. Gather what the person has on the account: past notes, the last CRM entry, open deals.\n3. Write the brief: who will be there, what they care about, what happened last time.\n4. Give three questions to ask and one outcome to aim for.\n5. Keep it to one page."
+   }
+  ],
+  "covered": [
+   {
+    "retyped": 2,
+    "skill": "exec-ai-update"
+   }
+  ],
+  "questions": [
+   "Which of my calls took the most rounds to get right?",
+   "How has my exec update changed since October?"
+  ],
+  "agents": [
+   {
+    "conversations": [
+     1,
+     10,
+     16,
+     23,
+     28
+    ],
+    "name": "bug-fix-pr",
+    "say": "fix this bug and open a PR",
+    "description": "Use when the person names a bug and wants it fixed, tested, and opened as a pull request.",
+    "problem": "You walk Claude through the same find, fix, test, and pull request loop for each bug.",
+    "steps": [
+     "Find the code behind the bug",
+     "Write a test that fails",
+     "Fix the code until the test passes",
+     "Run the whole test suite",
+     "Commit, push, and open a pull request"
+    ],
+    "tools": [
+     "Read",
+     "Grep",
+     "Edit",
+     "Bash"
+    ],
+    "risks": "Read the diff before you merge: a passing test can still miss the real case.",
+    "success": [
+     "the new test fails before the fix",
+     "the pull request passes its checks"
+    ],
+    "instructions": "You fix one bug end to end and hand back a pull request.\n\n1. Ask for the bug report if it is missing.\n2. Find the code behind it with Grep and Read.\n3. Write a test that fails for the bug.\n4. Fix the code until the test passes, then run the whole suite.\n5. Commit, push a branch, and open a pull request with gh.\n\nStop and ask when the fix would change behavior a user relies on."
+   }
+  ],
+  "moments": [
+   {
+    "kicker": "The edit that wouldn't quit",
+    "hero": "4×",
+    "big": "you asked Claude to make the exec update shorter",
+    "line": "In one afternoon. Who wrote the final draft? The world may never know.",
+    "say": "I asked Claude to make one exec update shorter four times in one afternoon. Who wrote the final draft? The world may never know."
+   },
+   {
+    "kicker": "Cutting it close",
+    "hero": "11",
+    "big": "call preps started less than an hour before the call",
+    "line": "Claude had the questions ready every time. We also write our grocery lists in the parking lot.",
+    "say": "Eleven times, I asked Claude to prep a call that started in under an hour. Same as my grocery lists: written in the parking lot."
+   },
+   {
+    "kicker": "A perfectly normal thing to feel strongly about",
+    "hero": "Line 1",
+    "big": "the line you cut from every Claude email draft",
+    "line": "Claude writes “Hope this finds you well.” You delete it. Every time. Claude still hopes it finds you well.",
+    "say": "Claude drafts my customer emails. I delete “Hope this finds you well” from every one. Claude still hopes it finds me well."
+   },
+   {
+    "kicker": "Jokes aside",
+    "hero": "7 of 7",
+    "big": "customer calls turned into next steps the same day",
+    "line": "Every one with owners and dates. Nothing fell through the cracks.",
+    "say": "Seven customer calls, seven sets of next steps with owners, all sent the same day. Nothing fell through the cracks."
+   }
+  ]
+ }
+}

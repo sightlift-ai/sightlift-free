@@ -1,0 +1,66 @@
+// Builds the page: page.html with count.js and the Jakarta font inlined,
+// so the page is one file that asks no other host for anything.
+import fs from 'node:fs';
+
+const here = new URL('.', import.meta.url);
+const text = (p) => fs.readFileSync(new URL(p, here), 'utf8');
+const font = fs.readFileSync(new URL('fonts/jakarta-latin.woff2', here)).toString('base64');
+const count = text('count.js');
+if (count.includes('</script')) throw new Error('count.js must not hold a closing script tag');
+// Function replacements, because count.js holds `$&`, which a string replacement would expand.
+let html = text('page.html').replace('@JAKARTA@', () => font).replace('@COUNT@', () => count);
+// The page only reads: it calls nothing that writes, deletes, or runs a program.
+const writes = html.match(/\.(writeFile|appendFile|rm|rmdir|rename|copyFile|mkdir|trashItem|openPath)\(|childProcess|\bpty\b|\.shell\b/);
+if (writes) throw new Error('the page calls ' + writes[0] + ', and the page only reads');
+if (html.includes('—')) throw new Error('the page holds an em dash');
+// The links out are sightlift.ai/for-companies, the demo on sightlift.ai's homepage, and sightlift.ai/free, and the one mail link is support's,
+// each opened only by a click (D4, D28, D31);
+// the page itself requests nothing, and neither link carries anything from the read.
+const links = html.match(/https?:\/\/(?!www\.w3\.org)[^\s"'<>)]*/g) || [];
+const OUT = ['https://sightlift.ai/for-companies?src=work-with-ai', 'https://sightlift.ai/?src=work-with-ai#demo', 'https://sightlift.ai/free'];
+if (links.some((u) => !OUT.includes(u))) throw new Error('the page names another host');
+const mails = html.match(/mailto:[^\s"'<>)]*/g) || [];
+if (mails.some((u) => u !== 'mailto:support@sightlift.ai?subject=SightLift%20Free')) throw new Error('the page names another mail link');
+if (/\b(fetch|sendBeacon|XMLHttpRequest|WebSocket|EventSource)\b/.test(html)) throw new Error('the page makes a request');
+if (html.split('@READ@').length !== 2) throw new Error('the page must hold @READ@ once');
+// Each script must parse, so a slipped quote fails here and not in a person's browser.
+for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  try { new Function(js.replace('@READ@', 'null').replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null')); } catch (err) { throw new Error('a script on the page does not parse: ' + err.message); }
+}
+// The page ships without its comments and indentation, which the source keeps for the people who read it.
+// Each script loses the lines that are only a // comment and each line's leading spaces; each style loses its /* */ comments;
+// the markup between them loses its leading spaces. Blank lines go. Nothing else changes, so the page works the same.
+// No script holds a template literal or a string that runs across lines, which is what makes this safe; the parse check below proves it.
+function slim(page) {
+  const lines = (s, keep) => s.split('\n').map((l) => l.trimStart()).filter((l) => l && keep(l)).join('\n');
+  return page.split(/(<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>)/).map((part, i) => {
+    if (i % 2 === 0) return lines(part, () => true);
+    const [, open, body, close] = part.match(/^(<[a-z]+\b[^>]*>)([\s\S]*?)(<\/[a-z]+>)$/);
+    if (open.startsWith('<style')) return open + lines(body.replace(/\/\*[\s\S]*?\*\//g, ''), () => true) + close;
+    return open + lines(body, (l) => !l.startsWith('//')) + close;
+  }).join('\n');
+}
+const full = html;
+html = slim(html);
+for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+  try { new Function(js.replace('@READ@', 'null').replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null')); } catch (err) { throw new Error('a slimmed script does not parse: ' + err.message); }
+}
+fs.mkdirSync(new URL('dist/', here), { recursive: true });
+// dist/page.html keeps @READ@ for the command line to fill with a finished read;
+// dist/index.html is the same page with no read, which counts dropped files itself.
+// The example read is made up (sample.json). It rides only on the page that starts empty,
+// since a finished read never shows the start.
+if (html.split('@SAMPLE@').length !== 2) throw new Error('the page must hold @SAMPLE@ once');
+const sample = JSON.stringify(JSON.parse(text('sample.json'))).replace(/[<\u2028\u2029]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
+// The start's video rides only on dist/index.html too, and only once video/start.mp4 exists.
+// It needs no still: the play screen covers the frame until the click, and the film's first frame is the same picture.
+// It is built in as data, so showing it asks no host for anything.
+if (html.split('@VIDEO@').length !== 2) throw new Error('the page must hold @VIDEO@ once');
+const media = (p) => (fs.existsSync(new URL(p, here)) ? fs.readFileSync(new URL(p, here)) : null);
+const mp4 = media('video/start.mp4');
+if (mp4 && mp4.length > 8e6) throw new Error(`video/start.mp4 is ${(mp4.length / 1e6).toFixed(1)} MB; keep it under 8 MB, so the page stays under the artifact's 16 MB`);
+const video = mp4 ? JSON.stringify({ src: 'data:video/mp4;base64,' + mp4.toString('base64') }) : 'null';
+fs.writeFileSync(new URL('dist/page.html', here), html.replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null'));
+fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', () => video));
+console.log(`dist/page.html and dist/index.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
+  (mp4 ? `; dist/index.html also holds the start's video, ${(mp4.length / 1e6).toFixed(1)} MB` : ''));

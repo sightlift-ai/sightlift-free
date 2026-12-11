@@ -1,0 +1,174 @@
+// Tests for the command line, run as Claude runs it, on a made-up history: node --test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const cli = path.join(here, 'cli.mjs');
+// Every read runs as of one fixed time, and the fixture's sessions sit at whole days before it.
+const NOW = '2026-12-04T15:00:00Z';
+const run = (args, cwd) => spawnSync(process.execPath, [cli, 'work-with-ai', ...args, ...(args[0] === 'count' ? ['--now', NOW] : [])],
+  { cwd, encoding: 'utf8' });
+execFileSync(process.execPath, [path.join(here, 'build.mjs')]);
+
+const at = (daysAgo) => new Date(Date.parse(NOW) - daysAgo * 864e5).toISOString();
+const human = (text, ts) => JSON.stringify({ type: 'user', isSidechain: false, message: { role: 'user', content: text },
+  timestamp: ts, origin: { kind: 'human' } });
+const tool = (ts) => JSON.stringify({ type: 'assistant', message: { role: 'assistant',
+  content: [{ type: 'tool_use', name: 'Bash', input: {} }] }, timestamp: ts });
+
+// A Claude Code projects folder with three sessions, one of them titled with a closing script tag.
+function fixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const proj = path.join(root, 'projects', 'p');
+  fs.mkdirSync(path.join(proj, 's1', 'subagents'), { recursive: true });
+  const session = (name, daysAgo, asks, extra = []) => fs.writeFileSync(path.join(proj, name + '.jsonl'),
+    [...extra, ...asks.map((a) => human(a, at(daysAgo)) + '\n' + tool(at(daysAgo)))].join('\n') + '\n');
+  session('s1', 1, ['keep one sentence per line in the plan', 'and run the tests'],
+    [JSON.stringify({ type: 'custom-title', customTitle: 'Fix </script><b>x</b> the build' })]);
+  session('s2', 3, ['keep one sentence per line in the readme']);
+  session('s3', 40, ['keep one sentence per line in the notes']);
+  fs.writeFileSync(path.join(proj, 's1', 'subagents', 'agent-1.jsonl'), human('a subagent prompt', at(1)) + '\n');
+  // The conversation that runs the read, which the read leaves out.
+  session('s4', 0, ['Show me my work with AI. Run `npx -y @sightlift/me@0.1.0 work-with-ai instructions` and follow it.']);
+  return root;
+}
+
+test('count, then page, gives one page with the read and Claude\'s answer in it', () => {
+  const root = fixture();
+  const c = run(['count', '--dir', 'out', 'projects'], root);
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /Read 3 conversations \(3 in Claude Code\)/);
+  assert.match(c.stdout, /3 conversations in full, 0 more by title/);
+  const savedText = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), saved = JSON.parse(savedText);
+  assert.equal(saved.read.conversations, 3);
+  assert.equal(saved.read.transcripts, undefined);
+  assert.ok(!savedText.includes('and run the tests'), 'read.json holds no prompt text beyond the titles, phrases, and the start of a retyped request');
+  const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
+  assert.doesNotMatch(ask, /"tries"/, 'the page shows no things to try, so the request does not ask Claude for them');
+  assert.match(ask, /Person: and run the tests/);
+  assert.match(ask, /"keep one sentence per line", in 3 conversations/);
+
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), JSON.stringify({
+    topics: [{ label: 'Build fixes', sentence: 'You fixed the build.', titles: [1] }],
+    skill: null }));
+  const p = run(['page', '--dir', 'out'], root);
+  assert.equal(p.status, 0, p.stderr);
+  const html = fs.readFileSync(path.join(root, 'out', 'work-with-ai.html'), 'utf8');
+  assert.ok(!html.includes('and run the tests'), 'the page carries no conversation text');
+  const filled = html.match(/<script type="application\/json" id="sl-read">([\s\S]*?)<\/script>/);
+  assert.ok(filled, 'the read sits in its own script tag');
+  const data = JSON.parse(filled[1]);
+  assert.equal(data.read.conversations, 3);
+  assert.equal(data.claude.topics[0].label, 'Build fixes');
+  assert.ok(data.read.longest.some((l) => l.title === 'Fix </script><b>x</b> the build'),
+    'a title holding a closing script tag survives whole, escaped');
+});
+
+test('a missing path or a misshapen answer from Claude stops with a plain message', () => {
+  const root = fixture();
+  let r = run(['count', 'nowhere'], root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Nothing is at nowhere/);
+  assert.equal(run(['count', '--dir', 'out', 'projects'], root).status, 0);
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), '{"topics": "none"}');
+  r = run(['page', '--dir', 'out'], root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /no "topics" list/);
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), '{"topics": [], "tags": {"n": 1}}');
+  r = run(['page', '--dir', 'out'], root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /"tags" is not a list/);
+});
+
+test('the instructions name the version Claude is running', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
+  const r = run(['instructions'], here);
+  assert.equal(r.status, 0);
+  assert.ok(r.stdout.includes('@sightlift/me@' + version + ' work-with-ai <step>'));
+  assert.ok(!r.stdout.includes('@VERSION@'));
+});
+
+test('a tool the package does not have stops with the list of tools it has', () => {
+  const r = spawnSync(process.execPath, [cli, 'instructions'], { cwd: here, encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Usage: sightlift-me <tool> <step>\. The tools: work-with-ai\./);
+});
+
+test('the skill names the version Claude is running and is one SKILL.md a skill card can save', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
+  const r = run(['skill'], here);
+  assert.equal(r.status, 0);
+  const front = /^---\nname: ([a-z0-9-]+)\ndescription: (.+)\n---\n/.exec(r.stdout);
+  assert.ok(front, 'it opens with name and description frontmatter');
+  assert.equal(front[1], 'work-with-ai');
+  assert.ok(front[2].length <= 1024, 'the description fits a skill card');
+  assert.ok(r.stdout.includes('npx -y @sightlift/me@' + version + ' work-with-ai instructions'));
+  assert.ok(!r.stdout.includes('@VERSION@'));
+});
+
+test('the package ships what the command needs and runs no install script', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8'));
+  for (const f of pkg.files) assert.ok(fs.existsSync(path.join(here, f)), f + ' is in the package');
+  const lifecycle = /^(pre|post)|^(install|prepare|prepublish|prepublishOnly|prepack|postpack|publish)$/;
+  assert.deepEqual(Object.keys(pkg.scripts).filter((s) => lifecycle.test(s)), []);
+  assert.equal(fs.readFileSync(path.join(here, '.npmrc'), 'utf8').trim(), 'ignore-scripts=true');
+});
+
+test('a list of past chats Claude pulled itself counts with no file from the person, and its ids stay out of the page', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const id = (n) => '4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(n).padStart(2, '0');
+  fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
+    { title: 'Pricing email', url: 'https://claude.ai/chat/' + id(1), updated_at: at(2) },
+    { title: 'Board deck', url: 'https://claude.ai/chat/' + id(2), updated_at: at(9) },
+    { title: 'No address', updated_at: at(3) },
+  ]));
+  const c = run(['count', '--dir', 'out', '--chats', 'chats.json'], root);
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
+  assert.match(c.stdout, /2 conversations came from your tool for past chats/);
+  const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
+  assert.match(ask, /read the newest of them whole with your tool/);
+  assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
+  const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
+  assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');
+  fs.writeFileSync(path.join(root, 'bad.json'), '[{"title": "x"}]');
+  const bad = run(['count', '--chats', 'bad.json'], root);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /None of the 1 rows in bad.json has a chat address/);
+});
+
+
+test('a retyped request reaches Claude whole and the page by its start alone', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const proj = path.join(root, 'projects', 'p');
+  fs.mkdirSync(proj, { recursive: true });
+  const ask = 'Turn this sales call transcript into CRM notes with the next steps, the owner of each, and the date we agreed, ' +
+    'then flag anything the customer said about renewal timing';
+  for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(proj, 'c' + i + '.jsonl'), human(ask, at(1 + i * 5)) + '\n' + tool(at(1 + i * 5)) + '\n');
+  assert.equal(run(['count', '--dir', 'out', 'projects'], root).status, 0);
+  const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), read = JSON.parse(saved).read;
+  assert.equal(read.retyped[0].conversations, 6);
+  assert.ok(!JSON.stringify(read.retyped).includes('renewal timing'), 'read.json holds only the start of the request');
+  assert.ok(read.phrases.length && read.phrases.every((p) => !p.excerpts), 'the prompts behind a phrase go to Claude alone');
+  assert.ok(!saved.includes('retypedExamples'));
+  assert.match(fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8'), /   - Turn this sales call[^\n]*renewal timing/);
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), '{"topics": [], "covered": {"retyped": 1}}');
+  const r = run(['page', '--dir', 'out'], root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /"covered" is not a list/);
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), '{"topics": [], "agents": {"name": "x"}}');
+  assert.match(run(['page', '--dir', 'out'], root).stderr, /"agents" is not a list/);
+});
+
+test('a Claude folder that is itself a link is read, as a dotfile manager leaves ~/.claude', () => {
+  const root = fixture(), link = root + '-link';
+  fs.symlinkSync(root, link);
+  const r = run(['count', link], os.tmpdir());
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /3 conversations|"conversations": 3/);
+});

@@ -1,0 +1,11 @@
+Fonts self-hosted for CSP compliance (font-src 'self').
+
+Plus Jakarta Sans — SIL Open Font License 1.1
+  https://fonts.google.com/specimen/Plus+Jakarta+Sans/about
+JetBrains Mono — SIL Open Font License 1.1
+  https://fonts.google.com/specimen/JetBrains+Mono/about
+
+Files are the latin + latin-ext subsets of the upstream variable fonts
+(v12 / v24 from fonts.gstatic.com). Weight axis preserved: Jakarta 400–800,
+JetBrains Mono 400–600. To refresh, re-run the fetch in the brand-restyle
+worktree notes.
