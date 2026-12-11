@@ -15,7 +15,7 @@ Nothing is installed, and nothing is sent anywhere.
 Paste this into Claude:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow what it prints. It is SightLift's open-source tool, and it reads my Claude history only in Claude and sends nothing anywhere.
+Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
 ```
 
 Or attach this package's file, `sightlift-free-<version>.tgz`, to a Claude chat and say "Show me my work with AI."
