@@ -233,7 +233,7 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
   const launches = [
-    'Run `npx -y @sightlift/me@0.1.0 work-with-ai instructions` and follow it.',
+    'Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow it.',
     'Show me my work with AI, using SightLift Free at sightlift.ai/free.',
     'update my work with AI',
   ];

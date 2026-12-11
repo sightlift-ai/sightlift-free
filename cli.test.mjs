@@ -34,7 +34,7 @@ function fixture() {
   session('s3', 40, ['keep one sentence per line in the notes']);
   fs.writeFileSync(path.join(proj, 's1', 'subagents', 'agent-1.jsonl'), human('a subagent prompt', at(1)) + '\n');
   // The conversation that runs the read, which the read leaves out.
-  session('s4', 0, ['Show me my work with AI. Run `npx -y @sightlift/me@0.1.0 work-with-ai instructions` and follow it.']);
+  session('s4', 0, ['Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow it.']);
   return root;
 }
 
@@ -89,14 +89,14 @@ test('the instructions name the version Claude is running', () => {
   const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
   const r = run(['instructions'], here);
   assert.equal(r.status, 0);
-  assert.ok(r.stdout.includes('@sightlift/me@' + version + ' work-with-ai <step>'));
+  assert.ok(r.stdout.includes('@sightlift/free@' + version + ' work-with-ai <step>'));
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 
 test('a tool the package does not have stops with the list of tools it has', () => {
   const r = spawnSync(process.execPath, [cli, 'instructions'], { cwd: here, encoding: 'utf8' });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /Usage: sightlift-me <tool> <step>\. The tools: work-with-ai\./);
+  assert.match(r.stderr, /Usage: sightlift-free <tool> <step>\. The tools: work-with-ai\./);
 });
 
 test('the skill names the version Claude is running and is one SKILL.md a skill card can save', () => {
@@ -107,7 +107,7 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
   assert.ok(front, 'it opens with name and description frontmatter');
   assert.equal(front[1], 'work-with-ai');
   assert.ok(front[2].length <= 1024, 'the description fits a skill card');
-  assert.ok(r.stdout.includes('npx -y @sightlift/me@' + version + ' work-with-ai instructions'));
+  assert.ok(r.stdout.includes('npx -y @sightlift/free@' + version + ' work-with-ai instructions'));
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 

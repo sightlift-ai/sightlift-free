@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// SightLift Me for Claude: the command Claude runs, in chat's code sandbox, in Cowork, or in Claude Code.
+// SightLift Free for Claude: the command Claude runs, in chat's code sandbox, in Cowork, or in Claude Code.
 // Each free tool is a command of its own; the first, work-with-ai, reads one person's
 // Claude history where it already is and shows the read as one page.
 // It reads only the files it is given, writes only into its output folder, and sends nothing anywhere.
 //
-//   sightlift-me work-with-ai <step>, where the steps are:
+//   sightlift-free work-with-ai <step>, where the steps are:
 //   work-with-ai instructions        what Claude follows, step by step
 //   work-with-ai skill               the skill that runs the read again on request, for Claude to propose
 //   work-with-ai find                where this computer keeps Claude Code's and Cowork's history
@@ -199,7 +199,7 @@ const { flags, rest } = parse(args);
 const major = Number(process.versions.node.split('.')[0]);
 if (major < 18) fail(`This needs Node 18 or later; this computer has Node ${process.versions.node}.`);
 // Both name the exact version running, so a saved skill fetches the code the person first ran.
-if (!TOOLS.includes(tool)) fail(`Usage: sightlift-me <tool> <step>. The tools: ${TOOLS.join(', ')}.`);
+if (!TOOLS.includes(tool)) fail(`Usage: sightlift-free <tool> <step>. The tools: ${TOOLS.join(', ')}.`);
 else if (command === 'instructions' || command === 'skill') {
   const file = command === 'skill' ? 'SKILL.md' : 'INSTRUCTIONS.md';
   process.stdout.write(fs.readFileSync(path.join(here, file), 'utf8').replaceAll('@VERSION@', VERSION));
@@ -207,4 +207,4 @@ else if (command === 'instructions' || command === 'skill') {
 else if (command === 'find') find();
 else if (command === 'count') await count(flags, rest);
 else if (command === 'page') page(flags);
-else fail('Usage: sightlift-me work-with-ai instructions | skill | find | count [--dir DIR] [--chats FILE] PATH... | page [--dir DIR] [--out FILE]');
+else fail('Usage: sightlift-free work-with-ai instructions | skill | find | count [--dir DIR] [--chats FILE] PATH... | page [--dir DIR] [--out FILE]');

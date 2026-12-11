@@ -1,4 +1,4 @@
-# Publishes @sightlift/me to npm with provenance when a version tag is pushed,
+# Publishes @sightlift/free to npm with provenance when a version tag is pushed,
 # so each published version links to the public commit that built it.
 # npm's trusted publishing signs in with this workflow's OIDC token, so the repository holds no npm token.
 name: publish

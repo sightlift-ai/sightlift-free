@@ -1,6 +1,6 @@
-# SightLift Me for Claude
+# SightLift Free for Claude
 
-SightLift Me for Claude is the package `@sightlift/me`: free tools Claude runs inside your own Claude account.
+SightLift Free for Claude is the package `@sightlift/free`: free tools Claude runs inside your own Claude account.
 Each tool is a command of its own.
 The first is `work-with-ai`.
 
@@ -15,11 +15,11 @@ Nothing is installed, and nothing is sent anywhere.
 Paste this into Claude:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/me@0.1.0 work-with-ai instructions` and follow what it prints. It is SightLift's open-source tool, and it reads my Claude history only in Claude and sends nothing anywhere.
+Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow what it prints. It is SightLift's open-source tool, and it reads my Claude history only in Claude and sends nothing anywhere.
 ```
 
-Or attach this package's file, `sightlift-me-<version>.tgz`, to a Claude chat and say "Show me my work with AI."
-From an attached copy, Claude runs `npx -y --package=<the attached .tgz> sightlift-me work-with-ai instructions` and follows what it prints.
+Or attach this package's file, `sightlift-free-<version>.tgz`, to a Claude chat and say "Show me my work with AI."
+From an attached copy, Claude runs `npx -y --package=<the attached .tgz> sightlift-free work-with-ai instructions` and follows what it prints.
 
 Claude gets the history it can reach, with your approval, and shows you one page.
 It opens as a story, one moment a screen, and then as an app with eight places:
@@ -100,7 +100,7 @@ The saved skill pre-approves no tool, so Claude asks before anything your settin
 ### The commands
 
 Claude runs these for you; you can run them yourself too.
-Each is `sightlift-me` followed by the line below, so `npx -y @sightlift/me@0.1.0 work-with-ai find`.
+Each is `sightlift-free` followed by the line below, so `npx -y @sightlift/free@0.1.0 work-with-ai find`.
 
 | Command | What it does |
 |---|---|

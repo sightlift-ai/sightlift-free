@@ -1405,7 +1405,7 @@ body.pre-story #read { visibility: hidden; }
       <div class="sh">
         <i class="sh-deco a" aria-hidden="true"></i><i class="sh-deco b" aria-hidden="true"></i>
         <div class="sh-top">
-          <div class="sh-k"><svg class="sh-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#F3C9A0" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#F3C9A0"/></g></svg>Welcome to SightLift Me for Claude</div>
+          <div class="sh-k"><svg class="sh-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#F3C9A0" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#F3C9A0"/></g></svg>Welcome to SightLift Free for Claude</div>
         </div>
         <h1 class="sh-h">Learn how you <span class="rb">really</span> work with Claude.</h1>
         <p class="sh-p">Drop in your Claude history. Get back a story, a report on your work, and the skills worth making for what you keep retyping.</p>
@@ -1425,7 +1425,7 @@ body.pre-story #read { visibility: hidden; }
       </div>
       <div class="trust">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-        <p><b>Private by design.</b> SightLift Me for Claude runs on your computer. Your data never leaves Claude or your machine.</p>
+        <p><b>Private by design.</b> SightLift Free for Claude runs on your computer. Your data never leaves Claude or your machine.</p>
       </div>
     </div>
 
@@ -1463,7 +1463,7 @@ body.pre-story #read { visibility: hidden; }
     </div>
 
     <footer class="site-foot">
-      <div class="sf-brand"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg><b>SightLift Me for Claude</b></div>
+      <div class="sf-brand"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg><b>SightLift Free for Claude</b></div>
       <div class="sf-help">
         <p>We’re here to help with questions, feedback, or getting stuck.</p>
         <a class="sf-mail" href="mailto:support@sightlift.ai?subject=SightLift%20Free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/></svg>support@sightlift.ai</a>
@@ -1538,7 +1538,7 @@ body.pre-story #read { visibility: hidden; }
       </div>
     </nav>
     <div class="rail-cta">
-        <b class="rail-cta-h"><span>SightLift Me is for your own work.</span><span>SightLift is for companies.</span></b>
+        <b class="rail-cta-h"><span>SightLift Free is for your own work.</span><span>SightLift is for companies.</span></b>
         <span>SightLift does this for whole teams: find the best work with AI, turn it into skills and agents, and measure outcomes.</span>
         <a class="btn" href="https://sightlift.ai/?src=work-with-ai#demo" target="_blank" rel="noopener noreferrer">Get a demo for your company</a>
     </div>
@@ -1575,7 +1575,7 @@ body.pre-story #read { visibility: hidden; }
         <p class="note" id="moreMsg" role="alert" hidden></p>
       </div>
       <p class="foot" id="foot"></p>
-      <p class="foot" id="asis">Nothing here goes to your manager or your company unless you share it. SightLift Me for Claude is free, provided as is, and not made or endorsed by Anthropic.</p>
+      <p class="foot" id="asis">Nothing here goes to your manager or your company unless you share it. SightLift Free for Claude is free, provided as is, and not made or endorsed by Anthropic.</p>
     </div>
 
     <div class="pane" id="pane-explore" hidden>
@@ -1711,7 +1711,7 @@ body.pre-story #read { visibility: hidden; }
       <section class="tk-thanks">
         <i class="tk-deco" aria-hidden="true"></i>
         <div class="tk-k">Thank you</div>
-        <h2 class="tk-h">Thanks for using SightLift Me.</h2>
+        <h2 class="tk-h">Thanks for using SightLift Free.</h2>
         <p>We’d love to hear what you think: what helped, what surprised you, and what you wish it showed you.
           And if you’re stuck or something looks wrong, we’re happy to help you sort it out.</p>
         <div class="tk-btns">
@@ -2091,7 +2091,7 @@ self.onmessage = async function (ev) {
     var b = e.target.closest && e.target.closest('[data-act="pick-folder"]');
     if (!b || busy) return;
     if (!VIEW_PICKER) { $('folderPicker').click(); return; }
-    window.showDirectoryPicker({ id: 'sightlift-me', mode: 'read' }).then(function (dir) {
+    window.showDirectoryPicker({ id: 'sightlift-free', mode: 'read' }).then(function (dir) {
       msg('Finding your conversations.');
       var out = [];
       walkHandle(dir, '/' + dir.name, out).then(function () { fromFiles(out, 1); });
@@ -2617,7 +2617,7 @@ self.onmessage = async function (ev) {
   // chats read in their own Claude account. It says what is safe, never what did not happen.
   function privLine() {
     var r = result || {};
-    return r.listed ? 'Read by your own Claude, in your account. Your data never leaves Claude.' : 'SightLift Me for Claude runs on your computer. Your data never leaves Claude or your machine.';
+    return r.listed ? 'Read by your own Claude, in your account. Your data never leaves Claude.' : 'SightLift Free for Claude runs on your computer. Your data never leaves Claude or your machine.';
   }
   function calWeeks() { return Math.max(12, Math.min(26, Math.ceil((result.span.days + 6) / 7))); }
   function renderCalendar(byDay, endKey) {
@@ -2845,7 +2845,7 @@ self.onmessage = async function (ev) {
       '',
       'The skill drafts and hands its work back to me. It never sends anything for me.',
       '',
-      'I found this with SightLift Me: ' + SITE].join('\n');
+      'I found this with SightLift Free: ' + SITE].join('\n');
   }
   function sendAsk(t) {
     var label = 'Send to a teammate', b = el('button', 'btn secondary', label);
@@ -3686,10 +3686,10 @@ self.onmessage = async function (ev) {
       $('drillExport').title = ok ? 'Saved as ' + csvName + '.csv' : 'This page cannot save a file here.';
     });
   }
-  // A file's name says what it holds and which read it came from: sightlift-me-conversations-sales-2026-12-09.
+  // A file's name says what it holds and which read it came from: sightlift-free-conversations-sales-2026-12-09.
   function fileName(what) {
     var slug = String(what).toLowerCase().replace(/[‘’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
-    return 'sightlift-me-' + slug + (result && result.span ? '-' + result.span.to : '');
+    return 'sightlift-free-' + slug + (result && result.span ? '-' + result.span.to : '');
   }
   // ---- Each chart on Your work saves its figures as a spreadsheet file ----
   // The figures come from the same counts the chart draws: by day, by week, or by kind. Titles and counts only.
@@ -4217,7 +4217,7 @@ self.onmessage = async function (ev) {
     c.textAlign = 'left';
     c.fillStyle = '#E0892E';
     kfont(c, 700, 24);
-    c.fillText('SIGHTLIFT ME FOR CLAUDE', 72, 100);
+    c.fillText('SIGHTLIFT FREE FOR CLAUDE', 72, 100);
     c.fillStyle = '#FBF8F2';
     kfont(c, 800, 92);
     c.fillText('My story', 66, 212);
@@ -4707,7 +4707,7 @@ self.onmessage = async function (ev) {
       ab.appendChild(el('b', null, 'About SightLift'));
       ab.appendChild(el('span', null, 'SightLift is a platform for companies to see how their teams really use AI, find what the best people do, and turn that into skills and agents the rest of the team uses.'));
       // A second paragraph says what this free report is beside the company product, with the one link out to it.
-      var ab2 = el('span', 'st-about-p', 'SightLift Me is our side project: the same idea, for your own AI use. ');
+      var ab2 = el('span', 'st-about-p', 'SightLift Free is our side project: the same idea, for your own AI use. ');
       var abl = el('a', null, 'SightLift for companies →');
       abl.href = 'https://sightlift.ai/for-companies?src=work-with-ai';
       abl.target = '_blank';
@@ -5630,7 +5630,7 @@ self.onmessage = async function (ev) {
   // Away from the conversation that ran the read, the draft goes to a new Claude conversation the same way a skill is made
   // from scratch: copy the instructions, paste them, check what Claude shows, and Claude saves it.
   function saveAsk(d, kind) {
-    return ['Help me add a Claude ' + kind + ' that SightLift Me drafted from my conversations: ' + d.name + '.',
+    return ['Help me add a Claude ' + kind + ' that SightLift Free drafted from my conversations: ' + d.name + '.',
       '',
       'It comes from ' + plural(d.from.length, 'conversation', 'conversations') + ' of mine, including:']
       .concat(examples(d.from, 5).map(function (x) { return '- ' + x; }))
