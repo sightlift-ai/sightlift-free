@@ -27,6 +27,10 @@ Get the history yourself.
 The person approves; they do not download, upload, or move anything.
 What you can reach depends on where you are running.
 
+- **Claude's phone or tablet app**: the read is made for Claude on a computer.
+  If you know you are running in Claude's phone or tablet app, do not start the read.
+  Tell the person, in two short lines, that it runs in Claude on a computer (the Claude desktop app, claude.ai in a browser, or Claude Code), and that pasting the same line there starts it.
+  Then stop.
 - **Chat and Cowork**: if you have tools for the person's past chats, such as `recent_chats` and `read_conversation`, use them.
   1. List every conversation: ask the listing tool for 20 at a time, then again with `before` set to the oldest `updated_at` it returned, until it returns none.
   2. Leave out this conversation.
@@ -120,6 +124,11 @@ When a folder or file cannot be read, try these in order, and stop at the first 
 3. Go on with the histories you have.
    Say in one line which history the read leaves out and why, in plain words.
    If it is Claude Code's or Cowork's history on their computer, add that running this same prompt in Claude Code reads it, if they use Claude Code.
+
+4. If you reach no history at all, stop, and say so in no more than three short lines.
+   Lead with the fix most people need: the read is made for Claude on a computer (the Claude desktop app, claude.ai in a browser, or Claude Code), and pasting the same line there starts it.
+   Then, only if you had no tools for past chats, add that turning on "Search and reference chats" in Claude's settings lets you read their chats.
+   Do not list each history you tried.
 
 Do the same for any other blocker: work around it yourself, or leave that part out and say so, but never hand the person a technical step.
 
