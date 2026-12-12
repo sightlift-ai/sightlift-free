@@ -10,7 +10,7 @@ Your history stays in Claude and on your computer, and nothing is sent to SightL
 Paste this into Claude:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/free@0.0.2 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
+Show me my work with AI. Run `npx -y @sightlift/free@0.0.21 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
 ```
 
 Claude asks before it reads anything.
@@ -32,8 +32,8 @@ One private page about your own work with Claude:
 - **Ask**: questions about your own use, answered by Claude from the read.
 - **Talk to SightLift**: where to send feedback, and what SightLift does for companies.
 
-In chat and Cowork the page is a private artifact in your account.
-In Claude Code it opens in your browser.
+The page is a private artifact in your Claude account.
+In a Claude Code that cannot publish one, it opens in your browser.
 Claude writes the topics, highlights, and skill drafts, and it can get them wrong.
 Nothing on the page grades you or labels you.
 
@@ -57,7 +57,7 @@ The saved skill pre-approves no tool, so Claude asks before anything your settin
 
 ## Commands
 
-Claude runs these for you, and you can run them yourself, such as `npx -y @sightlift/free@0.0.2 work-with-ai find`.
+Claude runs these for you, and you can run them yourself, such as `npx -y @sightlift/free@0.0.21 work-with-ai find`.
 
 | Command | What it does |
 |---|---|

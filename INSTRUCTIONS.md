@@ -66,13 +66,13 @@ Read nothing of the history beyond what `ask-claude.txt` holds, and the conversa
 Run `work-with-ai page --dir work-with-ai`.
 It writes `work-with-ai/work-with-ai.html`, a page that opens as a short story of moments from their work and then as an app: an overview, their work, skills and agents, what they delivered, what they can pass on, questions to ask, and a page about SightLift.
 
-- In chat and Cowork, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
+- In chat, Cowork, and Claude Code, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
   If the person already has an artifact titled "Your work with AI" from an earlier read that is private to them, and you have a tool that publishes a new version of an artifact, update that one instead, so their link stays the same.
   If that page is shared with anyone, publish a new private page and say so in one line, since an update would show this read to the people it is shared with.
   Then declare the capability `sample` on it, such as `declare_capabilities` with `{"sample": {}}`, so its Ask tab can answer.
   Give the person its link, and tell them it is private to them until they share it.
-  With no such tool, share the file so it opens in the conversation.
-- In Claude Code, open it in the person's browser: `open` on a Mac, `start` on Windows, `xdg-open` on Linux.
+  In chat and Cowork with no such tool, share the file so it opens in the conversation.
+- In Claude Code with no such tool, open it in the person's browser: `open` on a Mac, `start` on Windows, `xdg-open` on Linux.
 
 Then say in one or two sentences what the read shows.
 Give no grade, score, or praise.
