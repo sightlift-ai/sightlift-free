@@ -1,6 +1,7 @@
-# Publishes @sightlift/free to npm with provenance when a version tag is pushed,
-# so each published version links to the public commit that built it.
+# Stages @sightlift/free on npm with provenance when a version tag is pushed,
+# so each version links to the public commit that built it.
 # npm's trusted publishing signs in with this workflow's OIDC token, so the repository holds no npm token.
+# The trusted publisher may only stage: a version goes live when a maintainer approves it on npm with two-factor sign-in.
 name: publish
 on:
   push:
@@ -22,9 +23,4 @@ jobs:
       - run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: node build.mjs
       - run: node --test
-      # The first version is published with a short-lived token in the npm environment's NPM_TOKEN secret,
-      # because npm takes a trusted publisher only for a package that already exists.
-      # Once the trusted publisher is set, the secret is deleted and npm signs in with the OIDC token alone.
-      - run: npm publish --provenance --access public --ignore-scripts
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm stage publish --provenance --access public --ignore-scripts

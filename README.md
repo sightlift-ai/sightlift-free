@@ -126,7 +126,7 @@ It needs Node 18 or later and no packages.
 | `INSTRUCTIONS.md` | What Claude follows |
 | `SKILL.md` | The skill Claude offers to save, which runs the read again on request |
 | `*.test.mjs` | Tests on made-up histories |
-| `.github/workflows/` | `test.yml` builds and tests every pull request; `publish.yml` publishes a version to npm with provenance when its `v` tag is pushed |
+| `.github/workflows/` | `test.yml` builds and tests every pull request; `publish.yml` stages a version on npm with provenance when its `v` tag is pushed, and a maintainer approves it on npm with two-factor sign-in |
 
 ```
 node build.mjs
