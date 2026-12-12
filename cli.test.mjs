@@ -34,7 +34,7 @@ function fixture() {
   session('s3', 40, ['keep one sentence per line in the notes']);
   fs.writeFileSync(path.join(proj, 's1', 'subagents', 'agent-1.jsonl'), human('a subagent prompt', at(1)) + '\n');
   // The conversation that runs the read, which the read leaves out.
-  session('s4', 0, ['Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow it.']);
+  session('s4', 0, ['Show me my work with AI. Run `npx -y @sightlift/free@0.0.1 work-with-ai instructions` and follow it.']);
   return root;
 }
 

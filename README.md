@@ -15,7 +15,7 @@ Nothing is installed, and nothing is sent anywhere.
 Paste this into Claude:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/free@0.1.0 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
+Show me my work with AI. Run `npx -y @sightlift/free@0.0.1 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
 ```
 
 Or attach this package's file, `sightlift-free-<version>.tgz`, to a Claude chat and say "Show me my work with AI."
@@ -100,7 +100,7 @@ The saved skill pre-approves no tool, so Claude asks before anything your settin
 ### The commands
 
 Claude runs these for you; you can run them yourself too.
-Each is `sightlift-free` followed by the line below, so `npx -y @sightlift/free@0.1.0 work-with-ai find`.
+Each is `sightlift-free` followed by the line below, so `npx -y @sightlift/free@0.0.1 work-with-ai find`.
 
 | Command | What it does |
 |---|---|
