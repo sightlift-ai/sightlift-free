@@ -64,7 +64,7 @@ Read nothing of the history beyond what `ask-claude.txt` holds, and the conversa
 ## 5. Show the page
 
 Run `work-with-ai page --dir work-with-ai`.
-It writes `work-with-ai/work-with-ai.html`, a page that opens as a short story of moments from their work and then as an app: an overview, their work, skills and agents, what they delivered, what they can pass on, questions to ask, and a page about SightLift.
+It writes `work-with-ai/work-with-ai.html`, a page that opens on the skills and agents to make first, then their work, what they delivered, what they can pass on, questions to ask, and a page about SightLift, with a short story of their work one click away.
 
 - In chat, Cowork, and Claude Code, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
   If the person already has an artifact titled "Your work with AI" from an earlier read that is private to them, and you have a tool that publishes a new version of an artifact, update that one instead, so their link stays the same.
@@ -90,7 +90,8 @@ The page's Make the skill button copies "Make my <name> skill." for the person t
   Its card saves nothing until the person chooses Save, so the card is the question, and they need not answer you first.
   Otherwise give each as a `SKILL.md` file, and tell them they can add it in Customize, then Skills.
 - In Claude Code, first look at the names and descriptions in `~/.claude/skills`: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
-  Ask which they want, then save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
+  Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
+  Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
 
 The page's Make the agent button copies "Make my <name> agent." the same way.
 An agent is a file, not a folder: save each one they chose as `~/.claude/agents/<name>.md`, from the page's agent text, after looking in `~/.claude/agents` for one that already does the same work.

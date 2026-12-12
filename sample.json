@@ -339,6 +339,14 @@
    "usd": 16.87,
    "unpriced": 0
   },
+  "saver": {
+   "kind": "model",
+   "usd": 5.2,
+   "conversations": 14,
+   "spent": 10.4,
+   "model": "claude-opus-5-5",
+   "to": "claude-sonnet-5-5"
+  },
   "titles": [
    {
     "title": "Fix the login redirect",
