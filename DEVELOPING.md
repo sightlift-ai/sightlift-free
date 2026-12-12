@@ -1,0 +1,42 @@
+# Developing SightLift Free
+
+This is for working on the code.
+What the tool does, and what it reads, is in `README.md`.
+
+## Build and test
+
+It needs Node 18 or later and no packages.
+
+| File | What it is |
+|---|---|
+| `count.js` | The reading and counting, run by the command line under Node and by the page in a Web Worker |
+| `cli.mjs` | The command line |
+| `page.html` | The page, with `@COUNT@`, `@JAKARTA@`, `@SAMPLE@`, and `@READ@` where the build and the command line fill it in |
+| `sample.json` | A read of a made-up history, which the page with no read in it shows as an example |
+| `build.mjs` | Writes `dist/page.html` for the command line and `dist/index.html`, the same page with no read and with the start film; it refuses a page that names another host or calls anything that writes or runs a program, and ships the page without its comments and indentation |
+| `INSTRUCTIONS.md` | What Claude follows |
+| `SKILL.md` | The skill Claude offers to save, which runs the read again on request |
+| `*.test.mjs` | Tests on made-up histories |
+| `.github/workflows/` | `test.yml` builds and tests every pull request; `publish.yml` stages a version on npm with provenance when its `v` tag is pushed, and a maintainer approves it on npm with two-factor sign-in |
+
+```
+node build.mjs
+node --test
+```
+
+## What it counts
+
+- A conversation is a main session file with at least one prompt the person typed, or a chat Claude listed from the person's account.
+- The read runs from the day of the person's first prompt to today.
+- A prompt keeps the person's own words: the blocks the app wraps around them (a reminder, the artifact in view, a paste) are taken out.
+- A message the person did not type is not a prompt: the brief another session started a session with, a message between sessions, or one a script sent through the Agent SDK.
+  A session with no prompt of the person's is no conversation, but its tokens count toward spend.
+- The longest conversations are ranked by tool steps, then by the person's messages.
+- A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
+- Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 40,000.
+  Depth comes before reach: one conversation read whole says more than many titles.
+  One conversation takes at most 24,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
+- A task asked for again is a request of six words or more, typed anywhere in at least three conversations of the whole history, that does not open by approving, such as "yes" or "ok".
+  Claude gets up to three examples of each of the six most asked for, up to 30,000 characters in all, so it drafts skills from how the work went rather than from titles.
+  An example is the request, the end of Claude's reply, and what the person typed next.
+  The page gets only the counts: how many conversations, and which of the listed ones.
