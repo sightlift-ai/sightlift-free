@@ -1504,6 +1504,8 @@ tr.pick td { background: var(--track); }
       <ol class="steps" id="steps"></ol>
       <p class="note quiet" id="addLinks"><button type="button" class="lnk" id="skipSrc">I don’t use Claude Code</button></p>
       <p class="note" id="startMsg" role="alert" hidden></p>
+      <!-- Inside Claude, a pane may refuse a dropped folder: the same page on sightlift.ai reads it in the person's own browser. -->
+      <p class="note quiet" id="elsewhere" hidden>Can’t drop it here? <a href="https://sightlift.ai/free/start" target="_blank" rel="noopener noreferrer">Open this page in your browser</a> and drop it there. It reads your folder the same way and sends nothing anywhere.</p>
     </div>
 
     <footer class="site-foot">
@@ -1838,6 +1840,8 @@ self.onmessage = async function (ev) {
   var SKIP = {};
   C.SKIP_DIRS.forEach(function (n) { SKIP[n] = 1; });
   var $ = function (id) { return document.getElementById(id); };
+  // The way out to the same page in the browser shows everywhere but on sightlift.ai itself.
+  if (location.hostname !== 'sightlift.ai' && $('elsewhere')) $('elsewhere').hidden = false;
 
   // The start's video, when the build put one in this page: it waits for a click, then plays with its controls and sound.
   // A video the viewer cannot play hides the frame, so the start never shows a broken box.

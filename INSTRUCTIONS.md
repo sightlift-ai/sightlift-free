@@ -133,6 +133,7 @@ When a folder or file cannot be read, try these in order, and stop at the first 
    It opens on its start, where the person chooses Cowork, Claude Code, or both, and drops their Claude folder, which the page then reads in their browser.
    Show it as step 5 says, with two differences: publish it as a new artifact titled "SightLift Free for Claude," and never as a new version of an earlier "Your work with AI" page, which holds a read.
    Then say, in no more than two short lines, that you could not reach their history from here, and that dropping their Claude folder on the page reads it there, with nothing sent anywhere.
+   If you have no way to show the page, or the person says the drop does nothing, give them https://sightlift.ai/free/start, the same page, which reads the folder in their own browser.
    Do not list each history you tried, and do not ask the person to change a setting.
    Skip "Count," "Write the read's words," and "Offer the skills and agents," which need a read.
 
