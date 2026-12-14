@@ -31,6 +31,10 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "e2e": "node --test --test-concurrency=1 e2e/*.e2e.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
   }
 }

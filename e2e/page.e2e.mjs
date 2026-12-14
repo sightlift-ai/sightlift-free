@@ -1,0 +1,290 @@
+// Browser tests: the built page, driven the way a person uses it, in the two places it runs.
+// On sightlift.ai/free/start it is served under the site's own Content-Security-Policy.
+// In Claude it is a framed page, as the command line's `start` and `page` steps write it.
+// Every test fails on an error in the page, a request the page makes, or a request the policy refuses.
+// Run with `npm run e2e` after `node build.mjs` and `npx playwright install chromium`.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const here = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const dist = (f) => fs.readFileSync(path.join(here, 'dist', f), 'utf8');
+
+// sightlift.ai's header for /free/start, from sightlift-ai/sightlift-site marketing/_headers.
+// A change there belongs here too, so the page is tested under the policy it is served with.
+const SITE_CSP = "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; " +
+  "font-src data:; media-src 'self' blob: data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const SITE = 'https://sightlift.ai/free/start';
+const FILM = fs.readFileSync(path.join(here, 'video', 'start.mp4'));
+// Claude shows the page in a frame on another origin; these two stand in for them.
+const HOST = 'https://claude.test/chat';
+const FRAME = 'https://artifact.test/index.html';
+
+// ---- A history on disk: a .claude folder and a Cowork folder, with the noise a real one holds. ----
+const NOW = Date.now();
+const at = (daysAgo, h = 10) => new Date(NOW - daysAgo * 864e5 + h * 36e5 - 12 * 36e5).toISOString();
+const human = (text, ts) => JSON.stringify({ type: 'user', isSidechain: false, message: { role: 'user', content: text }, timestamp: ts, origin: { kind: 'human' } });
+const tool = (ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { role: 'assistant', model: 'claude-opus-5-5',
+  usage: { input_tokens: 4000, output_tokens: 900, cache_read_input_tokens: 120000 }, content: [{ type: 'tool_use', name: 'Bash', input: {} }] } });
+const session = (daysAgo, asks) => asks.map((a, i) => human(a, at(daysAgo, 9 + i)) + '\n' + tool(at(daysAgo, 9 + i))).join('\n') + '\n';
+const uuid = (n) => '4851bb76-6219-41dc-9c1b-' + String(n).padStart(12, '0');
+
+let root, claudeDir, coworkDir, browser;
+function write(p, text) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); }
+function history() {
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-e2e-'));
+  claudeDir = path.join(root, '.claude');
+  const proj = path.join(claudeDir, 'projects', '-Users-me-app');
+  for (let i = 0; i < 8; i++) {
+    write(path.join(proj, uuid(i) + '.jsonl'), session(1 + i * 3, ['write the weekly update for the team', 'fix the flaky export test ' + i, 'and run the tests']));
+  }
+  write(path.join(proj, uuid(1), 'subagents', 'agent-1.jsonl'), session(4, ['a subagent prompt']));
+  write(path.join(claudeDir, 'skills', 'weekly-update', 'SKILL.md'), '---\nname: weekly-update\ndescription: Writes the weekly update.\n---\nWrite it.\n');
+  write(path.join(claudeDir, 'settings.json'), '{}');
+  write(path.join(claudeDir, 'file-history', 'x', 'big.txt'), 'x'.repeat(1000));
+  write(path.join(claudeDir, 'plugins', 'cache', 'node_modules', 'a', 'index.js'), '//');
+  coworkDir = path.join(root, 'Claude', 'local-agent-mode-sessions');
+  const cw = path.join(coworkDir, 'acct', 'org');
+  write(path.join(cw, 'local_ab12.json'), JSON.stringify({ title: 'Competitor list' }));
+  write(path.join(cw, 'local_ab12', '.claude', 'projects', 'p', 'c1.jsonl'), session(2, ['list the tools that measure retention']));
+  write(path.join(cw, 'local_ab12', 'audit.jsonl'), '{}\n');
+}
+// The folder as the browser's Select window hands it over: a tree of names and file text, rebuilt into handles in the page.
+function tree(dir) {
+  const out = { name: path.basename(dir), kids: [] };
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    out.kids.push(e.isDirectory() ? tree(p) : { name: e.name, text: fs.readFileSync(p, 'utf8') });
+  }
+  return out;
+}
+
+before(async () => {
+  history();
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// Opens a page and returns the frame to drive, with the errors and requests it made.
+// where: 'site' (sightlift.ai, top level, its policy) or 'claude' (framed on another origin).
+// picker: 'select' gives the page a Select window that returns `pick`; 'none' takes it away; 'native' leaves the browser's own.
+async function open(html, { where = 'site', picker = 'none', pick = null, viewport = { width: 1280, height: 860 } } = {}) {
+  const context = await browser.newContext({ viewport });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: where === 'site' ? 'https://sightlift.ai' : 'https://artifact.test' });
+  const problems = [];
+  await context.route('**/*', (route) => {
+    const url = route.request().url();
+    if (url === SITE) return route.fulfill({ contentType: 'text/html; charset=utf-8', headers: { 'content-security-policy': SITE_CSP }, body: html });
+    if (url === HOST) return route.fulfill({ contentType: 'text/html', body: `<!DOCTYPE html><iframe src="${FRAME}" allow="clipboard-write" style="width:100vw;height:100vh;border:0"></iframe>` });
+    if (url === FRAME) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    // The film the site serves by path, on the site only.
+    if (where === 'site' && url === 'https://sightlift.ai/assets/film/sightlift-free-start-film-v2.mp4') return route.fulfill({ contentType: 'video/mp4', body: FILM });
+    problems.push('asked for ' + url);
+    return route.abort();
+  });
+  if (picker === 'none') await context.addInitScript(() => { delete window.showDirectoryPicker; });
+  if (picker === 'select') {
+    await context.addInitScript((given) => {
+      function handle(n) {
+        if (n.kids) {
+          return { kind: 'directory', name: n.name, values() {
+            let i = 0;
+            return { next: () => Promise.resolve(i < n.kids.length ? { done: false, value: handle(n.kids[i++]) } : { done: true }) };
+          } };
+        }
+        return { kind: 'file', name: n.name, getFile: () => Promise.resolve(new File([n.text], n.name)) };
+      }
+      // Like the browser's own, it returns one folder: the one the person chose.
+      window.showDirectoryPicker = () => { window.__picked = (window.__picked || 0) + 1; return Promise.resolve(handle(given)); };
+    }, pick);
+  }
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push('page error: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push('console: ' + m.text()); });
+  await page.goto(where === 'site' ? SITE : HOST);
+  const f = where === 'site' ? page : page.frame({ url: FRAME });
+  await f.waitForSelector('#start', { state: 'attached' });
+  return { page, f, problems, close: () => context.close() };
+}
+const clean = (o) => assert.deepEqual(o.problems, []);
+async function reportOpens(f) {
+  await f.waitForSelector('#read:not([hidden])', { timeout: 20000 });
+  return f.textContent('#span');
+}
+async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }
+
+// ---- The start ----
+
+test('on sightlift.ai the start loads under the site policy, with its film and no way out to itself', async () => {
+  const o = await open(dist('web.html'));
+  assert.equal(await o.f.getAttribute('#shVideo', 'src'), '/assets/film/sightlift-free-start-film-v2.mp4');
+  assert.equal(await o.f.isHidden('#elsewhere'), true);
+  clean(o);
+  await o.close();
+});
+
+test('in Claude the start offers the same page in the browser, for a frame that refuses a drop', async () => {
+  const o = await open(dist('index.html'), { where: 'claude', picker: 'native' });
+  await choose(o.f, 'code');
+  assert.equal(await o.f.isVisible('#elsewhere a[href="https://sightlift.ai/free/start"]'), true);
+  clean(o);
+  await o.close();
+});
+
+// The Select window takes one folder. Each step it shows must name one folder to choose, and choosing it reads the history.
+for (const [use, dir] of [['code', () => claudeDir], ['cowork', () => coworkDir]]) {
+  test(`with the Select window, the ${use} steps name one folder, and choosing it makes a report`, async () => {
+    const o = await open(dist('web.html'), { picker: 'select', pick: tree(dir()) });
+    await choose(o.f, use);
+    const steps = (await o.f.locator('#steps li').allTextContents()).join(' ');
+    assert.doesNotMatch(steps, /select everything|⌘A|Ctrl A/i, 'the Select window cannot take several items');
+    assert.match(steps, new RegExp(path.basename(dir()).replace('.', '\\.')), 'the steps name the folder to choose');
+    await o.f.click('#steps .appbtn');
+    assert.match(await reportOpens(o.f), /conversation/);
+    assert.equal(await o.f.evaluate(() => window.__picked), 1);
+    clean(o);
+    await o.close();
+  });
+}
+
+test('without the Select window, a picked .claude folder makes a report', async () => {
+  const o = await open(dist('web.html'), { picker: 'none' });
+  await choose(o.f, 'code');
+  await o.f.setInputFiles('#folderPicker', claudeDir);
+  assert.match(await reportOpens(o.f), /8 conversations/);
+  clean(o);
+  await o.close();
+});
+
+test('in Claude, conversation files dropped on the page make a report', async () => {
+  const o = await open(dist('index.html'), { where: 'claude', picker: 'native' });
+  await choose(o.f, 'code');
+  const files = fs.readdirSync(path.join(claudeDir, 'projects', '-Users-me-app')).filter((n) => n.endsWith('.jsonl'))
+    .map((n) => ({ name: n, text: fs.readFileSync(path.join(claudeDir, 'projects', '-Users-me-app', n), 'utf8') }));
+  await o.f.evaluate((given) => {
+    const dt = new DataTransfer();
+    given.forEach((x) => dt.items.add(new File([x.text], x.name)));
+    for (const type of ['dragenter', 'dragover', 'drop']) window.dispatchEvent(new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, files);
+  assert.match(await reportOpens(o.f), /8 conversations/);
+  clean(o);
+  await o.close();
+});
+
+test('a folder with no conversations says what to drop instead of failing quietly', async () => {
+  const o = await open(dist('web.html'), { picker: 'select', pick: { name: 'Downloads', kids: [{ name: 'a.txt', text: 'x' }] } });
+  await choose(o.f, 'code');
+  await o.f.click('#steps .appbtn');
+  await o.f.waitForSelector('#startMsg:not([hidden])');
+  assert.match(await o.f.textContent('#startMsg'), /no Claude Code or Cowork conversations/);
+  clean(o);
+  await o.close();
+});
+
+// ---- The report and the story, on the example, which has every part ----
+
+async function example(opts) {
+  const o = await open(dist('web.html'), opts);
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  return o;
+}
+
+test('the report has no Ask tab, and every tab opens', async () => {
+  const o = await example();
+  const tabs = await o.f.locator('.rail .nav[data-tab]').evaluateAll((b) => b.map((x) => x.dataset.tab));
+  assert.ok(!tabs.includes('ask'), 'Michael removed the Ask tab, 2026-12-14');
+  for (const t of tabs) {
+    await o.f.click(`.rail .nav[data-tab="${t}"]`);
+    assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
+  }
+  clean(o);
+  await o.close();
+});
+
+test('the story plays every screen, and its cost screen says the figure is tokens, not money paid', async () => {
+  const o = await example();
+  await o.f.click('#railStory, #heroShare');
+  await o.f.waitForSelector('#story:not([hidden])');
+  const n = await o.f.locator('#stProg i').count();
+  assert.ok(n >= 5, 'the story has its screens');
+  const seen = [];
+  for (let i = 0; i < n; i++) {
+    seen.push(await o.f.textContent('#stBody'));
+    if (i < n - 1) await o.f.click('#story [aria-label*="ext"]');
+  }
+  const cost = seen.find((s) => /\$/.test(s));
+  assert.ok(cost, 'the example has a cost screen');
+  assert.match(cost, /worth of tokens/);
+  assert.match(cost, /not what you paid/);
+  clean(o);
+  await o.close();
+});
+
+test('each card copies a brief Claude can build from, with where to save it', async () => {
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="skills"]');
+  // A button's label changes once it copies, so the buttons are taken once, before any is clicked.
+  const build = await o.f.locator('#pane-skills button:visible', { hasText: 'Build it in your Claude' }).elementHandles();
+  assert.ok(build.length >= 2, 'skill and agent cards each have the button');
+  const briefs = [];
+  for (const b of build) {
+    await b.click();
+    briefs.push(await o.page.evaluate(() => navigator.clipboard.readText()));
+  }
+  assert.ok(briefs.some((b) => b.includes('~/.claude/skills/')), 'a skill brief says where to save it');
+  assert.ok(briefs.some((b) => b.includes('~/.claude/agents/')), 'an agent brief says where to save it');
+  for (const b of briefs) assert.ok(b.length > 400, 'a brief carries its steps and file, not a title alone');
+  clean(o);
+  await o.close();
+});
+
+test('on sightlift.ai mail links become addresses to copy; in Claude they stay links', async () => {
+  const site = await example();
+  assert.equal(await site.f.locator('a[href^="mail"]').count(), 0);
+  await site.f.click('.rail .nav[data-tab="talk"]');
+  await site.f.click('#pane-talk .mailcopy');
+  assert.equal(await site.page.evaluate(() => navigator.clipboard.readText()), 'support@sightlift.ai');
+  clean(site);
+  await site.close();
+  const framed = await open(dist('index.html'), { where: 'claude', picker: 'native' });
+  assert.ok(await framed.f.locator('a[href^="mail"]').count() >= 1);
+  clean(framed);
+  await framed.close();
+});
+
+test('on a phone the start and the report fit the screen', async () => {
+  const o = await open(dist('web.html'), { viewport: { width: 390, height: 844 } });
+  const wide = () => o.f.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(await wide() <= 0, 'the start fits');
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  assert.ok(await wide() <= 0, 'the report fits');
+  clean(o);
+  await o.close();
+});
+
+// ---- The read Claude makes: the command line's count and page steps, opened in Claude ----
+
+test('the page Claude makes from a read opens on the report, with the topics Claude wrote', async () => {
+  const out = path.join(root, 'out');
+  const cli = path.join(here, 'cli.mjs');
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({ topics: [{ label: 'Team updates', sentence: 'You wrote the weekly update.', titles: [1, 2] }] }));
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  assert.match(await reportOpens(o.f), /8 conversations/);
+  assert.match(await o.f.textContent('#pane-overview'), /Team updates/);
+  clean(o);
+  await o.close();
+});
