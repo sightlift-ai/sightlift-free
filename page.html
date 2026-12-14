@@ -5825,10 +5825,36 @@ self.onmessage = async function (ev) {
         '',
         d.text.trim()]).join('\n');
   }
+  // An agent's copy carries everything a Claude needs to build it with the person, in any conversation:
+  // what it takes over, the conversations it came from, its steps, its checks, its risks, then the agent file itself,
+  // and where to save it, which depends on where it is pasted (Michael, 2026-12-14: one line was not enough to build from).
+  function buildAsk(d) {
+    var L = ['Help me build a Claude agent that SightLift Free drafted from my own conversations: ' + d.name + '.'];
+    if (d.problem) L.push('', 'What it takes over: ' + d.problem);
+    if (d.say) L.push('I would run it by saying “' + d.say + '.”');
+    L.push('', 'It comes from ' + plural(d.from.length, 'conversation', 'conversations') + ' of mine, including:');
+    examples(d.from, 5).forEach(function (x) { L.push('- ' + x); });
+    if (d.steps.length) { L.push('', 'What it does, step by step:'); d.steps.forEach(function (x, i) { L.push((i + 1) + '. ' + x); }); }
+    if (d.success.length) { L.push('', 'It worked when:'); d.success.forEach(function (x) { L.push('- ' + x); }); }
+    if (d.risks) L.push('', 'Watch for: ' + d.risks);
+    return L.concat(['',
+      'Please work like this:',
+      '1. Read the agent below. If you can open those conversations, read one or two and check that it fits how I work.',
+      '2. Show me what it will do and ask what to change.',
+      '3. Once I say it is right, build it.',
+      '   In Claude Code, save it as ~/.claude/agents/' + d.name + '.md, after checking ~/.claude/agents for one that already does this work.',
+      '   Anywhere else, save it as a skill named ' + d.name + ' if you can save skills, or give it to me as a ' + d.name + '.md file if you cannot.',
+      '4. Tell me in one line what to say to run it.',
+      '',
+      'The agent:',
+      '',
+      d.text.trim()]).join('\n');
+  }
   function saveButtons(then, d, kind, brief) {
-    var here = filledPage && !example;
-    if (!here) then.appendChild(el('p', 'sk-what', 'Copy the instructions, then paste them into a new Claude conversation.'));
-    var btns = el('div', 'btns'), make = el('button', 'btn', here ? 'Make the ' + kind : 'Copy the instructions for Claude'), send = el('button', 'lnk', 'Send it to a teammate →');
+    var here = filledPage && !example, agent = kind === 'agent';
+    if (agent) then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
+    else if (!here) then.appendChild(el('p', 'sk-what', 'Copy the instructions, then paste them into a new Claude conversation.'));
+    var btns = el('div', 'btns'), make = el('button', 'btn', agent ? 'Build it in your Claude' : here ? 'Make the ' + kind : 'Copy the instructions for Claude'), send = el('button', 'lnk', 'Send it to a teammate →');
     var whole = el('button', 'lnk', 'See the whole ' + kind), pre = el('pre', null, d.text), status = el('p', 'sk-status');
     var box = el('div', 'send'), msgPre = el('pre'), copyMsg = el('button', 'btn', 'Copy message'), sent = el('p', 'sk-status');
     var saved = false;
@@ -5836,8 +5862,9 @@ self.onmessage = async function (ev) {
     pre.hidden = status.hidden = box.hidden = sent.hidden = true;
     status.setAttribute('role', 'status');
     sent.setAttribute('role', 'status');
-    // One thing to do at a time: passing it on shows only once it is saved.
-    send.hidden = true;
+    // A skill: one thing to do at a time, so passing it on shows only once it is saved.
+    // An agent: building it is the first ask and sending it the second, both in sight from the start.
+    send.hidden = !agent;
     btns.appendChild(make); btns.appendChild(send);
     if (!brief) btns.appendChild(whole);
     then.appendChild(btns);
@@ -5852,6 +5879,17 @@ self.onmessage = async function (ev) {
     then.appendChild(box);
     // In the conversation that ran the read, one line asks Claude to save it; elsewhere the file itself is copied.
     make.addEventListener('click', function () {
+      if (agent) {
+        copyOut(buildAsk(d), function (ok) {
+          if (ok) pitchAfterCopy();
+          status.hidden = false;
+          status.classList.toggle('plain', !ok);
+          status.textContent = ok
+            ? 'Copied: the agent, the conversations it came from, and how to build it. Paste it into Claude. In Claude Code it saves as an agent; elsewhere, as a skill.'
+            : 'Copy failed. Try again.';
+        });
+        return;
+      }
       var line = 'Make my ' + d.name + ' ' + kind + '.';
       copyOut(here ? line : saveAsk(d, kind), function (ok) {
         if (ok) pitchAfterCopy();

@@ -93,7 +93,8 @@ The page's Make the skill button copies "Make my <name> skill." for the person t
   Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
   Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
 
-The page's Make the agent button copies "Make my <name> agent." the same way.
+The page's "Build it in your Claude" button copies a whole message for an agent: what it takes over, the conversations it came from, its steps, and the agent file, with the steps to build it.
+When the person pastes it here, that message is their yes for that agent: follow its steps.
 An agent is a file, not a folder: save each one they chose as `~/.claude/agents/<name>.md`, from the page's agent text, after looking in `~/.claude/agents` for one that already does the same work.
 Outside Claude Code, give it as a `<name>.md` file and say it runs in Claude Code.
 

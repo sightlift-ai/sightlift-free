@@ -1564,7 +1564,9 @@
   function teammateMessage(d, what) {
     what = what === 'agent' ? 'agent' : 'skill';
     var L = ['A Claude ' + what + ' for you: ' + (d.say ? '“' + d.say + '.”' : d.name + '.'),
-      'To keep it, paste this whole message into Claude and say “save this ' + what + '.”',
+      what === 'agent'
+        ? 'To build it, paste this whole message into Claude and say “build this agent.” Claude Code saves it as an agent; elsewhere, Claude saves it as a skill.'
+        : 'To keep it, paste this whole message into Claude and say “save this skill.”',
       d.retyped ? 'My own Claude found it in a request I typed ' + d.retyped + ' times.'
         : 'My own Claude drafted it from ' + plural(d.from, 'conversation', 'conversations') + ' of mine.',
       '', String(d.body || '').trim(), '', 'Name it ' + d.name + '.' + (d.desc ? ' ' + d.desc : '')];
