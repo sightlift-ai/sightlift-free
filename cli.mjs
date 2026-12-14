@@ -10,6 +10,7 @@
 //   work-with-ai find                where this computer keeps Claude Code's and Cowork's history
 //   work-with-ai count [--dir DIR] [--chats FILE] [--now TIME] PATH...   reads the history, writes read.json and ask-claude.txt
 //   work-with-ai page                fills the page with the read and Claude's answer
+//   work-with-ai start               writes the page with no read, where the person drops their Claude folder for the page to read
 //
 // Output folder: --dir (default ./work-with-ai). --chats names a list of past chats Claude pulled with its own tool:
 // a JSON array, or one object per line, each with a title, a url (claude.ai/chat/<id>), and an updated_at time.
@@ -175,7 +176,7 @@ function checkClaude(c) {
 function page(flags) {
   const dir = path.resolve(flags.dir || 'work-with-ai');
   const readFile = path.join(dir, 'read.json');
-  if (!fs.existsSync(readFile)) fail(`No read is at ${readFile}. Run the "count" step first.`);
+  if (!fs.existsSync(readFile)) fail(`No read is at ${readFile}. Run the "count" step first, or the "start" step when you reached no history.`);
   const filled = JSON.parse(fs.readFileSync(readFile, 'utf8'));
   const claudeFile = path.join(dir, 'claude.json');
   if (fs.existsSync(claudeFile)) {
@@ -193,6 +194,16 @@ function page(flags) {
   process.stdout.write(`Wrote ${out}. Show it to the person.\n`);
 }
 
+// The page with no read opens on its start: the film when the build has one, the three choices, and the place to drop a Claude folder.
+// The page reads a dropped folder itself, in the person's browser, so this is the read when Claude reaches no history.
+function start(flags) {
+  const dir = path.resolve(flags.dir || 'work-with-ai');
+  fs.mkdirSync(dir, { recursive: true });
+  const out = path.resolve(flags.out || path.join(dir, 'work-with-ai.html'));
+  fs.copyFileSync(path.join(here, 'dist', 'index.html'), out);
+  process.stdout.write(`Wrote ${out}, the page with no read. Show it to the person: they drop their Claude folder on it, and the page reads it there.\n`);
+}
+
 const TOOLS = ['work-with-ai'];
 const [tool, command, ...args] = process.argv.slice(2);
 const { flags, rest } = parse(args);
@@ -207,4 +218,5 @@ else if (command === 'instructions' || command === 'skill') {
 else if (command === 'find') find();
 else if (command === 'count') await count(flags, rest);
 else if (command === 'page') page(flags);
-else fail('Usage: sightlift-free work-with-ai instructions | skill | find | count [--dir DIR] [--chats FILE] PATH... | page [--dir DIR] [--out FILE]');
+else if (command === 'start') start(flags);
+else fail('Usage: sightlift-free work-with-ai instructions | skill | find | count [--dir DIR] [--chats FILE] PATH... | page [--dir DIR] [--out FILE] | start [--dir DIR] [--out FILE]');

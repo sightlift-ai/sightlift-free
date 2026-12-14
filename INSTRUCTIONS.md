@@ -27,11 +27,15 @@ Get the history yourself.
 The person approves; they do not download, upload, or move anything.
 What you can reach depends on where you are running.
 
+- **Claude's phone or tablet app**: the read is made for Claude on a computer.
+  If you know you are running in Claude's phone or tablet app, do not start the read.
+  Tell the person, in two short lines, that it runs in Claude on a computer (the Claude desktop app, claude.ai in a browser, or Claude Code), and that pasting the same line there starts it.
+  Then stop.
 - **Chat and Cowork**: if you have tools for the person's past chats, such as `recent_chats` and `read_conversation`, use them.
   1. List every conversation: ask the listing tool for 20 at a time, then again with `before` set to the oldest `updated_at` it returned, until it returns none.
   2. Leave out this conversation.
   3. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the tool gave them.
-  If you have no such tools, tell the person in one line that turning on "Search and reference chats" in Claude's settings lets you read their chats, then go on with any other history you can reach.
+  If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
   Do not ask for a chat export: on a work account, most people cannot make one.
 - **Cowork**, for its older tasks: since Cowork moved into the Claude app, its tasks are kept with the person's account and come through the tools above.
   Its older tasks are on the computer, in `~/Library/Application Support/Claude/local-agent-mode-sessions` on a Mac.
@@ -122,6 +126,14 @@ When a folder or file cannot be read, try these in order, and stop at the first 
 3. Go on with the histories you have.
    Say in one line which history the read leaves out and why, in plain words.
    If it is Claude Code's or Cowork's history on their computer, add that running this same prompt in Claude Code reads it, if they use Claude Code.
+
+4. If you reach no history at all, show the page that reads the history in the person's browser.
+   Run `work-with-ai start --dir work-with-ai`, which writes `work-with-ai/work-with-ai.html` with no read in it.
+   It opens on its start, where the person chooses Cowork, Claude Code, or both, and drops their Claude folder, which the page then reads in their browser.
+   Show it as step 5 says, with two differences: publish it as a new artifact titled "SightLift Free for Claude," and never as a new version of an earlier "Your work with AI" page, which holds a read.
+   Then say, in no more than two short lines, that you could not reach their history from here, and that dropping their Claude folder on the page reads it there, with nothing sent anywhere.
+   Do not list each history you tried, and do not ask the person to change a setting.
+   Skip "Count," "Write the read's words," and "Offer the skills and agents," which need a read.
 
 Do the same for any other blocker: work around it yourself, or leave that part out and say so, but never hand the person a technical step.
 
