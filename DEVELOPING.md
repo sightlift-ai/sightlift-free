@@ -17,12 +17,24 @@ It needs Node 18 or later and no packages.
 | `INSTRUCTIONS.md` | What Claude follows |
 | `SKILL.md` | The skill Claude offers to save, which runs the read again on request |
 | `*.test.mjs` | Tests on made-up histories |
-| `.github/workflows/` | `test.yml` builds and tests every pull request; `publish.yml` stages a version on npm with provenance when its `v` tag is pushed, and a maintainer approves it on npm with two-factor sign-in |
+| `e2e/page.e2e.mjs` | Browser tests: the built page in Chromium, on sightlift.ai under the site's policy and framed as in Claude, through the Select window, a folder upload, a drop, the example, the story, every tab, the card buttons, and a phone screen. Each fails on an error in the page or a request it makes |
+| `.github/workflows/` | `test.yml` builds and tests every pull request, and runs the browser tests; `publish.yml` stages a version on npm with provenance when its `v` tag is pushed, and a maintainer approves it on npm with two-factor sign-in |
 
 ```
 node build.mjs
 node --test
 ```
+
+The browser tests need Playwright and its Chromium, a development dependency only, never in the package:
+
+```
+npm ci
+npx playwright install chromium
+npm run e2e
+```
+
+A change to the page's flows gets a browser test that drives the flow the way a person does.
+The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change to it in sightlift-ai/sightlift-site changes it there too.
 
 ## What it counts
 
