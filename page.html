@@ -1057,15 +1057,24 @@ tr.pick td { background: var(--track); }
   font: 800 19px var(--sans); text-decoration: none; box-shadow: 0 6px 0 #C47A1C; transform: rotate(-1.5deg); transition: transform .15s, box-shadow .15s; }
 .pitch-go:hover, .pitch-go:focus-visible { transform: rotate(0) translateY(2px) scale(1.03); box-shadow: 0 4px 0 #C47A1C; }
 .pitch-img { position: relative; min-height: 260px; background: #F3E7D3 center / cover no-repeat; }
-.pitch-img.team { background-image: url("@CLAY_TEAM@"); }
+.pitch-img.team, .st-pitch-img { background-image: url("@CLAY_TEAM@"); }
 .burst { position: absolute; z-index: 2; width: 132px; height: 132px; display: grid; place-items: center; transform: rotate(-11deg);
   background: #E8632B; clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%); }
 .burst::before { content: ""; position: absolute; inset: 10px; background: #FFC94D; clip-path: polygon(50.0% 0.0%, 58.7% 12.0%, 71.7% 5.0%, 74.3% 19.5%, 89.1% 18.8%, 85.1% 33.1%, 98.7% 38.9%, 89.0% 50.0%, 98.7% 61.1%, 85.1% 66.9%, 89.1% 81.2%, 74.3% 80.5%, 71.7% 95.0%, 58.7% 88.0%, 50.0% 100.0%, 41.3% 88.0%, 28.3% 95.0%, 25.7% 80.5%, 10.9% 81.2%, 14.9% 66.9%, 1.3% 61.1%, 11.0% 50.0%, 1.3% 38.9%, 14.9% 33.1%, 10.9% 18.8%, 25.7% 19.5%, 28.3% 5.0%, 41.3% 12.0%); }
-.burst span { position: relative; font-weight: 800; font-size: 17px; line-height: 1.02; color: #A83A0B; text-align: center; letter-spacing: -.01em; }
+.burst span { position: relative; font-weight: 800; font-size: 16px; line-height: 1.02; color: #A83A0B; text-align: center; letter-spacing: -.01em; }
 .pitch .burst { right: 18px; top: 14px; }
 .tk-co .tk-burst { position: absolute !important; right: 14px; top: 10px; width: 112px; height: 112px; }
-.tk-co .tk-burst span { font-size: 15px; }
+.tk-co .tk-burst span { font-size: 14px; }
 .tk-co .pitch-h { max-width: 18ch; }
+/* The story's pitch screen: the pitch's teal, the clay team, and the person's own repeat work above the headline. */
+.story.st-pitch, .story.t4.st-pitch { background: #2E6E66; color: #FFFFFF; --kick: #1F4F49; --tint: #BFE3DA; }
+.story.st-pitch::before { opacity: .25; }
+.st-pitch-img { position: relative; height: clamp(140px, 27vh, 250px); margin: 18px 0 22px; border-radius: 18px; background-color: #F3E7D3; background-position: center 30%; background-size: cover; }
+.st-pitch-img .burst { right: -14px; top: -22px; width: 118px; height: 118px; }
+.st-pitch-img .burst span { font-size: 15px; }
+.st-pitch-you { font-size: clamp(17px, 2.3vw, 24px); font-weight: 700; color: #FFC94D; margin-bottom: 10px; text-wrap: balance; }
+.story.st-pitch .st-big em { font-style: normal; color: #FFC94D; }
+.story.st-pitch .pitch-go { margin-top: 26px; }
 @media (max-width: 900px) { .pitch { grid-template-columns: minmax(0, 1fr); } .pitch-img { min-height: 210px; order: -1; } .pitch-text { padding: 26px 24px; } }
 .tk-co { background: #2E6E66; color: #FFFFFF; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .tk-co .tk-deco { background: #FFFFFF; right: auto; left: -140px; bottom: -300px; }
@@ -1229,7 +1238,19 @@ tr.pick td { background: var(--track); }
 .pop-box { width: min(1040px, 100%); }
 /* The rail's pitch for SightLift, under the tabs, in view on every page of the report. */
 .rail-cta { position: relative; overflow: hidden; padding: 0 0 14px; border-radius: 14px; background: #2E6E66; color: #FCF8F1; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
-.rail-cta .rail-cta-img { display: block; height: 96px; margin-bottom: 8px; background: #F3E7D3 url("@CLAY_CHEER@") 30% 30% / cover no-repeat; }
+.rail-cta .rail-cta-img { display: block; height: 96px; margin-bottom: 8px; }
+.rail-cta .rail-cta-img, .pitch-toast-img { background: #F3E7D3 url("@CLAY_CHEER@") 30% 30% / cover no-repeat; }
+/* The pitch after the person's first copy: once a visit, in the corner, until they close it. It moves only to arrive. */
+.pitch-toast { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: min(400px, calc(100vw - 32px)); display: grid; grid-template-columns: 92px minmax(0, 1fr);
+  border-radius: 16px; overflow: hidden; background: #2E6E66; color: #FFFFFF; box-shadow: 0 22px 50px -18px rgba(0,0,0,.55); animation: toast-in .5s cubic-bezier(.2,.8,.2,1.2); }
+.pitch-toast-img { display: block; background-position: 86% 30% !important; }
+.pitch-toast-t { display: grid; gap: 12px; justify-items: start; padding: 16px 40px 16px 16px; }
+.pitch-toast-t b { font-size: 18px; line-height: 1.2; letter-spacing: -.015em; }
+.pitch-toast-t b em { font-style: normal; color: #FFC94D; }
+.pitch-toast .pitch-go { font-size: 15px; padding: 10px 18px; box-shadow: 0 4px 0 #C47A1C; }
+.pitch-toast-x { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #FFFFFF; font: 700 17px var(--sans); cursor: pointer; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(18px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .pitch-toast { animation: none; } }
 .rail-cta > b, .rail-cta > a { margin-left: 14px; margin-right: 14px; }
 .rail-cta b { font-weight: 800; }
 /* The top of every report page stays in view: the page's name, then how much was mapped and when, and the way to ask Claude for more. */
@@ -1592,7 +1613,7 @@ tr.pick td { background: var(--track); }
           <p>This report was one person. SightLift reads how your whole team uses AI, then builds, runs, and maintains the agents that take that work off their plate.</p>
           <a class="pitch-go" href="https://sightlift.ai/?src=work-with-ai#demo" target="_blank" rel="noopener noreferrer">Book a call today →</a>
         </div>
-        <div class="pitch-img team" role="img" aria-label="A team of clay figures cheering at their desks, linked by green lines"><span class="burst"><span>Call us<br>today!</span></span></div>
+        <div class="pitch-img team" role="img" aria-label="A team of clay figures cheering at their desks, linked by green lines"><span class="burst"><span>Book a call<br>today!</span></span></div>
       </section>
       <section class="ov ov3" id="ovGrow" hidden></section>
       <nav class="ov-next" id="ovNext" hidden></nav>
@@ -1756,7 +1777,7 @@ tr.pick td { background: var(--track); }
             <a class="pitch-go" href="https://sightlift.ai/?src=work-with-ai#demo" target="_blank" rel="noopener noreferrer">Book a call today →</a>
           </div>
         </div>
-        <span class="burst tk-burst" aria-hidden="true"><span>Call us<br>today!</span></span>
+        <span class="burst tk-burst" aria-hidden="true"><span>Book a call<br>today!</span></span>
         <div class="tk-mock" aria-hidden="true">
           <div class="tm-bar"><i></i><i></i><i></i><span>SightLift · Your company</span></div>
           <div class="tm-body">
@@ -2853,11 +2874,37 @@ self.onmessage = async function (ev) {
         '',
         'The skill drafts and hands its work back to me. It never sends anything for me.']).join('\n');
   }
+  // After the person's first copy of a skill or an agent, the pitch once, in the corner: SightLift builds and runs these for a team.
+  // It waits a moment, so the copy's own confirmation reads first, and stays until it is closed.
+  var pitched = false;
+  function pitchAfterCopy() {
+    if (pitched) return;
+    pitched = true;
+    setTimeout(function () {
+      var T = el('div', 'pitch-toast'), tx = el('div', 'pitch-toast-t'), b = el('b', null, 'Nice. We build and run these for '),
+        a = el('a', 'pitch-go', 'Book a call today →'), x = el('button', 'pitch-toast-x', '×');
+      T.setAttribute('role', 'status');
+      T.appendChild(el('i', 'pitch-toast-img'));
+      b.appendChild(el('em', null, 'whole teams.'));
+      tx.appendChild(b);
+      a.href = 'https://sightlift.ai/?src=work-with-ai#demo';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      tx.appendChild(a);
+      T.appendChild(tx);
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Close');
+      x.addEventListener('click', function () { T.remove(); });
+      T.appendChild(x);
+      document.body.appendChild(T);
+    }, 1200);
+  }
   function askButton(t) {
     var label = 'Copy the instructions for Claude', b = el('button', 'btn', label);
     b.type = 'button';
     b.addEventListener('click', function () {
       copyOut(skillAsk(t), function (ok) {
+        if (ok) pitchAfterCopy();
         b.textContent = ok ? '✓ Copied. Now paste them into a new Claude conversation' : 'Copy failed. Try again';
         setTimeout(function () { b.textContent = label; }, 5000);
       });
@@ -4103,7 +4150,7 @@ self.onmessage = async function (ev) {
     slideCache = {};
     if (!snapBroken) {
       (storyOpen ? story : storySlides()).forEach(function (x, i) {
-        if (!x.end) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
+        if (!x.end && !x.pitch) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
       });
     } else {
       cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
@@ -4561,9 +4608,24 @@ self.onmessage = async function (ev) {
     var sk = skillsOf(answer)[0];
     if (sk) out.push({ kicker: 'The skill you need', big: sk.say ? 'A skill for “' + sk.say + '”' : 'A skill called ' + sk.name,
       line: '(Keep going. Your report shows how to make it.)', tone: 4, id: 'skill' });
+    // Then the pitch, said once and loud: the person's own repeat work, and what SightLift does with work like it for a team.
+    // It is a screen of the story but not of the person's work, so Share and the story's text leave it out.
+    out.push({ kicker: 'Now picture your whole team', line: pitchTask(), pitch: true, tone: 4, id: 'team',
+      big: 'We automate work like this for your whole team, with agents.' });
     // The last screen says what this was: SightLift's own read of AI work, free and for one person.
     out.push({ kicker: 'That’s your story', big: 'Your report is ready.', about: true, end: true, tone: 3, id: 'about' });
     return out;
+  }
+  // The pitch screen's first line: the request the person repeats most, with how often, or else the kind of task they do most.
+  // It states only the person's own counts.
+  function pitchTask() {
+    var sk = skillsOf(answer)[0];
+    if (sk) {
+      var n = sk.re ? sk.re.conversations : sk.count || sk.from.length;
+      if (n >= 2) return 'You asked Claude for ' + (sk.say ? '“' + sk.say + '”' : sk.name.replace(/-/g, ' ')) + ' ' + plural(n, 'time', 'times') + '.';
+    }
+    var t = repeatedTasks(1)[0];
+    return t ? 'You did ' + lowerLabel(t.label) + ' work in ' + plural(t.ns.length, 'conversation', 'conversations') + '.' : 'That was one person.';
   }
   // The one change that would cut the person's spend most (count.js, saverOf), said once in the story and once on the Overview.
   // "model" is an estimate, so it says so; "long" is measured from the tokens, at list prices.
@@ -4580,7 +4642,7 @@ self.onmessage = async function (ev) {
   }
   // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
   function storyText() {
-    var L = storySlides().filter(function (x) { return !x.end; }).map(function (x) {
+    var L = storySlides().filter(function (x) { return !x.end && !x.pitch; }).map(function (x) {
       var t = (x.hero ? x.hero + ' ' : '') + x.big.replace(/[.]$/, '');
       // A period goes inside a closing quotation mark.
       t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
@@ -4621,13 +4683,34 @@ self.onmessage = async function (ev) {
     if (n >= story.length) return;
     storyAt = Math.max(0, Math.min(story.length - 1, n));
     var x = story[storyAt], B = $('stBody'), tone = x.tone || (storyAt === story.length - 1 ? 3 : 1);
-    $('story').className = 'story t' + tone;
+    $('story').className = 'story t' + tone + (x.pitch ? ' st-pitch' : '');
     B.className = 'st-body';
     B.textContent = '';
     deco(storyAt, x.id);
     B.appendChild(el('div', 'st-kick', x.kicker));
-    if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
-    if (x.hero) {
+    if (x.id !== 'about' && !x.pitch) B.appendChild(sticker(x.id || 'intro'));
+    if (x.pitch) {
+      $('stDeco').textContent = '';
+      var pic = el('div', 'st-pitch-img');
+      pic.setAttribute('role', 'img');
+      pic.setAttribute('aria-label', 'A team of clay figures cheering at their desks, linked by green lines');
+      var bu = el('span', 'burst');
+      bu.appendChild(el('span', null, 'Yes, really!'));
+      pic.appendChild(bu);
+      B.appendChild(pic);
+      if (x.line) B.appendChild(el('div', 'st-pitch-you', x.line));
+      var ph = el('div', 'st-big long');
+      ph.appendChild(document.createTextNode('We automate work like this for your whole team, '));
+      ph.appendChild(el('em', null, 'with agents.'));
+      B.appendChild(ph);
+      var pgo = el('a', 'pitch-go', 'Book a call today →');
+      pgo.href = 'https://sightlift.ai/?src=work-with-ai#demo';
+      pgo.target = '_blank';
+      pgo.rel = 'noopener noreferrer';
+      pgo.addEventListener('pointerup', function (e) { e.stopPropagation(); });
+      pgo.addEventListener('click', function (e) { e.stopPropagation(); });
+      B.appendChild(pgo);
+    } else if (x.hero) {
       var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
       B.appendChild(H);
       // A time keeps its a.m. or p.m. small, so the hour stays on one line.
@@ -4641,7 +4724,7 @@ self.onmessage = async function (ev) {
       B.appendChild(el('div', 'st-sub' + (x.big.length <= 44 ? ' one' : ''), x.big));
     } else B.appendChild(el('div', 'st-big' + (x.big.length > 42 ? ' long' : ''), x.big));
     // The last sentence of a moment's line is its joke, so it gets a line of its own, bigger than the detail.
-    if (x.line) {
+    if (x.line && !x.pitch) {
       var cut = -1, re = /(?<![ap]\.m)\.”? (?=[A-Z“])/g, mt;
       while ((mt = re.exec(x.line))) cut = mt.index + mt[0].length;
       // A punchline of two sentences says where it starts.
@@ -5764,6 +5847,7 @@ self.onmessage = async function (ev) {
     make.addEventListener('click', function () {
       var line = 'Make my ' + d.name + ' ' + kind + '.';
       copyOut(here ? line : saveAsk(d, kind), function (ok) {
+        if (ok) pitchAfterCopy();
         status.hidden = false;
         status.classList.toggle('plain', !ok);
         status.textContent = here
