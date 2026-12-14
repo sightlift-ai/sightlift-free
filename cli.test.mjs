@@ -112,6 +112,7 @@ test('the page sightlift.ai/free/start serves is the drop page, small, with the 
   assert.ok(web.length < 1e6, 'the page stays under a megabyte');
   // Inside Claude the link to the same page in the browser shows; on sightlift.ai it hides itself.
   for (const html of [web, local]) assert.ok(html.includes('href="https://sightlift.ai/free/start"'));
+  for (const html of [web, local]) assert.ok(!html.includes('data-tab="ask"'), 'the report has no Ask tab');
 });
 
 test('the instructions name the version Claude is running', () => {
