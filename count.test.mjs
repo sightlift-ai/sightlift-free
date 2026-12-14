@@ -378,6 +378,23 @@ test('tokens count once per reply, by model, and spend is priced at list prices 
   assert.deepEqual([t.two.usd, t.two.model], [0, ''], 'a reply a resumed session repeats counts in the first conversation only');
 });
 
+test('the one change that cuts spend most is named, with its basis, and a small history names none', () => {
+  const quick = (id) => session(id, [human('rename the file'), reply('msg_' + id, 'claude-opus-5-5', { input_tokens: 4000000, output_tokens: 0 })]);
+  // Thirteen messages make a conversation Deep.
+  const deep = session('d', Array.from({ length: 13 }, (_, i) => human('step ' + i)).concat([
+    reply('msg_d', 'claude-opus-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 100000000 })]));
+  // A quick conversation on Opus: $16 at list prices, $8 on Sonnet.
+  const one = C.finish(storeOf([quick('q')]), NOW);
+  assert.deepEqual(one.saver, { kind: 'model', usd: 8, conversations: 1, spent: 16, model: 'claude-opus-5-5', to: 'claude-sonnet-5-5' });
+  // A hundred million cache reads at 5% of $4 is $20 of re-reading, more than the $8 the model would save.
+  const both = C.finish(storeOf([quick('q'), deep]), NOW);
+  assert.deepEqual(both.saver, { kind: 'long', usd: 20, conversations: 1 });
+  const small = C.finish(storeOf([session('s', [human('rename the file'), reply('msg_s', 'claude-opus-5-5', { input_tokens: 1000000, output_tokens: 0 })])]), NOW);
+  assert.equal(small.saver, null, 'a $2 saving is under the $5 floor');
+  const sonnet = C.finish(storeOf([session('t', [human('rename the file'), reply('msg_t', 'claude-sonnet-5-5', { input_tokens: 9000000, output_tokens: 0 })])]), NOW);
+  assert.equal(sonnet.saver, null, 'a conversation already on Sonnet has nothing to save');
+});
+
 test('Claude is asked for agents only when the read holds Claude Code, with each conversation\'s steps and tools', () => {
   const r = C.finish(storeOf([session('a', [human('research the account'), ran('curl x'), ran('curl y')])]), NOW);
   const ask = C.promptFor(r);

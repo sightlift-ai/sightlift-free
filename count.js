@@ -915,6 +915,47 @@
     });
     return out;
   }
+  // The one change that would cut the person's spend most, from Claude Code's and Cowork's token counts, or null.
+  // Two are measured, and the larger one is named:
+  // "model": quick conversations (Simple or Medium) that ran on a model priced above Sonnet,
+  //   with what they cost and an estimate of what they would have cost on Sonnet, at list prices;
+  // "long": what Claude spent re-reading long conversations (Deep), the cache reads that grow with every reply,
+  //   measured at list prices and not estimated, since a shorter conversation's cost cannot be known.
+  // Either has to be worth saying: at least $5 and a tenth of all spend, so a small history names nothing.
+  var CHEAPER = 'sonnet-5-5';
+  function saverOf(convs, total) {
+    var seen = new Set(), sonnet = PRICES.filter(function (p) { return p[0] === CHEAPER; })[0];
+    var quick = { conversations: 0, usd: 0, cheaper: 0, models: {} }, long = { conversations: 0, usd: 0 };
+    convs.forEach(function (c) {
+      var tier = complexityOf(c.prompts.length, c.steps), hit = false, deep = false;
+      c.usage.forEach(function (u, id) {
+        if (seen.has(id)) return;
+        seen.add(id);
+        var p = priceOf(u.model);
+        if (!p) return;
+        if ((tier === 'Simple' || tier === 'Medium') && p[1] > sonnet[1]) {
+          quick.usd += dollars(u, p);
+          quick.cheaper += dollars(u, sonnet);
+          quick.models[u.model] = (quick.models[u.model] || 0) + 1;
+          hit = true;
+        }
+        if (tier === 'Deep') {
+          long.usd += u.cacheRead * p[1] * (p[3] || 0.1) / 1e6;
+          deep = true;
+        }
+      });
+      if (hit) quick.conversations += 1;
+      if (deep) long.conversations += 1;
+    });
+    var saves = quick.usd - quick.cheaper, floor = Math.max(5, total / 10), top = '';
+    Object.keys(quick.models).forEach(function (m) { if (!top || quick.models[m] > quick.models[top]) top = m; });
+    var round = function (x) { return Math.round(x * 100) / 100; };
+    var pick = [];
+    if (saves >= floor) pick.push({ kind: 'model', usd: round(saves), conversations: quick.conversations, spent: round(quick.usd), model: top, to: 'claude-' + CHEAPER });
+    if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations });
+    pick.sort(function (a, b) { return b.usd - a.usd; });
+    return pick[0] || null;
+  }
   function bySize(a, b) {
     return b.steps - a.steps || b.prompts.length - a.prompts.length || (a.id < b.id ? -1 : 1);
   }
@@ -1007,6 +1048,8 @@
     var read = forClaude(convs), numberOf = new Map();
     read.forEach(function (x, i) { numberOf.set(x.conv, i + 1); });
     var retyped = retypedOf(typed, numberOf), tasks = tasksOf(typed, retyped, numberOf);
+    // Scheduled runs have no typed prompt but are spend all the same, so the total holds them.
+    var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent), now);
     return {
       // Small counts of how the person writes to Claude, for the story's moments: never the words, only how often.
       habits: habitsOf(typed),
@@ -1025,8 +1068,9 @@
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
       skillsUsed: skillsUsedOf(convs, now, numberOf),
       shipped: shippedOf(convs, numberOf),
-      // Scheduled runs have no typed prompt but are spend all the same, so the total holds them.
-      models: modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent), now),
+      models: models,
+      // The one change that would cut spend most, or null.
+      saver: saverOf(convs, models.usd),
       titles: read.map(function (x) { var t = info(x.conv); t.whole = !!x.text; return t; }),
       // The conversations' text and links, for Claude only: the command line leaves them out of read.json and the page.
       transcripts: read.map(function (x) { return x.text; }),
@@ -1470,8 +1514,9 @@
         say: 'My gym would envy this streak: ' + count(run) + ' days in a row with Claude' + (wk ? ', busiest on ' + wk.busiest : '') + '.' },
         wk ? { week: wk.counts, weekTop: wk.top, facts: wk.facts } : {}));
     }
+    // Commits come only from Claude Code, so a read with Claude Code and a few commits says so, however many other conversations it holds.
     var commits = r.shipped && r.shipped.commit;
-    if (commits && commits * 4 >= r.conversations) {
+    if (commits >= 5) {
       var prs = r.shipped.prOpened || 0;
       out.push({ id: 'shipped', from: 'counts', kicker: 'Shipped', hero: count(commits), big: commits === 1 ? 'commit made with Claude' : 'commits made with Claude',
         line: (prs ? plural(prs, 'pull request', 'pull requests') + ' opened along the way. ' : '') + 'Your standup just got a lot shorter.',

@@ -23,8 +23,8 @@ If your Claude can't reach npm, attach this package's `.tgz` file to a chat and 
 
 One private page about your own work with Claude:
 
-- **Your story**: what you work on and make most, a few moments from your work with Claude, and the skill to make next.
-- **Overview**: your topics, the work you repeat most, and what you delivered.
+- **Overview**: the skills and agents to make first, then your topics and what you delivered, with what Claude Code and Cowork cost at API list prices and the one change that would cut it most.
+- **Your story**: a short story of your work, to watch or send to whoever runs AI at your company: what you work on and make most, your commits, one moment, the change that cuts spend, and the skill to make next.
 - **Your work**: your days with AI, your topics over time, the phrases you repeat, and your longest conversations.
 - **Skills and agents**: the tasks you ask for again and again, up to three skills Claude drafts for them, and the skills you already run.
 - **What you delivered**: what your conversations produced, and in Claude Code the commits, pull requests, and test runs, with what the work would cost at API list prices.

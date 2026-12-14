@@ -10,8 +10,9 @@
    For: a Claude user who opens a link from SightLift and has two minutes.
    Does: asks which Claude they use, draws the one move for each (a folder dragged onto the page), one page each,
      reads it on their own computer with lines on where the files go,
-     plays a story of moments a person can pass on, then opens the read as an app.
-   Story: full screen, one moment a screen in SightLift's colors, moving on by itself; each moment copies as text or a picture.
+     then opens the read as an app, on the skills and agents to make first; the story plays from a button.
+   Story: full screen, one moment a screen in SightLift's colors, moving on by itself until paused; each moment copies as text or a picture.
+     It is short: the work, what it made, the commits, one moment, the one change that cuts spend, and the skill to make.
    Layout: one column, 720px at most, until the read opens as an app: a sepia rail of seven places beside a white body,
      a drawer under 768px. Overview, in one column: one sentence, the days as squares, two or three counts,
      the one skill to save next, what got done, and the topics. Your work, as the app's Data tab draws it; Skills and agents;
@@ -619,6 +620,11 @@ tr.pick td { background: var(--track); }
 .ov1 .ov-deco { width: 340px; height: 340px; right: -110px; top: -140px; background: #F08A24; opacity: .12; }
 .ov.ov2 { background: #E7F4EC; color: #2B2722; border: 0; }
 .ov2 .ov-deco { width: 260px; height: 260px; right: -60px; bottom: -120px; border: 34px solid #2F9E5E; opacity: .1; }
+.ov-cards { display: grid; gap: 10px; margin: 14px 0 16px; position: relative; }
+.ov-cards .sk, .ov-cards .sk:first-child { background: rgba(255,255,255,.72); border: 0; border-radius: 16px; padding: 16px 18px; }
+.ov-team { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(35,120,74,.18); font-size: 13.5px; color: #4F4A42; position: relative; }
+.ov-team a { color: #23784A; font-weight: 700; }
+.ov-cost { margin: 12px 0 0; font-size: 13.5px; position: relative; }
 .ov.ov3 { background: #EEF0FA; color: #2B2722; border: 0; }
 .ov3 .ov-deco { width: 220px; height: 220px; right: 40px; top: -150px; background: #6E7FD0; opacity: .16; }
 .ov1 .ov-k { color: #B45F0C; } .ov2 .ov-k { color: #23784A; } .ov3 .ov-k { color: #4A5BB0; }
@@ -994,7 +1000,6 @@ tr.pick td { background: var(--track); }
 .story .st-btn { background: #2B2722; color: #FBF8F2; box-shadow: 0 8px 20px -10px rgba(43,39,34,.6); }
 .st-foot { padding-bottom: calc(var(--band) + 10px) !important; }
 .story:focus { outline: none; }
-body.pre-story #read { visibility: hidden; }
 .st-nav { position: absolute; z-index: 3; left: 18px; bottom: calc(var(--band) + 18px); display: flex; align-items: center; gap: 4px;
   background: #FFFFFF; border: 1px solid rgba(43,39,34,.12); border-radius: 999px; padding: 4px; box-shadow: 0 6px 16px -10px rgba(43,39,34,.5); }
 .st-nav button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: none; color: #2B2722; cursor: pointer; display: grid; place-items: center; }
@@ -1202,6 +1207,9 @@ body.pre-story #read { visibility: hidden; }
 .app .top { position: sticky; top: 0; z-index: 6; padding: 12px 0 10px; margin-top: -12px; background: color-mix(in srgb, var(--bg) 92%, transparent);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); align-items: center; }
 .top-r { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.play-pill { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font: 700 12px var(--sans); color: var(--accent); }
+.play-pill svg { width: 11px; height: 11px; fill: currentColor; }
+.play-pill:hover { border-color: var(--accent); }
 .rail-cta span { opacity: .85; }
 .rail-cta .rail-cta-h { display: grid; gap: 2px; font-size: 12.5px; white-space: nowrap; }
 .rail-cta .rail-cta-h span { opacity: 1; letter-spacing: -.005em; }
@@ -1240,20 +1248,6 @@ body.pre-story #read { visibility: hidden; }
 .st-about b { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--kick); }
 .st-body.in > .st-about { animation: st-up .6s cubic-bezier(.2,.7,.2,1) .7s forwards; }
 @media (prefers-reduced-motion: reduce) { .st-about { opacity: 1; } }
-/* Play wears the same moving rainbow as the last screen's card, so it reads as the thing to press. */
-.st-play { position: relative; display: inline-flex; align-items: center; gap: 16px; margin-top: 34px; padding: 10px 30px 10px 10px; border-radius: 999px;
-  border: 2.5px solid transparent; cursor: pointer; color: #2B2722; font: 800 19px var(--sans); box-shadow: 0 14px 36px -16px rgba(43,39,34,.55);
-  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
-    linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #4BC47D, #F08A24) 0 0 / 300% 100% border-box;
-  animation: rb-edge 4s linear infinite; transition: transform .15s; }
-.st-play::after { content: ""; position: absolute; inset: -2px; pointer-events: none; border-radius: inherit;
-  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.75) 46%, transparent 62%) -150% 0 / 200% 100% no-repeat;
-  animation: sheen 3.2s ease-in-out 1.2s infinite; }
-.st-play:hover, .st-play:focus-visible { transform: translateY(-2px) scale(1.02); outline: none; }
-.st-play-i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; color: #FFFFFF;
-  background: linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #F08A24) 0 0 / 300% 100%; animation: rb-go 4s linear infinite; }
-.st-play-i svg { width: 26px; height: 26px; fill: currentColor; margin-left: 4px; }
-@media (prefers-reduced-motion: reduce) { .st-play, .st-play::after, .st-play-i { animation: none; } }
 .st-next-go { flex: none; font-size: 15px; font-weight: 800; padding: 12px 20px; border-radius: 999px; background: #A8590F; color: #FFFFFF;
   box-shadow: 0 6px 14px -8px rgba(168,89,15,.8); transition: transform .15s; }
 .st-next:hover .st-next-go { transform: translateX(3px); }
@@ -1287,6 +1281,7 @@ body.pre-story #read { visibility: hidden; }
 :root[data-theme="dark"] .sf-links a, :root[data-theme="dark"] .site-foot a.sf-mail { color: var(--o-hi); text-decoration-color: rgba(245,178,107,.4); }
 :root[data-theme="dark"] .reading { background: rgba(53,48,42,.92); border-color: rgba(251,248,242,.08); }
 :root[data-theme="dark"] .ov.ov1 { background: var(--ink-o); color: var(--text); } :root[data-theme="dark"] .ov.ov2 { background: var(--ink-g); color: var(--text); }
+:root[data-theme="dark"] .ov-cards .sk { background: rgba(255,255,255,.06); } :root[data-theme="dark"] .ov-team { color: var(--muted); border-color: rgba(255,255,255,.12); } :root[data-theme="dark"] .ov-team a { color: var(--g-hi); }
 :root[data-theme="dark"] .ov.ov3 { background: var(--ink-b); color: var(--text); }
 :root[data-theme="dark"] .ov1 { --hl: var(--o-hi); --hlbg: rgba(240,138,36,.28); } :root[data-theme="dark"] .ov2 { --hl: var(--g-hi); --hlbg: rgba(47,158,94,.3); }
 :root[data-theme="dark"] .ov3 { --hl: var(--b-hi); --hlbg: rgba(110,127,208,.32); }
@@ -1319,9 +1314,7 @@ body.pre-story #read { visibility: hidden; }
 :root[data-theme="dark"] .st-about { background: rgba(43,39,34,.85); }
 :root[data-theme="dark"] .st-next { background: linear-gradient(#2B2722, #2B2722) padding-box,
     linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #4BC47D, #F08A24) 0 0 / 300% 100% border-box; }
-:root[data-theme="dark"] .st-play { color: var(--text); background: linear-gradient(#2B2722, #2B2722) padding-box,
-    linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #4BC47D, #F08A24) 0 0 / 300% 100% border-box; }
-:root[data-theme="dark"] .st-play::after, :root[data-theme="dark"] .st-next::after { background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.12) 46%, transparent 62%) -150% 0 / 200% 100% no-repeat; }
+:root[data-theme="dark"] .st-next::after { background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.12) 46%, transparent 62%) -150% 0 / 200% 100% no-repeat; }
 :root[data-theme="dark"] .tk-thanks { background: var(--ink-o); color: var(--text); }
 :root[data-theme="dark"] .tk-thanks .tk-k { color: var(--o-hi); }
 :root[data-theme="dark"] .tk-thanks .tk-ghost { color: var(--o-hi); border-color: #7A5330; }
@@ -1350,6 +1343,7 @@ body.pre-story #read { visibility: hidden; }
   :root:not([data-theme="light"]) .sf-links a, :root:not([data-theme="light"]) .site-foot a.sf-mail { color: var(--o-hi); text-decoration-color: rgba(245,178,107,.4); }
   :root:not([data-theme="light"]) .reading { background: rgba(53,48,42,.92); border-color: rgba(251,248,242,.08); }
   :root:not([data-theme="light"]) .ov.ov1 { background: var(--ink-o); color: var(--text); } :root:not([data-theme="light"]) .ov.ov2 { background: var(--ink-g); color: var(--text); }
+  :root:not([data-theme="light"]) .ov-cards .sk { background: rgba(255,255,255,.06); } :root:not([data-theme="light"]) .ov-team { color: var(--muted); border-color: rgba(255,255,255,.12); } :root:not([data-theme="light"]) .ov-team a { color: var(--g-hi); }
   :root:not([data-theme="light"]) .ov.ov3 { background: var(--ink-b); color: var(--text); }
   :root:not([data-theme="light"]) .ov1 { --hl: var(--o-hi); --hlbg: rgba(240,138,36,.28); } :root:not([data-theme="light"]) .ov2 { --hl: var(--g-hi); --hlbg: rgba(47,158,94,.3); }
   :root:not([data-theme="light"]) .ov3 { --hl: var(--b-hi); --hlbg: rgba(110,127,208,.32); }
@@ -1382,9 +1376,7 @@ body.pre-story #read { visibility: hidden; }
   :root:not([data-theme="light"]) .st-about { background: rgba(43,39,34,.85); }
   :root:not([data-theme="light"]) .st-next { background: linear-gradient(#2B2722, #2B2722) padding-box,
     linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #4BC47D, #F08A24) 0 0 / 300% 100% border-box; }
-  :root:not([data-theme="light"]) .st-play { color: var(--text); background: linear-gradient(#2B2722, #2B2722) padding-box,
-    linear-gradient(90deg, #F08A24, #F0654A, #8195DE, #3BBFAD, #4BC47D, #F08A24) 0 0 / 300% 100% border-box; }
-  :root:not([data-theme="light"]) .st-play::after, :root:not([data-theme="light"]) .st-next::after { background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.12) 46%, transparent 62%) -150% 0 / 200% 100% no-repeat; }
+  :root:not([data-theme="light"]) .st-next::after { background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.12) 46%, transparent 62%) -150% 0 / 200% 100% no-repeat; }
   :root:not([data-theme="light"]) .tk-thanks { background: var(--ink-o); color: var(--text); }
   :root:not([data-theme="light"]) .tk-thanks .tk-k { color: var(--o-hi); }
   :root:not([data-theme="light"]) .tk-thanks .tk-ghost { color: var(--o-hi); border-color: #7A5330; }
@@ -1510,6 +1502,7 @@ body.pre-story #read { visibility: hidden; }
       <button type="button" id="stPrev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <span id="stCount"></span>
       <button type="button" id="stNext" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button type="button" id="stPause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
       <i class="st-sep" aria-hidden="true"></i>
       <button type="button" id="stSave" aria-label="Download the story as a PDF" title="Download the story as a PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     </div>
@@ -1546,10 +1539,12 @@ body.pre-story #read { visibility: hidden; }
     <div class="appbody">
     <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift</b></div>
     <div class="top"><h1 id="ptitle">Overview</h1><div class="top-r">
+      <button type="button" class="pill play-pill" id="heroShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play your story</button>
       <span class="pill" id="span"></span>
     </div></div>
 
     <div class="pane" id="pane-overview">
+      <section class="ov ov2 move" id="movePanel" hidden></section>
       <section class="ov ov1" id="hero">
         <i class="ov-deco" aria-hidden="true"></i>
         <div class="ov-k" id="heroKick"></div>
@@ -1557,10 +1552,8 @@ body.pre-story #read { visibility: hidden; }
         <div class="ov-stackwrap"><div class="ov-stack" id="ovStack" role="group" aria-label="Every topic"></div><div class="ov-tip" id="ovTip" role="tooltip" hidden></div></div>
         <div class="ov-topics" id="topicBar"></div>
         <div class="ov-subs" id="ovSubs" hidden></div>
-        <button type="button" class="lnk play-link" id="heroShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play your story again</button>
         <p class="sub" id="heroStatus" role="status" hidden></p>
       </section>
-      <section class="ov ov2 move" id="movePanel" hidden></section>
       <section class="ov ov3" id="ovGrow" hidden></section>
       <nav class="ov-next" id="ovNext" hidden></nav>
       <div hidden><div class="figs" id="strip"></div><p id="summaryBox"><span id="summary"></span></p>
@@ -1580,40 +1573,38 @@ body.pre-story #read { visibility: hidden; }
 
     <div class="pane" id="pane-explore" hidden>
       <div class="tiles" id="tiles"></div>
-      <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them." data-tip="Each square is a day. Darker means more conversations. Click a day to see them.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div></div>
+      <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div></div>
       <p class="note" id="topicNote"></p>
       <p class="sub" id="exploreEmpty" hidden></p>
       <div class="grid2" id="charts">
-        <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations." data-tip="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations.">i</span></h2>
+        <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
           <div id="topicChart"></div><div class="legend" id="topicLegend"></div></div>
-        <div class="panel"><div class="headrow"><h2>Output types over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations." data-tip="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations.">i</span></h2>
+        <div class="panel"><div class="headrow"><h2>Output types over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggle" data-mode="outputs"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
           <div id="outputChart"></div><div class="legend" id="outputLegend"></div></div>
       </div>
       <p class="note" id="partNote" hidden></p>
-      <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations.">i</span></h2></div>
-        <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic.">i</span></th><th class="n">Conversations<span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
+      <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2></div>
+        <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n">Conversations<span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
           <th>Complexity mix<span class="ib" tabindex="0" role="note" aria-label="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them." data-tip="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them.">i</span></th><th>Top output<span class="ib" tabindex="0" role="note" aria-label="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic." data-tip="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic.">i</span></th></tr></thead><tbody id="work"></tbody></table></div></div>
       <div id="workTeam"></div>
       <div class="grid2">
         <div class="panel"><h2>Work by complexity<span class="ib" tabindex="0" role="note" aria-label="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools." data-tip="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.">i</span></h2><p class="sub">How much back and forth each conversation took.</p><div class="bars" id="byComplexity"></div></div>
-        <div class="panel"><h2>Output types<span class="ib" tabindex="0" role="note" aria-label="What each conversation produced, as Claude tagged it. One conversation has one output type." data-tip="What each conversation produced, as Claude tagged it. One conversation has one output type.">i</span></h2><p class="sub">What each conversation produced.</p><div class="bars" id="byOutput"></div></div>
+        <div class="panel"><h2>Output types<span class="ib" tabindex="0" role="note" aria-label="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong." data-tip="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong.">i</span></h2><p class="sub">What each conversation produced.</p><div class="bars" id="byOutput"></div></div>
       </div>
       <div class="panel"><h2>Conversations by weekday<span class="ib" tabindex="0" role="note" aria-label="Every conversation since your first, counted on the day it happened." data-tip="Every conversation since your first, counted on the day it happened.">i</span></h2><p class="sub">Since your first conversation.</p><div class="bars" id="byWeekday"></div></div>
       <div class="grid2">
-        <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations. A phrase you type again and again is a good skill to build." data-tip="Words you typed in several conversations. A phrase you type again and again is a good skill to build.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
-        <div class="panel"><h2>Your longest conversations<span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took." data-tip="The conversations with the most messages, or the most steps Claude took.">i</span></h2><div id="longest"></div>
+        <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history." data-tip="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
+        <div class="panel"><h2>Your longest conversations<span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div>
           <div class="grp"><div class="grplabel">Where you worked</div><div class="bars" id="bySource"></div></div></div>
       </div>
     </div>
 
 
     <div class="pane" id="pane-skills" hidden>
-      <section class="ov ov2" id="skillTop" hidden></section>
-      <div class="strip" id="skillStrip"></div>
       <div class="panel" id="skillPanel" hidden>
-        <h2>Skill opportunities</h2>
+        <h2>Skill opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
         <p class="sub" id="skillSub"></p>
         <div class="sk-intro" id="skillIntro" hidden>
           <p><b>A skill is a saved set of steps Claude follows each time you do a task, so you never explain it again.</b> Claude makes each one with you, and saves it only once you say it is right.</p>
@@ -1628,6 +1619,14 @@ body.pre-story #read { visibility: hidden; }
         <div id="skills"></div>
         <p class="note" id="skillHow"></p>
       </div>
+      <div class="panel" id="agentPanel" hidden>
+        <h2>Agent opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these agents from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these agents from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
+        <p class="sub">Work that took Claude many steps, more than once. An agent does the steps on its own.</p>
+        <div id="agents"></div>
+        <p class="note" id="agentHow"></p>
+      </div>
+      <section class="ov ov2" id="skillTop" hidden></section>
+      <div class="strip" id="skillStrip"></div>
       <div class="panel" id="schedBox" hidden>
         <h2>Tasks that run on a schedule</h2>
         <p class="sub">The scheduled tasks Claude ran for you, most runs first. Open one to see when it ran.</p>
@@ -1641,17 +1640,11 @@ body.pre-story #read { visibility: hidden; }
         <div class="uc" id="used"></div>
         <p class="note" id="savedNote"></p>
       </div>
-      <div class="panel" id="agentPanel" hidden>
-        <h2>Agent opportunities</h2>
-        <p class="sub">Work that took Claude many steps, more than once. An agent does the steps on its own.</p>
-        <div id="agents"></div>
-        <p class="note" id="agentHow"></p>
-      </div>
     </div>
 
     <div class="pane" id="pane-shipped" hidden>
       <section class="ov ov3" id="delivTop" hidden></section>
-      <div class="panel" id="delivPanel" hidden><h2>What you delivered<span class="ib" tabindex="0" role="note" aria-label="Each conversation counts once, by what it produced, as Claude tagged it." data-tip="Each conversation counts once, by what it produced, as Claude tagged it.">i</span></h2>
+      <div class="panel" id="delivPanel" hidden><h2>What you delivered<span class="ib" tabindex="0" role="note" aria-label="Each conversation counts once, by what it produced, as Claude tagged it. Claude can get these wrong." data-tip="Each conversation counts once, by what it produced, as Claude tagged it. Claude can get these wrong.">i</span></h2>
         <p class="sub">What your conversations with Claude produced, and what they were about.</p><div class="deliv" id="deliv"></div></div>
       <div id="delivTeam"></div>
       <div class="strip" id="shipStrip"></div>
@@ -2579,7 +2572,7 @@ self.onmessage = async function (ev) {
   function renderOverview(r) {
     var s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4), byDay = r.byDay || {};
     $('span').textContent = plural(r.conversations, 'conversation', 'conversations') + ' · ' + day(s.from, true) + ' to ' + day(s.to, true);
-    $('heroKick').textContent = example ? 'An example, from a made-up history' : 'First, SightLift maps your work with AI';
+    $('heroKick').textContent = 'What you work on';
     $('ovHead').textContent = 'You’ve had ' + plural(r.conversations, 'conversation', 'conversations') + ' with Claude.';
     var S = $('strip');
     S.textContent = '';
@@ -4301,7 +4294,7 @@ self.onmessage = async function (ev) {
     }
     n.removeAttribute('hidden');
     n.classList.remove('paused');
-    ['.st-skip', '.st-nav', '.st-acts', '.st-note', '.st-prog', '.st-play', '.st-next'].forEach(function (q) {
+    ['.st-skip', '.st-nav', '.st-acts', '.st-note', '.st-prog', '.st-next'].forEach(function (q) {
       [].forEach.call(n.querySelectorAll(q), function (e) { e.remove(); });
     });
     // A count still climbing on screen is copied at its end.
@@ -4507,21 +4500,22 @@ self.onmessage = async function (ev) {
     // and what they made most, each kind of output with the titles of the conversations that made it.
     var detail = workSlides();
     detail.forEach(function (d) { out.push(d); });
-    // Seven moments at most. The plain counts (busiest day, top topic, questions) wait in reserve,
-    // and come in only when the story would otherwise run under eight screens.
-    var shown = 0, PLAIN = { busiest: 1, topic: 1, questions: 1 }, all = momentsNow(), sk0 = skillsOf(answer)[0];
-    var fixed = 3 + detail.length + (sk0 ? 1 : 0), plain = all.filter(function (m) { return PLAIN[m.id] && !(detail.length && m.id === 'topic'); });
-    var rich = all.filter(function (m) { return !PLAIN[m.id]; }).slice(0, 7);
-    var keep = rich.concat(plain.slice(0, Math.max(0, 8 - fixed - rich.length)));
-    all.forEach(function (m, i) {
-      if (keep.indexOf(m) < 0) return;
-      shown += 1;
-      out.push({ kicker: m.kicker, hero: m.hero, big: m.quote ? '“' + m.big + '”' : m.big, line: m.line, punch: m.punch, tone: toneAt(i), id: m.id,
+    // A short story, from what people said they valued in the beta: the work, what it made, the commits when Claude Code is in the read,
+    // the one moment that made people laugh, the one change that cuts spend, and the skill to make.
+    // Share offers the story's screens, so the moments cut here leave Share too.
+    var all = momentsNow(), at = 0;
+    function moment(id) {
+      var m = all.filter(function (x) { return x.id === id; })[0];
+      if (!m) return;
+      out.push({ kicker: m.kicker, hero: m.hero, big: m.quote ? '“' + m.big + '”' : m.big, line: m.line, punch: m.punch, tone: toneAt(at), id: m.id,
         week: m.week, weekTop: m.weekTop, facts: m.facts,
-        card: { kind: 'moment', m: m, tone: toneAt(i) } });
-    });
-    out.push({ kicker: 'Your days with AI', big: plural(r.activeDays, 'day', 'days'), line: 'Out of ' + num(s.days) + '. Each square is a day.',
-      squares: true, tone: 1, id: 'days', card: { kind: 'summary' } });
+        card: { kind: 'moment', m: m, tone: toneAt(at) } });
+      at += 1;
+    }
+    moment('shipped');
+    moment('thanks');
+    var cost = costSlide();
+    if (cost) out.push(cost);
     // The last screen names the skill to make, and says the report shows how.
     var sk = skillsOf(answer)[0];
     if (sk) out.push({ kicker: 'The skill you need', big: sk.say ? 'A skill for “' + sk.say + '”' : 'A skill called ' + sk.name,
@@ -4530,6 +4524,33 @@ self.onmessage = async function (ev) {
     out.push({ kicker: 'That’s your story', big: 'Your report is ready.', about: true, end: true, tone: 3, id: 'about' });
     return out;
   }
+  // The one change that would cut the person's spend most (count.js, saverOf), said once in the story and once on the Overview.
+  // "model" is an estimate, so it says so; "long" is measured from the tokens, at list prices.
+  function money(n) { return n >= 10 ? '~$' + num(Math.round(n)) : usd(n); }
+  function saverWords() {
+    var v = result && result.saver;
+    if (!v || !(v.usd > 0)) return null;
+    if (v.kind === 'model') return { hero: money(v.usd), big: 'less, with Sonnet on your quick conversations',
+      line: plural(v.conversations, 'quick conversation', 'quick conversations') + ' ran on ' + modelName(v.model) + '. Sonnet does quick work for less. An estimate, at API list prices.',
+      short: 'Running your ' + plural(v.conversations, 'quick conversation', 'quick conversations') + ' on Sonnet instead of ' + modelName(v.model) + ' would have saved ' + money(v.usd) + ', an estimate.' };
+    return { hero: money(v.usd), big: 'went to Claude re-reading long conversations',
+      line: 'In ' + plural(v.conversations, 'long conversation', 'long conversations') + ', at API list prices. Start a new conversation when the task changes, and that cost starts over.',
+      short: money(v.usd) + ' went to Claude re-reading ' + plural(v.conversations, 'long conversation', 'long conversations') + '. Start a new one when the task changes.' };
+  }
+  // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
+  function storyText() {
+    var L = storySlides().filter(function (x) { return !x.end; }).map(function (x) {
+      var t = (x.hero ? x.hero + ' ' : '') + x.big.replace(/[.]$/, '');
+      // A period goes inside a closing quotation mark.
+      t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
+      return (x.id === 'intro' ? 'My work with AI' : x.kicker) + ': ' + t;
+    });
+    return L.concat(['', 'From SightLift Free, which read my own Claude history in my own account: ' + C.SITE]).join('\n');
+  }
+  function costSlide() {
+    var w = saverWords();
+    return w ? { kicker: 'One way to spend less', hero: w.hero, big: w.big, line: w.line, tone: 2, id: 'cost' } : null;
+  }
   function openStory(at) {
     if (!result) return;
     story = storySlides();
@@ -4537,6 +4558,7 @@ self.onmessage = async function (ev) {
     var here = document.querySelector('.rail [data-tab][aria-current="page"]');
     if (!storyOpen) storyBack = $('read').hidden || !here ? 'overview' : here.dataset.tab;
     storyOpen = true;
+    storyPaused = false;
     $('story').hidden = false;
     document.body.style.overflow = 'hidden';
     var P = $('stProg');
@@ -4565,7 +4587,7 @@ self.onmessage = async function (ev) {
     B.appendChild(el('div', 'st-kick', x.kicker));
     if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
     if (x.hero) {
-      var H = el('div', 'st-hero' + (/^[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
+      var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
       B.appendChild(H);
       // A time keeps its a.m. or p.m. small, so the hour stays on one line.
       var ampm = /^(.+?)\s([ap]\.m\.)$/.exec(x.hero);
@@ -4635,27 +4657,17 @@ self.onmessage = async function (ev) {
       V.appendChild(G);
       B.appendChild(V);
     }
-    // The first screen waits for the person: its play button goes on, and the story plays by itself from there.
-    if (!storyAt) {
-      var pl = el('button', 'st-play');
-      pl.type = 'button';
-      pl.innerHTML = '<span class="st-play-i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>';
-      pl.appendChild(el('span', null, 'Play your story'));
-      pl.addEventListener('pointerup', function (e) { e.stopPropagation(); });
-      pl.addEventListener('click', function (e) { e.stopPropagation(); drawSlide(1); });
-      B.appendChild(pl);
-    }
     void B.offsetWidth;
     B.classList.add('in');
     [].forEach.call($('stProg').children, function (seg, i) {
       seg.className = i < storyAt ? 'done' : '';
       var b = seg.firstChild, fresh = el('b');
       seg.replaceChild(fresh, b);
-      if (i === storyAt && storyAt && !x.end && !STILL) {
+      if (i === storyAt && !x.end && !STILL) {
         seg.className = 'run';
         fresh.style.setProperty('--dur', (x.card ? 11 : 8) + 's');
         fresh.addEventListener('animationend', function () { if (storyOpen && storyAt === i) drawSlide(i + 1); });
-      } else if (i === storyAt && storyAt) seg.className = 'done';
+      } else if (i === storyAt) seg.className = 'done';
     });
     $('stCount').textContent = (storyAt + 1) + ' / ' + story.length;
     $('stPrev').disabled = !storyAt;
@@ -4703,11 +4715,20 @@ self.onmessage = async function (ev) {
       cd.addEventListener('pointerup', function (e) { e.stopPropagation(); });
       cd.addEventListener('click', closeStory);
       B.appendChild(cd);
+      // The story's reader is often not its owner: people in the beta said it matters most to whoever runs AI at their company.
+      // So the last screen offers to send it there, as text the person reads before they paste it, with the one link out to SightLift.
       var ab = el('div', 'st-about');
-      ab.appendChild(el('b', null, 'About SightLift'));
-      ab.appendChild(el('span', null, 'SightLift is a platform for companies to see how their teams really use AI, find what the best people do, and turn that into skills and agents the rest of the team uses.'));
-      // A second paragraph says what this free report is beside the company product, with the one link out to it.
-      var ab2 = el('span', 'st-about-p', 'SightLift Free is our side project: the same idea, for your own AI use. ');
+      ab.appendChild(el('b', null, 'Send it to whoever runs AI at your company'));
+      ab.appendChild(el('span', null, 'Or to whoever runs the company. SightLift does this for a whole team: it finds what the best people do with AI and turns it into skills and agents for everyone.'));
+      var ab2 = el('span', 'st-about-p');
+      var cp = el('button', 'st-link', 'Copy your story to send');
+      cp.type = 'button';
+      cp.addEventListener('pointerup', function (e) { e.stopPropagation(); });
+      cp.addEventListener('click', function (e) {
+        e.stopPropagation();
+        copyOut(storyText(), function (ok) { stSay(ok ? 'Copied. Read it before you send it.' : 'Your browser would not copy it. Share in your report has the same story.'); });
+      });
+      ab2.appendChild(cp);
       var abl = el('a', null, 'SightLift for companies →');
       abl.href = 'https://sightlift.ai/for-companies?src=work-with-ai';
       abl.target = '_blank';
@@ -4724,7 +4745,7 @@ self.onmessage = async function (ev) {
     } else {
       if (!storyAt) A.appendChild(el('p', 'st-hint', 'Click to go on'));
     }
-    hold(false);
+    hold(storyPaused);
   }
   // Each screen has a picture of its own behind it: a scene drawn from what the screen says, then, for a moment from the counts,
   // the shape that draws its number (the lit messages, the shrinking word, the clock, the pages).
@@ -4765,6 +4786,7 @@ self.onmessage = async function (ev) {
     work: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
     made: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 14l2 2 4-4',
     thanks: 'M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z',
+    cost: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15 8.5h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9 M12 6v2.5 M12 16.5V19',
     typed: 'M17 2l3 3-3 3 M4 11V9a4 4 0 0 1 4-4h12 M7 22l-3-3 3-3 M20 13v2a4 4 0 0 1-4 4H4',
     one: 'M10 11H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v4c0 3-1 5-4 6 M19 11h-4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v4c0 3-1 5-4 6',
     late: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',
@@ -5014,7 +5036,16 @@ self.onmessage = async function (ev) {
     setTimeout(function () { if (node.isConnected) node.textContent = text; }, 1400);
   }
   function stSay(text, quiet) { $('stNote').textContent = text; $('stNote').style.fontWeight = quiet ? '' : '700'; }
-  function hold(on) { storyPaused = on; $('story').classList.toggle('paused', on); }
+  function hold(on) {
+    storyPaused = on;
+    $('story').classList.toggle('paused', on);
+    var b = $('stPause');
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.setAttribute('aria-label', on ? 'Play' : 'Pause');
+    b.title = on ? 'Play' : 'Pause';
+    b.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
+  }
+  $('stPause').addEventListener('click', function (e) { e.stopPropagation(); hold(!storyPaused); });
   $('stSkip').addEventListener('click', closeStory);
   $('stStage').addEventListener('pointerdown', function () { holdT = Date.now(); $('story').classList.add('paused'); });
   $('stStage').addEventListener('pointerup', function (e) {
@@ -5175,12 +5206,21 @@ self.onmessage = async function (ev) {
     M.textContent = '';
     if (tks.length || sks.length || ags.length) {
       M.appendChild(el('i', 'ov-deco'));
-      M.appendChild(el('div', 'ov-k', 'Then SightLift turns your best work into skills'));
+      M.appendChild(el('div', 'ov-k', example ? 'An example, from a made-up history' : 'Start here'));
       // A tie names both, so the headline never picks one of two equal counts.
-      var tied = tks.length > 1 && tks[1].ns.length === tks[0].ns.length;
-      M.appendChild(headline(el('h2', 'ov-h'), tied ? ['Your most common repeat work is ', [lowerLabel(tks[0].label)], ' and ', [lowerLabel(tks[1].label)], '.']
-        : tks.length ? ['Your most common repeat work is ', [lowerLabel(tks[0].label)], '.']
-        : ['Claude found ', [plural(sks.length + ags.length, 'skill', 'skills')], ' to make from the work you repeat.']));
+      var tied = tks.length > 1 && tks[1].ns.length === tks[0].ns.length, nMade = sks.length + ags.length;
+      var kinds = sks.length && ags.length ? ['skill or agent', 'skills and agents'] : ags.length ? ['agent', 'agents'] : ['skill', 'skills'];
+      M.appendChild(headline(el('h2', 'ov-h'), nMade ? ['Make ', [plural(nMade, kinds[0], kinds[1])], ' from your own work.']
+        : tied ? ['Your most common repeat work is ', [lowerLabel(tks[0].label)], ' and ', [lowerLabel(tks[1].label)], '.']
+        : ['Your most common repeat work is ', [lowerLabel(tks[0].label)], '.']));
+      // The first skill and the first agent, each as the card the Skills and agents tab draws, so the thing to do is on the first screen.
+      var R0 = list(result.retyped), firsts = sks.slice(0, 1).map(function (d) { return skillCard(d.k ? R0[d.k - 1] : null, d); })
+        .concat(ags.slice(0, 1).map(agentCard));
+      if (firsts.length) {
+        var F = el('div', 'ov-cards');
+        firsts.forEach(function (c) { F.appendChild(c); });
+        M.appendChild(F);
+      }
       if (tks.length) {
         M.appendChild(miniStack(tks.map(function (t, i) {
           return { label: t.label, n: t.ns.length, color: colorOfNs(t.ns, i), chip: plural(t.ns.length, 'time', 'times'),
@@ -5203,7 +5243,9 @@ self.onmessage = async function (ev) {
       }
       // The skills made for the person, or the ones ready to make, in one line under the chart.
       var made2 = sks.concat(ags), line = el('p', 'ov-p ov-ready');
-      if (made2.length) {
+      if (firsts.length) {
+        // The cards above already name what to make.
+      } else if (made2.length) {
         line.appendChild(el('b', null, plural(made2.length, sks.length && ags.length ? 'skill or agent' : ags.length ? 'agent' : 'skill',
           sks.length && ags.length ? 'skills and agents' : ags.length ? 'agents' : 'skills') + ' to make'));
         line.appendChild(document.createTextNode(': ' + made2.slice(0, 3).map(function (d) { return d.name; }).join(', ') + '.'));
@@ -5212,10 +5254,19 @@ self.onmessage = async function (ev) {
         line.appendChild(document.createTextNode(', for your ' + listWords(ready.map(function (t) { return lowerLabel(t.label); })) + '.'));
       }
       if (line.childNodes.length) M.appendChild(line);
-      var all = el('button', 'lnk ov-go', 'See your skill opportunities and the skills you use →');
+      var all = el('button', 'lnk ov-go', nMade > firsts.length ? 'See all ' + plural(nMade, kinds[0], kinds[1]) + ' →' : 'See your skill opportunities and the skills you use →');
       all.type = 'button';
       all.dataset.go = 'skills';
       M.appendChild(all);
+      // What comes after the free read, for a person who wants it for their team: one line and the link to the demo form on sightlift.ai.
+      // The page sends nothing itself; the form is SightLift's own page, opened by the click.
+      var team = el('p', 'ov-team', 'SightLift runs this for a whole team, then builds and maintains the skills and agents everyone uses. ');
+      var go = el('a', null, 'Get a demo for your company →');
+      go.href = 'https://sightlift.ai/?src=work-with-ai#demo';
+      go.target = '_blank';
+      go.rel = 'noopener noreferrer';
+      team.appendChild(go);
+      M.appendChild(team);
     }
     M.hidden = !M.childNodes.length;
   }
@@ -5273,7 +5324,7 @@ self.onmessage = async function (ev) {
     var total = list2.concat(mk).reduce(function (n, o) { return n + o.n; }, 0), code = x && x.commit ? x : null;
     if (total || code) {
       G.appendChild(el('i', 'ov-deco'));
-      G.appendChild(el('div', 'ov-k', overview ? 'And SightLift measures what you delivered' : 'What you made with Claude'));
+      G.appendChild(el('div', 'ov-k', overview ? 'What you delivered' : 'What you made with Claude'));
       var prs = code && code.prOpened ? plural(code.prOpened, 'pull request', 'pull requests') : '';
       G.appendChild(headline(el('h2', 'ov-h'), total
         ? ['You delivered ', [num(total) + (total === 1 ? ' piece' : ' pieces') + ' of work'], (code ? ' and ' + plural(code.commit, 'commit', 'commits') : '') + '.']
@@ -5303,6 +5354,11 @@ self.onmessage = async function (ev) {
           } };
       }));
       if (items.length) G.appendChild(miniStack(items, overview ? 4 : 8));
+      // What the work cost, in one plain line after it, with the one change that would cut it most.
+      var M2 = result.models, sw = saverWords();
+      if (overview && M2 && M2.usd >= 1) {
+        G.appendChild(el('p', 'ov-p ov-cost', 'Claude Code and Cowork ran ' + money(M2.usd) + ' at API list prices.' + (sw ? ' ' + sw.short : '')));
+      }
       if (overview) {
         var go = el('button', 'lnk ov-go', 'See everything you delivered →');
         go.type = 'button';
@@ -5580,6 +5636,7 @@ self.onmessage = async function (ev) {
     $('spendNote').textContent = r.span.days > 84
       ? usd(spend.reduce(function (a, b) { return a + b; }, 0)) + ' in the last 12 weeks, of ' + usd(M.usd) + ' since ' + day(r.span.from, years) + '.'
       : usd(M.usd) + ' since ' + day(r.span.from, years) + '.';
+    if (saverWords()) $('spendNote').textContent += ' ' + saverWords().short;
     $('spendChart').parentNode.hidden = !M.usd;
     var T = $('models'), top = Math.max.apply(null, M.list.map(function (m) { return m.replies; }).concat([1]));
     T.textContent = '';
@@ -5851,11 +5908,10 @@ self.onmessage = async function (ev) {
     if (notes.failed) $('foot').textContent += ' ' + plural(notes.failed, 'file', 'files') + ' could not be read.';
     say('moreMsg', '');
     $('ctaHow').textContent = 'To bring it to your team, visit sightlift.ai.';
-    // The report stays out of sight until the story covers it, so it never shows for a moment first.
-    document.body.classList.add('pre-story');
+    // The report opens first, on what to do next: people in the beta wanted their results, not a story they had to sit through.
+    // The story is one click away, on the Overview and in the rail.
     show('read');
-    // The story opens once the page has Claude's answer too, which the example and a finished read fill in right after this.
-    setTimeout(function () { openStory(0); document.body.classList.remove('pre-story'); }, 0);
+    play();
     $('morePanel').hidden = filledPage || example;
   }
 
