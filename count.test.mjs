@@ -470,7 +470,7 @@ test('a skill goes to a teammate as a note, with the steps first and the way in 
     'Find what you retype: sightlift.ai/free']);
   const agent = C.teammateMessage({ name: 'bug-fix-pr', from: 3, tools: ['Read', 'Bash'], body: 'Fix it.' }, 'agent').split('\n');
   assert.equal(agent[0], 'A Claude agent for you: bug-fix-pr.');
-  assert.equal(agent[1], 'To keep it, paste this whole message into Claude and say “save this agent.”');
+  assert.equal(agent[1], 'To build it, paste this whole message into Claude and say “build this agent.” Claude Code saves it as an agent; elsewhere, Claude saves it as a skill.');
   assert.equal(agent[2], 'My own Claude drafted it from 3 conversations of mine.');
   assert.deepEqual(agent.slice(3), ['', 'Fix it.', '', 'Name it bug-fix-pr.', 'Tools: Read, Bash', '', 'See what your Claude drafts for you: sightlift.ai/free']);
 });

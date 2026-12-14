@@ -84,7 +84,8 @@ If it has agents, offer each the same way, after the skills, in one line each.
 If it has `covered`, say in one line which skill of theirs already does a request they keep typing.
 If step 1 left the `work-with-ai` skill to this step, offer it here too, as what `work-with-ai skill` prints.
 Save nothing the person has not chosen.
-The page's Make the skill button copies "Make my <name> skill." for the person to paste here: that line is their yes for that skill.
+The page's "Build it in your Claude" button copies a whole message for a skill: what it takes over, the conversations it came from, its steps, and the skill file, with the steps to build it.
+When the person pastes it here, that message is their yes for that skill: follow its steps.
 
 - In chat and Cowork, if you have a tool that proposes skills, such as `propose_skills`, propose each one right away, in the same reply that shows the page.
   Its card saves nothing until the person chooses Save, so the card is the question, and they need not answer you first.
@@ -93,7 +94,7 @@ The page's Make the skill button copies "Make my <name> skill." for the person t
   Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
   Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
 
-The page's Make the agent button copies "Make my <name> agent." the same way.
+The same button on an agent copies the same kind of message, with the agent file and where to save it.
 An agent is a file, not a folder: save each one they chose as `~/.claude/agents/<name>.md`, from the page's agent text, after looking in `~/.claude/agents` for one that already does the same work.
 Outside Claude Code, give it as a `<name>.md` file and say it runs in Claude Code.
 
