@@ -24,7 +24,7 @@ sightlift.ai/free links the file for the version it names.
 
 ## What you get
 
-One private page about your own work with Claude:
+One private page about your own work with Claude, which opens on your story:
 
 - **Overview**: the skills and agents to make first, then your topics and what you delivered, with what Claude Code and Cowork cost at API list prices and the one change that would cut it most.
 - **Your story**: a short story of your work, to watch or send to whoever runs AI at your company: what you work on and make most, your commits, one moment, the change that cuts spend, and the skill to make next.

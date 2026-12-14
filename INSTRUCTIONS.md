@@ -69,7 +69,7 @@ Read nothing of the history beyond what `ask-claude.txt` holds, and the conversa
 ## 5. Show the page
 
 Run `work-with-ai page --dir work-with-ai`.
-It writes `work-with-ai/work-with-ai.html`, a page that opens on the skills and agents to make first, then their work, what they delivered, what they can pass on, and a page about SightLift, with a short story of their work one click away.
+It writes `work-with-ai/work-with-ai.html`, a page that opens on a short story of their work, then the report: the skills and agents to make first, their work, what they delivered, what they can pass on, and a page about SightLift.
 
 - In chat, Cowork, and Claude Code, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
   If the person already has an artifact titled "Your work with AI" from an earlier read that is private to them, and you have a tool that publishes a new version of an artifact, update that one instead, so their link stays the same.
