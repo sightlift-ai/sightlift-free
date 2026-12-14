@@ -1240,7 +1240,7 @@ tr.pick td { background: var(--track); }
 .rail-cta { position: relative; overflow: hidden; padding: 0 0 14px; border-radius: 14px; background: #2E6E66; color: #FCF8F1; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
 .rail-cta .rail-cta-img { display: block; height: 96px; margin-bottom: 8px; }
 .rail-cta .rail-cta-img, .pitch-toast-img { background: #F3E7D3 url("@CLAY_CHEER@") 30% 30% / cover no-repeat; }
-/* The pitch after the person's first copy: once a visit, in the corner, until they close it. It moves only to arrive. */
+/* The pitch after the person's first copy, where the rail's is out of sight: once a visit, in the corner, until they close it. It moves only to arrive. */
 .pitch-toast { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: min(400px, calc(100vw - 32px)); display: grid; grid-template-columns: 92px minmax(0, 1fr);
   border-radius: 16px; overflow: hidden; background: #2E6E66; color: #FFFFFF; box-shadow: 0 22px 50px -18px rgba(0,0,0,.55); animation: toast-in .5s cubic-bezier(.2,.8,.2,1.2); }
 .pitch-toast-img { display: block; background-position: 86% 30% !important; }
@@ -2875,10 +2875,17 @@ self.onmessage = async function (ev) {
         'The skill drafts and hands its work back to me. It never sends anything for me.']).join('\n');
   }
   // After the person's first copy of a skill or an agent, the pitch once, in the corner: SightLift builds and runs these for a team.
+  // Only where the rail's pitch is out of sight, as on a narrow screen, where the rail folds into the menu:
+  // beside the rail's own, a second would be too much (Michael, 2026-12-14).
   // It waits a moment, so the copy's own confirmation reads first, and stays until it is closed.
   var pitched = false;
+  function railPitchInView() {
+    var r = document.querySelector('.rail-cta');
+    var b = r && r.getBoundingClientRect();
+    return !!(b && b.width && b.height && b.bottom > 0 && b.top < window.innerHeight);
+  }
   function pitchAfterCopy() {
-    if (pitched) return;
+    if (pitched || railPitchInView()) return;
     pitched = true;
     setTimeout(function () {
       var T = el('div', 'pitch-toast'), tx = el('div', 'pitch-toast-t'), b = el('b', null, 'Nice. We build and run these for '),
