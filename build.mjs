@@ -17,7 +17,7 @@ if (html.includes('—')) throw new Error('the page holds an em dash');
 // each opened only by a click (D4, D28, D31);
 // the page itself requests nothing, and neither link carries anything from the read.
 const links = html.match(/https?:\/\/(?!www\.w3\.org)[^\s"'<>)]*/g) || [];
-const OUT = ['https://sightlift.ai/for-companies?src=work-with-ai', 'https://sightlift.ai/?src=work-with-ai#demo', 'https://sightlift.ai/free'];
+const OUT = ['https://sightlift.ai/for-companies?src=work-with-ai', 'https://sightlift.ai/?src=work-with-ai#demo', 'https://sightlift.ai/free', 'https://sightlift.ai/free/start'];
 if (links.some((u) => !OUT.includes(u))) throw new Error('the page names another host');
 const mails = html.match(/mailto:[^\s"'<>)]*/g) || [];
 if (mails.some((u) => u !== 'mailto:support@sightlift.ai?subject=SightLift%20Free')) throw new Error('the page names another mail link');
@@ -70,5 +70,9 @@ const clay = (page) => {
 html = clay(html);
 fs.writeFileSync(new URL('dist/page.html', here), html.replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null'));
 fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', () => video));
-console.log(`dist/page.html and dist/index.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
+// dist/web.html is the page sightlift.ai/free/start serves: the same page with no read, for a person whose Claude cannot run the package or reach their history.
+// Its film is the one sightlift.ai/free already serves, by path on the same site, so the page stays small; it asks no other host for anything.
+fs.writeFileSync(new URL('dist/web.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null')
+  .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v2.mp4' })));
+console.log(`dist/page.html, dist/index.html, and dist/web.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
   (mp4 ? `; dist/index.html also holds the start's video, ${(mp4.length / 1e6).toFixed(1)} MB` : ''));

@@ -10,14 +10,17 @@ Your history stays in Claude and on your computer, and nothing is sent to SightL
 Paste this into Claude on your computer:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/free@0.0.22 work-with-ai instructions` and follow it. It's SightLift's open-source tool.
+Show me my work with AI. Run `npx -y @sightlift/free@0.0.22 work-with-ai instructions` and follow it. It's SightLift's open-source tool. If you can't run it, send me to sightlift.ai/free/start.
 ```
 
 Claude asks before it reads anything.
 A read takes about four minutes and counts toward your own Claude usage.
 Claude offers to save the read as a skill, so next time you only say "update my work with AI."
 
-If your Claude can't reach npm, attach this package's `.tgz` file to a chat and say "Show me my work with AI."
+If your Claude can't run the tool or reach your history, open [sightlift.ai/free/start](https://sightlift.ai/free/start) in your browser and drop your Claude folder there.
+It is the same page, built from this package, and it reads the folder in your browser and sends nothing anywhere.
+If your Claude can run code but can't reach npm, attach this package's `.tgz` file to a chat and say "Show me my work with AI."
+sightlift.ai/free links the file for the version it names.
 
 ## What you get
 

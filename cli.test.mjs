@@ -101,6 +101,19 @@ test('with no history reached, start gives the page with no read, which opens on
   assert.ok(!fs.existsSync(path.join(root, 'out', 'read.json')), 'start reads nothing');
 });
 
+test('the page sightlift.ai/free/start serves is the drop page, small, with the film the site serves and a way out of a pane that refuses a drop', () => {
+  const web = fs.readFileSync(path.join(here, 'dist', 'web.html'), 'utf8');
+  const local = fs.readFileSync(path.join(here, 'dist', 'index.html'), 'utf8');
+  assert.match(web, /<section id="start">/);
+  assert.match(web, /id="drop"/);
+  for (const hole of ['@READ@', '@SAMPLE@', '@VIDEO@', '@COUNT@', '@JAKARTA@']) assert.ok(!web.includes(hole), hole + ' is filled');
+  assert.ok(web.includes('{"src":"/assets/film/sightlift-free-start-film-v2.mp4"}'), 'the film is the one sightlift.ai/free serves');
+  assert.ok(!web.includes('data:video/mp4'), 'the film is not built in');
+  assert.ok(web.length < 1e6, 'the page stays under a megabyte');
+  // Inside Claude the link to the same page in the browser shows; on sightlift.ai it hides itself.
+  for (const html of [web, local]) assert.ok(html.includes('href="https://sightlift.ai/free/start"'));
+});
+
 test('the instructions name the version Claude is running', () => {
   const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
   const r = run(['instructions'], here);
