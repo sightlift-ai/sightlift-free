@@ -66,6 +66,7 @@ Claude runs these for you, and you can run them yourself, such as `npx -y @sight
 | `work-with-ai find` | Lists where this computer keeps Claude Code's and Cowork's history |
 | `work-with-ai count [--dir DIR] [--chats FILE] PATH...` | Reads the history at each path and writes `read.json` and `ask-claude.txt` |
 | `work-with-ai page [--dir DIR] [--out FILE]` | Fills the page with the read and Claude's answer in `claude.json` |
+| `work-with-ai start [--dir DIR] [--out FILE]` | Writes the page with no read, which reads a Claude folder dropped on it |
 
 How it counts, and how to build and test it, are in [DEVELOPING.md](https://github.com/sightlift-ai/sightlift-free/blob/main/DEVELOPING.md).
 

@@ -85,6 +85,22 @@ test('a missing path or a misshapen answer from Claude stops with a plain messag
   assert.match(r.stderr, /"tags" is not a list/);
 });
 
+test('with no history reached, start gives the page with no read, which opens on the place to drop a Claude folder', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  let r = run(['page', '--dir', 'out'], root);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /the "start" step when you reached no history/);
+  r = run(['start', '--dir', 'out'], root);
+  assert.equal(r.status, 0);
+  assert.match(r.stdout, /the page with no read/);
+  const html = fs.readFileSync(path.join(root, 'out', 'work-with-ai.html'), 'utf8');
+  assert.equal(html, fs.readFileSync(path.join(here, 'dist', 'index.html'), 'utf8'));
+  assert.match(html, /<section id="start">/);
+  assert.match(html, /id="drop"/);
+  for (const hole of ['@READ@', '@SAMPLE@', '@VIDEO@', '@COUNT@', '@JAKARTA@']) assert.ok(!html.includes(hole), hole + ' is filled');
+  assert.ok(!fs.existsSync(path.join(root, 'out', 'read.json')), 'start reads nothing');
+});
+
 test('the instructions name the version Claude is running', () => {
   const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
   const r = run(['instructions'], here);
