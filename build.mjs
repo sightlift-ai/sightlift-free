@@ -60,6 +60,14 @@ const media = (p) => (fs.existsSync(new URL(p, here)) ? fs.readFileSync(new URL(
 const mp4 = media('video/start.mp4');
 if (mp4 && mp4.length > 8e6) throw new Error(`video/start.mp4 is ${(mp4.length / 1e6).toFixed(1)} MB; keep it under 8 MB, so the page stays under the artifact's 16 MB`);
 const video = mp4 ? JSON.stringify({ src: 'data:video/mp4;base64,' + mp4.toString('base64') }) : 'null';
+// The pitch's two stills from the start film ride on both pages, built in as data, so showing them asks no host for anything.
+// They go in last, after the checks above, so a run of letters in their data cannot read as a request.
+const still = (p) => 'data:image/jpeg;base64,' + fs.readFileSync(new URL(p, here)).toString('base64');
+const clay = (page) => {
+  for (const hole of ['@CLAY_TEAM@', '@CLAY_CHEER@']) if (page.split(hole).length !== 2) throw new Error('the page must hold ' + hole + ' once');
+  return page.replace('@CLAY_TEAM@', () => still('img/team.jpg')).replace('@CLAY_CHEER@', () => still('img/cheer.jpg'));
+};
+html = clay(html);
 fs.writeFileSync(new URL('dist/page.html', here), html.replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null'));
 fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', () => video));
 console.log(`dist/page.html and dist/index.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
