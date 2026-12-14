@@ -14,4 +14,6 @@ SightLift answers within two business days.
 
 Only the latest published version gets fixes.
 The prompt on sightlift.ai/free names an exact version, so a fix ships as a new version and a new prompt.
-A skill saved from an older version keeps running that version until the person saves it again.
+A skill saved from 0.0.23 on asks npm for the latest version each time it runs, runs that one, and tells the person it did.
+Every version it can run is published, cannot change, and is public to read, as the pinned one is.
+A skill saved from 0.0.22 or earlier keeps running its version until the person runs the prompt from sightlift.ai/free again and saves the skill it offers.

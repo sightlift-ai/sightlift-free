@@ -13,7 +13,8 @@ Below, `work-with-ai <step>` means that.
 ## 1. Offer this read as a skill
 
 Saved as a skill, the read runs again whenever the person asks, with no prompt to paste.
-Skip this step if you are running from the `work-with-ai` skill, or if the person already has it.
+Skip this step if the person already has the `work-with-ai` skill for this version, @VERSION@, as when you are running from it.
+If their saved skill names an older version, offer this one in its place, the same way, and say in one line that it keeps their saved read up to date.
 
 - In chat and Cowork, if you have a tool that proposes skills, such as `propose_skills`, run `work-with-ai skill` and propose what it prints, in your first reply.
   Say in one line that saving it lets them ask "update my work with AI" any time.

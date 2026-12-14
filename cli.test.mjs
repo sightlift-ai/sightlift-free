@@ -124,6 +124,9 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
   assert.equal(front[1], 'work-with-ai');
   assert.ok(front[2].length <= 1024, 'the description fits a skill card');
   assert.ok(r.stdout.includes('npx -y @sightlift/free@' + version + ' work-with-ai instructions'));
+  // A saved skill looks for a newer version first, so a person who saved it once is never stuck on an old one.
+  assert.ok(r.stdout.includes('npm view @sightlift/free version'));
+  assert.ok(r.stdout.includes('newer than ' + version));
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 
