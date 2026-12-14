@@ -309,6 +309,9 @@ main:has(> #start:not([hidden])) { max-width: 860px; }
 .pathbtn.done .copied { background: #2F9E5E; animation: chip-pop .5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes path-flash { 0% { box-shadow: 0 0 0 0 rgba(47,158,94,.55); } 100% { box-shadow: 0 0 0 12px rgba(47,158,94,0); } }
 @keyframes chip-pop { from { transform: scale(.4) rotate(-12deg); } }
+.mailcopy code { font: inherit; }
+.tk-mail { margin: 18px 0 0; font-weight: 600; }
+.tk-btns:empty { display: none; }
 .pathbtn .float { position: absolute; right: 0; top: -6px; white-space: nowrap; font-size: 11.5px; font-weight: 800; color: #23784A; pointer-events: none;
   animation: float-up 1.8s ease both; }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
@@ -814,27 +817,6 @@ tr.pick td { background: var(--track); }
 .q .chip { display: block; width: fit-content; margin-bottom: 4px; }
 .qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
 @media (max-width: 640px) { .qgrid { grid-template-columns: 1fr; } }
-.msgs { display: grid; gap: 12px; margin-bottom: 14px; }
-.msg { padding: 12px 14px; border-radius: 10px; font-size: 13.5px; max-width: 80ch; }
-.msg.you { background: var(--accent-soft); justify-self: end; }
-.msg.claude { background: var(--panel); border: 1px solid var(--border); }
-.msg p { margin: 0 0 6px; } .msg p:last-child { margin: 0; }
-.msg ul { margin: 0 0 6px; padding-left: 18px; }
-.askrow { display: flex; gap: 8px; }
-/* The box looks like Claude's own: one rounded field, the send arrow inside it at the lower right, Enter to send. */
-.composer { position: relative; display: block; background: var(--panel); border: 1px solid var(--border); border-radius: 20px; padding: 14px 60px 14px 18px;
-  box-shadow: 0 8px 24px -16px rgba(43,39,34,.45); margin-top: 18px; transition: border-color .15s; }
-.composer:focus-within { border-color: #E0892E; }
-.composer textarea { width: 100%; border: 0; outline: none; resize: none; background: none; color: var(--text); font: 15px/1.5 var(--sans); min-height: 48px; padding: 0; }
-.composer .send { position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; border-radius: 12px; border: 0; background: #C96442; color: #FFFFFF; cursor: pointer;
-  display: grid; place-items: center; }
-.composer .send:disabled { opacity: .45; cursor: default; }
-.composer .send svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.qpills { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 22px; }
-.qpills .q { border-radius: 999px; padding: 7px 14px; font-size: 13px; color: var(--muted); background: var(--panel); border: 1px solid var(--border); cursor: pointer; }
-.qpills .q:hover { color: var(--text); border-color: #E0892E; }
-#pane-ask .panel > h2 { margin-top: 6px; }
-#pane-ask .msgs:not(:empty) { margin: 18px 0 4px; }
 /* The story: the read told one moment a screen, before the app opens, and again from the rail. */
 .story { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; color: #FFFFFF; background: #A8590F;
   transition: background-color .45s ease, color .45s ease; overscroll-behavior: contain; }
@@ -1154,9 +1136,6 @@ tr.pick td { background: var(--track); }
 .ib:hover, .ib:focus-visible { color: var(--accent); border-color: var(--accent); outline: none; }
 .tip { position: fixed; z-index: 70; max-width: 280px; background: #2B2722; color: #FCF8F1; font-size: 12.5px; line-height: 1.45; font-weight: 500;
   padding: 9px 11px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); pointer-events: none; }
-.handoff { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-.handoff p { margin: 0 0 8px; }
-.msg > .handoff:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 /* Skills: one bubbly card a request, its detail folded away. */
 #pane-skills .sk { background: #FCF3E8; border: 0; border-radius: 18px; padding: 20px 22px; margin-bottom: 14px; }
 #pane-skills .sk:first-child { padding-top: 20px; }
@@ -1573,7 +1552,6 @@ tr.pick td { background: var(--track); }
       <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills and agents</span></button>
       <button type="button" class="nav" data-tab="shipped" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7l-11 11-5-5"/></svg><span>What you delivered</span></button>
       <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Share</span></button>
-      <button type="button" class="nav" data-tab="ask" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask</span></button>
       <button type="button" class="nav" data-tab="talk" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg><span>Talk to SightLift</span></button>
       <div class="rail-foot">
         <button type="button" class="nav small" data-act="more"><span>Add more history</span></button>
@@ -1751,18 +1729,6 @@ tr.pick td { background: var(--track); }
       </section>
     </div>
 
-    <div class="pane" id="pane-ask" hidden>
-      <div class="panel">
-        <h2>Ask anything about your work with AI</h2>
-        <p class="sub" id="askAbout"></p>
-        <div class="msgs" id="msgs" aria-live="polite"></div>
-        <form class="askrow composer" id="askForm"><textarea id="askInput" rows="2" placeholder="Ask about your work with AI"></textarea>
-          <button type="submit" class="send" id="askSend" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
-        <div class="qpills" id="questions"></div>
-        <p class="note" id="askFoot"></p>
-      </div>
-      <div id="askTeam"></div>
-    </div>
     <div class="pane" id="pane-talk" hidden>
       <section class="tk-co">
         <i class="tk-deco" aria-hidden="true"></i>
@@ -1842,6 +1808,32 @@ self.onmessage = async function (ev) {
   var $ = function (id) { return document.getElementById(id); };
   // The way out to the same page in the browser shows everywhere but on sightlift.ai itself.
   if (location.hostname !== 'sightlift.ai' && $('elsewhere')) $('elsewhere').hidden = false;
+  // On sightlift.ai a mail link opens nothing for a person with no mail app set up, so there each one shows the address, with a button that copies it.
+  // In Claude the links stay as they are.
+  if (location.hostname === 'sightlift.ai') {
+    [].forEach.call(document.querySelectorAll('a[href]'), function (a) {
+      if (!/^mail/.test(a.protocol)) return;
+      var addr = a.getAttribute('href').slice(7).split('?')[0], b = el('button', 'pathbtn mailcopy'), tag = el('span', 'copied', 'Copy');
+      b.type = 'button';
+      b.appendChild(el('code', null, addr));
+      b.appendChild(tag);
+      b.addEventListener('click', function () {
+        copyOut(addr, function (ok) { tag.textContent = ok ? '✓ Copied' : 'Select it to copy'; });
+      });
+      var row = a.closest('.tk-btns');
+      if (row) {
+        // The thank-you's two mail buttons become one line with the address.
+        if (row.dataset.mail) { a.remove(); return; }
+        row.dataset.mail = '1';
+        var line = el('p', 'tk-mail', 'Write to us at ');
+        line.appendChild(b);
+        row.parentNode.insertBefore(line, row);
+        a.remove();
+        return;
+      }
+      a.parentNode.replaceChild(b, a);
+    });
+  }
 
   // The start's video, when the build put one in this page: it waits for a click, then plays with its controls and sound.
   // A video the viewer cannot play hides the frame, so the start never shows a broken box.
@@ -1884,7 +1876,6 @@ self.onmessage = async function (ev) {
     if (!window.claude || typeof window.claude.use !== 'function') return Promise.resolve(null);
     return (uses[name] = Promise.resolve(window.claude.use(name)).catch(function () { return null; }));
   }
-  use('sample');
 
   function show(id) { ['start', 'reading', 'read'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
   function say(id, text) { $(id).textContent = text || ''; $(id).hidden = !text; }
@@ -1983,8 +1974,9 @@ self.onmessage = async function (ev) {
       (WIN ? '<li>Click the address bar, paste <span class="pathslot"></span> and press Enter.</li>'
         : '<li>Press <span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd></span> to open the Go to Folder box, paste <span class="pathslot"></span> and press Return.</li>') +
       // The folder to drag shows as the folder itself, drawn as the window beside the page draws it.
-      (x.all ? '<li>Press <span class="keys"><kbd>' + (WIN ? 'Ctrl' : '⌘') + '</kbd><kbd>A</kbd></span> to select everything in it, then drag it anywhere on this page' +
-        (VIEW_PICKER ? ', or click Select' : '') + '. Your conversations, scheduled tasks, and skills come with it. The page reads only what you drag in.</li>' : '') +
+      // The Select window takes one folder, so there the person selects the .claude folder they are in, not everything inside it.
+      (x.all && VIEW_PICKER ? '<li>Click Select, with nothing selected, to choose the whole <b>' + x.win + '</b> folder. Your conversations, scheduled tasks, and skills come with it. The page reads only that folder.</li>' : '') +
+      (x.all && !VIEW_PICKER ? '<li>Press <span class="keys"><kbd>' + (WIN ? 'Ctrl' : '⌘') + '</kbd><kbd>A</kbd></span> to select everything in it, then drag it anywhere on this page. Your conversations, scheduled tasks, and skills come with it. The page reads only what you drag in.</li>' : '') +
       (x.all ? '' : '<li>Drag the <span class="fchip"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h5.5l2 2H21a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#6FA8DC"/><path d="M1 7a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8EBDE6"/></svg><b class="fn"></b></span> folder anywhere on this page' + (VIEW_PICKER ? ', or select it and click Select' : '') + '. The page reads only this folder.</li>');
     S.querySelector('.appname').textContent = APP;
     if (!x.all) S.querySelector('.fn').textContent = x.folder;
@@ -2592,7 +2584,7 @@ self.onmessage = async function (ev) {
   }
 
   // Seven places in the rail; the page names itself once, in its title, from the rail's label.
-  var PANES = ['overview', 'explore', 'skills', 'shipped', 'share', 'ask', 'talk'];
+  var PANES = ['overview', 'explore', 'skills', 'shipped', 'share', 'talk'];
   function showTab(name) {
     var label = '';
     document.querySelectorAll('.rail [data-tab]').forEach(function (t) {
@@ -2779,7 +2771,6 @@ self.onmessage = async function (ev) {
     renderTalk(topics);
     renderNext();
     renderShare();
-    renderAsk();
   }
   function item(icon, cls, head, sentence, todo) {
     var r = el('div', 'li'), body = el('div');
@@ -4640,16 +4631,17 @@ self.onmessage = async function (ev) {
   }
   // The one change that would cut the person's spend most (count.js, saverOf), said once in the story and once on the Overview.
   // "model" is an estimate, so it says so; "long" is measured from the tokens, at list prices.
+  // Each figure is the tokens' worth at API list prices, not money the person paid, and its words say so.
   function money(n) { return n >= 10 ? '~$' + num(Math.round(n)) : usd(n); }
   function saverWords() {
     var v = result && result.saver;
     if (!v || !(v.usd > 0)) return null;
-    if (v.kind === 'model') return { hero: money(v.usd), big: 'less, with Sonnet on your quick conversations',
-      line: plural(v.conversations, 'quick conversation', 'quick conversations') + ' ran on ' + modelName(v.model) + '. Sonnet does quick work for less. An estimate, at API list prices.',
-      short: 'Running your ' + plural(v.conversations, 'quick conversation', 'quick conversations') + ' on Sonnet instead of ' + modelName(v.model) + ' would have saved ' + money(v.usd) + ', an estimate.' };
-    return { hero: money(v.usd), big: 'went to Claude re-reading long conversations',
-      line: 'In ' + plural(v.conversations, 'long conversation', 'long conversations') + ', at API list prices. Start a new conversation when the task changes, and that cost starts over.',
-      short: money(v.usd) + ' went to Claude re-reading ' + plural(v.conversations, 'long conversation', 'long conversations') + '. Start a new one when the task changes.' };
+    if (v.kind === 'model') return { hero: money(v.usd), big: 'worth of tokens saved, with Sonnet on your quick conversations',
+      line: plural(v.conversations, 'quick conversation', 'quick conversations') + ' ran on ' + modelName(v.model) + '. Sonnet does quick work for less. An estimate at API list prices, not what you paid: your Claude plan bills differently.',
+      short: 'Running your ' + plural(v.conversations, 'quick conversation', 'quick conversations') + ' on Sonnet instead of ' + modelName(v.model) + ' would have saved ' + money(v.usd) + ' worth of tokens, an estimate.' };
+    return { hero: money(v.usd), big: 'worth of tokens went to Claude re-reading long conversations',
+      line: 'In ' + plural(v.conversations, 'long conversation', 'long conversations') + ', valued at API list prices, not what you paid: your Claude plan bills differently. Start a new conversation when the task changes, and the re-reading starts over.',
+      short: money(v.usd) + ' worth of tokens went to Claude re-reading ' + plural(v.conversations, 'long conversation', 'long conversations') + '. Start a new one when the task changes.' };
   }
   // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
   function storyText() {
@@ -4663,7 +4655,7 @@ self.onmessage = async function (ev) {
   }
   function costSlide() {
     var w = saverWords();
-    return w ? { kicker: 'One way to spend less', hero: w.hero, big: w.big, line: w.line, tone: 2, id: 'cost' } : null;
+    return w ? { kicker: 'One way to use fewer tokens', hero: w.hero, big: w.big, line: w.line, tone: 2, id: 'cost' } : null;
   }
   function openStory(at) {
     if (!result) return;
@@ -5485,7 +5477,7 @@ self.onmessage = async function (ev) {
       // What the work cost, in one plain line after it, with the one change that would cut it most.
       var M2 = result.models, sw = saverWords();
       if (overview && M2 && M2.usd >= 1) {
-        G.appendChild(el('p', 'ov-p ov-cost', 'Claude Code and Cowork ran ' + money(M2.usd) + ' at API list prices.' + (sw ? ' ' + sw.short : '')));
+        G.appendChild(el('p', 'ov-p ov-cost', 'Claude Code and Cowork used ' + money(M2.usd) + ' worth of tokens at API list prices, not what your plan bills.' + (sw ? ' ' + sw.short : '')));
       }
       if (overview) {
         var go = el('button', 'lnk ov-go', 'See everything you delivered →');
@@ -5510,164 +5502,6 @@ self.onmessage = async function (ev) {
       b.appendChild(el('span', null, outWords(o.key, o.n)));
       if (o.tops.length) b.appendChild(el('small', null, 'on ' + listWords(o.tops)));
       D.appendChild(b);
-    });
-  }
-
-  // ---- Ask ----
-  // A few short examples under the box; the box takes any question.
-  // Each example is answered whole by the read's counts, hours, titles, and tags, and shows only when the read holds what it needs,
-  // so no example ends in a hand-off to the conversation's text.
-  function starters() {
-    var r = result, out = [];
-    if (r.habits && r.habits.usualStart) out.push('When do I usually start work with Claude?');
-    if (exploreTopics.filter(function (t) { return !isOther(t.label); }).length >= 2) out.push('Which topics take up most of my conversations?');
-    if (countBy(rows.filter(function (x) { return x.output; }), 'output').length >= 2) out.push('What did I make most with Claude in the last 30 days?');
-    if (list(r.retyped).length) out.push('Which request do I type again and again?');
-    if (list(r.skillsUsed).length) out.push('Which skill did I run most in the last 30 days?');
-    return out.slice(0, 3);
-  }
-  var chat = [], asking = false;
-  function renderAsk() {
-    var Q = $('questions'), AT = $('askTeam');
-    // Under the box: the same questions, asked of a whole company's AI use.
-    AT.textContent = '';
-    AT.appendChild(teamNote('Here you ask about your own work. The SightLift MCP lets your company ask Claude the same questions about everyone’s AI use.'));
-    Q.textContent = '';
-    starters().forEach(function (q) {
-      var b = el('button', 'q');
-      b.type = 'button';
-      b.appendChild(document.createTextNode(q));
-      b.addEventListener('click', function () { $('askInput').value = q; send(); });
-      Q.appendChild(b);
-    });
-    use('sample').then(function (sample) {
-      $('askAbout').textContent = sample
-        ? 'Your own Claude answers from this page: your counts, your hours, the titles, and the tags. For what was said, it hands you to your Claude conversation.'
-        : 'Ask anything. This page hands your question to the Claude conversation where you ran the read, which has read your conversations.';
-      $('askFoot').textContent = sample ? 'Answers run in your own Claude account.' : '';
-    });
-  }
-  function context() {
-    var t = rows.map(function (x) {
-      return [x.n, x.title, x.last, NAMES[x.source], x.topic, x.sub, x.complexity, x.output, x.steps ? x.steps + ' steps' : x.prompts + ' messages', EFFORT_NAMES[x.effort] || ''].join(' | ');
-    });
-    return {
-      span: result.span, conversations: result.conversations, activeDays: result.activeDays, sources: result.sources,
-      messagesTyped: result.prompts, toolSteps: result.steps, phrases: result.phrases.map(function (p) { return p.shown + ' (' + p.conversations + ')'; }),
-      summary: answer && answer.summary, topics: exploreTopics.map(function (x) { return { label: x.label, sentence: x.sentence, conversations: x.rows.length, subtopics: x.subs }; }),
-      skillsDrafted: skillsOf(answer).map(function (s) { return s.name + ': ' + s.desc; }),
-      retyped: list(result.retyped).map(function (x) { return '"' + x.shown + '", to start ' + x.conversations + ' conversations'; }),
-      skillsUsed: list(result.skillsUsed).map(function (u) { return u.name + ': ' + u.runs + ' runs, ' + u.last30 + ' in the last 30 days, last on ' + u.last; }),
-      scheduledTasks: list(result.scheduled).map(function (t) { return t.name + ': ' + t.runs + ' runs, ' + t.last30 + ' in the last 30 days' + (t.last ? ', last on ' + t.last : '') + (t.description ? '. ' + t.description : ''); }),
-      agentsDrafted: agentsOf(answer).map(function (s) { return s.name + ': ' + s.desc; }),
-      shipped: shipped() ? { commits: result.shipped.commit, pushes: result.shipped.push, pullRequestsOpened: result.shipped.prOpened,
-        mergesRun: result.shipped.prMerged, testRuns: result.shipped.tests, filesChanged: result.shipped.files,
-        conversationsWithACommit: result.shipped.convsWithCommit, commitsByDay: result.shipped.byDay, made: result.shipped.made || null } : null,
-      models: list(result.models && result.models.list).map(function (m) {
-        return modelName(m.model) + ': ' + m.replies + ' replies in ' + m.conversations + ' conversations' + (m.priced ? ', ~$' + m.usd + ' at list prices' : '');
-      }),
-      // When the person works: their messages by hour of the day, each day's first message, and the usual weekday start.
-      habits: result.habits ? { messagesByHour: result.habits.byHour, firstMessageByDay: result.habits.firstByDay, usualWeekdayStart: result.habits.usualStart,
-        latestMessage: result.habits.latest, messagesAfter10pm: result.habits.late, thanks: result.habits.thanks, please: result.habits.please,
-        questionsAsked: result.habits.questions, longestMessageWords: result.habits.longestWords } : null,
-      conversationsByDay: result.byDay, rows: 'number | title | last day | app | topic | subtopic | complexity | output | size | thinking level\n' + t.join('\n')
-    };
-  }
-  var ASK_RULES = 'You answer one person\'s questions about their own use of Claude, from the read below, which counted their history ' +
-    'and tagged each conversation. It holds no conversation\'s text: the Claude conversation where the person ran the read has that. ' +
-    'Use only the read. If the read cannot answer, because the answer is in what was said rather than in the counts, titles, or tags, ' +
-    'start your reply with the line NEEDS TEXT, then say in one sentence what the read does show, if anything. ' +
-    'The page then offers to ask the question in that conversation. ' +
-    'habits holds when they work, in their own time zone: messages by hour (0 is midnight), the time of each day\'s first message, and the usual weekday start. ' +
-    'Answer how-much questions by counting rows by any column, such as output or topic, and by conversationsByDay for a month or a week. ' +
-    'skillsDrafted are skills Claude drafted for this page from tasks the person repeats; the person has not saved them, so never call them skills the person has. ' +
-    'retyped are requests the person typed to start several conversations, and skillsUsed are skills the person has and ran in Claude Code or Cowork. scheduledTasks are tasks the person set to run on a schedule, with how often they ran. ' +
-    'models lists the models Claude Code and Cowork ran, with spend at Anthropic\'s API list prices: state a dollar figure only from it, with a tilde, ' +
-    'as what the work would cost on the API and not what a Claude plan bills, and never lead with it. Chats have no prices or models; ' +
-    'for them reason from complexity (Simple and Medium work often runs well on a faster, cheaper model; Complex and Deep work needs the strongest one). ' +
-    'shipped counts the commits, pull requests, and test runs Claude ran in Claude Code, read from its commands; shipped.made counts the documents, decks, and spreadsheets Claude wrote, by file type, and the emails it drafted through a mail connector. ' +
-    'agentsDrafted, like skillsDrafted, are drafts the person has not saved. ' +
-    'For governance, judge from titles and topics what kinds of information went into AI, such as customer names, financials, code, or personal data, ' +
-    'and what an AI policy usually says about each; do not accuse. Name conversations by title. ' +
-    'Leave personal, non-work conversations out of an answer unless the question asks about them. ' +
-    'Answer in under 150 words, plainly, to the person, with short bullets where they help. No praise, no grade, no em dashes. ' +
-    'When the question is about a team or a company, you may add one sentence that SightLift reads a whole team\'s AI work this way, with the company\'s approval.';
-  function send() {
-    var q = str($('askInput').value, 1000);
-    if (!q || asking) return;
-    use('sample').then(function (sample) {
-      if (!sample) { $('askInput').value = ''; addMsg('you', q); handOff(addMsg('claude', ''), q); return; }
-      asking = true;
-      $('askSend').disabled = true;
-      $('askInput').value = '';
-      addMsg('you', q);
-      var out = addMsg('claude', 'Thinking…'), buf = '';
-      var messages = [{ role: 'user', content: ASK_RULES + '\n\nThe read:\n' + JSON.stringify(context()) + '\n\nAcknowledge with OK.' },
-        { role: 'assistant', content: 'OK.' }].concat(chat).concat([{ role: 'user', content: q }]);
-      var opts = { modelTier: 'default', onText: function (t) {
-        if (typeof t !== 'string') return;
-        buf = t.indexOf(buf) === 0 ? t : buf + t;
-        fillMsg(out, buf.replace(/^\s*NEEDS TEXT[.:]?\s*/, ''));
-      } };
-      // The conversation goes as messages; if this Claude takes only a string, the same words go as one.
-      sample(messages, opts).catch(function (err) {
-        if (err && err.code) throw err;
-        buf = '';
-        return sample(ASK_RULES + '\n\nThe read:\n' + JSON.stringify(context()) + '\n\n' + chat.map(function (m) {
-          return (m.role === 'user' ? 'Person: ' : 'Claude: ') + m.content;
-        }).concat(['Person: ' + q]).join('\n\n'), opts);
-      }).then(function (res) {
-        var text = (res && typeof res.text === 'string' && res.text) || buf, more = /^\s*NEEDS TEXT\b/.test(text);
-        text = text.replace(/^\s*NEEDS TEXT[.:]?\s*/, '');
-        fillMsg(out, text || (more ? '' : 'No answer came back. Try again.'));
-        if (more) handOff(out, q);
-        chat.push({ role: 'user', content: q }, { role: 'assistant', content: text });
-        chat = chat.slice(-8);
-      }).catch(function (err) {
-        var code = err && err.code;
-        fillMsg(out, code === 'rate_limited' ? 'Claude is busy. Try again in a minute.' : code === 'not_granted'
-          ? 'Claude is not available to this page. Ask in your Claude conversation instead.' : 'The answer did not come through. Try again.');
-      }).then(function () { asking = false; $('askSend').disabled = false; });
-    });
-  }
-  $('askForm').addEventListener('submit', function (e) { e.preventDefault(); send(); });
-  $('askInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  // A question the page cannot answer goes to the Claude conversation where the person ran the read, which has read the conversations.
-  // The page copies it with one line of context; nothing leaves the person's computer but their own paste.
-  function handOff(m, q) {
-    var row = el('div', 'handoff'), b = el('button', 'btn', 'Ask in your Claude conversation'), note = el('span', 'sub');
-    b.type = 'button';
-    row.appendChild(el('p', null, 'Your Claude conversation has read your conversations, so it can answer this.'));
-    b.addEventListener('click', function () {
-      copyOut('From my work with AI read: ' + q, function (ok) {
-        note.textContent = ok ? ' Copied. Paste it in the Claude conversation where you ran the read.' : ' Copy this into that conversation: ' + q;
-      });
-    });
-    row.appendChild(b);
-    row.appendChild(note);
-    m.appendChild(row);
-  }
-  function addMsg(who, text) {
-    var m = el('div', 'msg ' + who);
-    fillMsg(m, text);
-    $('msgs').appendChild(m);
-    m.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    return m;
-  }
-  // Claude's words are text: bold and bullets are drawn as elements, never parsed as markup.
-  function fillMsg(m, text) {
-    m.textContent = '';
-    var ul = null;
-    String(text).split('\n').forEach(function (line) {
-      var bullet = /^\s*[-*•]\s+/.test(line), t = line.replace(/^\s*[-*•]\s+/, '').replace(/^#+\s*/, '');
-      if (!t.trim()) { ul = null; return; }
-      var p = el(bullet ? 'li' : 'p');
-      t.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
-        if (/^\*\*[^*]+\*\*$/.test(part)) p.appendChild(el('b', null, part.slice(2, -2)));
-        else if (part) p.appendChild(document.createTextNode(part));
-      });
-      if (bullet) { if (!ul) { ul = el('ul'); m.appendChild(ul); } ul.appendChild(p); }
-      else { ul = null; m.appendChild(p); }
     });
   }
 
