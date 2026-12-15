@@ -197,16 +197,39 @@
       usage: new Map(), tools: [], effort: {} };
   }
 
+  // A message the person passed on rather than wrote: a brief another session wrote, pasted in whole,
+  // or a line that only points Claude at such a file ("Read ~/.claude/briefs/x.md and do it").
+  // The app marks a brief only when a session sends it; one the person pastes, or a terminal starts a session with,
+  // arrives as theirs (Jason's read, 2026-12-15, showed both as requests he retypes).
+  // It still counts as a message of theirs, but no retyped request, task or phrase is told from it.
+  var BRIEF_HEAD = /^#{1,3}[ \t]+\S/;
+  var POINTER_WORDS = new Set(('read follow do run execute carry out it this that the brief instructions task and then please ' +
+    'now go ahead start continue implement work through file at in from with to').split(' '));
+  function relayedText(text) {
+    var t = text.trim();
+    if (BRIEF_HEAD.test(t) && t.split('\n').filter(function (l) { return l.trim(); }).length >= 3) return true;
+    var words = t.split(/\s+/);
+    if (words.length > 16) return false;
+    var file = false;
+    var rest = words.filter(function (w) {
+      w = w.replace(/^[`'"“‘(\[]+|[`'"”’)\].,;:!]+$/g, '');
+      if (/\.(md|txt)$/i.test(w) && /[\/\\]/.test(w)) { file = true; return false; }
+      return w !== '';
+    });
+    return file && rest.every(function (w) { return POINTER_WORDS.has(w.toLowerCase().replace(/[^a-z]/g, '')); });
+  }
+
   // A long prompt keeps only its start, for a title, because its phrases are not counted.
   // The first message keeps more, because a retyped request is told from it.
-  // A conversation another session or the app started has no first message of the person's.
+  // A conversation another session or the app started has no first message of the person's,
+  // and nor does one the person started with a brief they passed on.
   function addPrompt(sess, text, ts) {
-    var long = text.length > PHRASE_PROMPT_MAX;
-    if (!sess.opening && !sess.auto && !sess.prompts.length) {
+    var long = text.length > PHRASE_PROMPT_MAX, relayed = relayedText(text);
+    if (!sess.opening && !sess.auto && !sess.prompts.length && !relayed) {
       sess.opening = cutChars(text, OPENING_MAX);
       sess.openingWords = (text.match(/\S+/g) || []).length;
     }
-    sess.prompts.push({ text: long ? text.slice(0, 2 * TITLE_MAX) : text, ts: ts, long: long, seq: sess.n++,
+    sess.prompts.push({ text: long ? text.slice(0, 2 * TITLE_MAX) : text, ts: ts, long: long, relayed: relayed, seq: sess.n++,
       words: (text.match(/\S+/g) || []).length });
   }
 
@@ -514,7 +537,7 @@
     convs.forEach(function (c) {
       var set = new Set();
       c.prompts.forEach(function (p) {
-        if (p.long) return;
+        if (p.long || p.relayed) return;
         var one = new Set();
         gramsOf(p.text, one);
         one.forEach(function (g) { set.add(g); inPrompts.set(g, (inPrompts.get(g) || 0) + 1); });
@@ -562,7 +585,7 @@
     convs.forEach(function (c) {
       var best = null;
       c.prompts.forEach(function (p) {
-        if (p.long) return;
+        if (p.long || p.relayed) return;
         var flat = p.text.replace(/[‘’]/g, "'").replace(/\s+/g, ' ');
         var m = re.exec(flat);
         if (!m) return;
@@ -691,7 +714,7 @@
     var docs = [];
     convs.forEach(function (c) {
       c.prompts.forEach(function (p) {
-        if (p.long || !p.text || p.words < TASK_MIN_WORDS || STEER.test(p.text)) return;
+        if (p.long || p.relayed || !p.text || p.words < TASK_MIN_WORDS || STEER.test(p.text)) return;
         var toks = dupTokens(p.text);
         if (toks.length >= MIN_TOKENS) docs.push({ c: c, p: p, toks: toks });
       });

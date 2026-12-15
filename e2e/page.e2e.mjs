@@ -253,6 +253,38 @@ test('each card copies a brief Claude can build from, with where to save it', as
   await o.close();
 });
 
+// Jason's 0.0.23 read (2026-12-15): Claude drafted skills for other work, so the requests he retyped had no draft,
+// and their cards showed one line of text where the build button goes.
+test('a request retyped with no draft from Claude still gets a card that builds its skill', async () => {
+  const out = path.join(root, 'out-undrafted');
+  const cli = path.join(here, 'cli.mjs');
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
+    topics: [{ label: 'Tests', sentence: 'You fixed flaky tests.', titles: [1, 2] }],
+    skills: [{ name: 'fix-flaky-tests', description: 'Use when a test is flaky.', instructions: 'Find the flake and fix it.', conversations: [1, 2, 3] }],
+  }));
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  // Read at the top level, where the test can read what the buttons copied.
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { picker: 'native' });
+  await reportOpens(o.f);
+  await o.f.click('.rail .nav[data-tab="skills"]');
+  const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
+  assert.equal(await typed.count(), 1, 'the retyped request has its card');
+  for (const card of await o.f.locator('#skills .sk').all()) {
+    assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
+  }
+  await typed.locator('button', { hasText: 'Build it in your Claude' }).click();
+  const ask = await o.page.evaluate(() => navigator.clipboard.readText());
+  assert.match(ask, /"write the weekly update for the team"/, 'the ask names the request in the person\'s words');
+  assert.match(ask, /I have typed it 8 times/);
+  await typed.locator('button', { hasText: 'Send it to a teammate' }).click();
+  assert.match(await o.page.evaluate(() => navigator.clipboard.readText()), /sightlift\.ai/, 'the teammate copy says where it came from');
+  clean(o);
+  await o.close();
+});
+
 test('on sightlift.ai mail links become addresses to copy; in Claude they stay links', async () => {
   const site = await example();
   assert.equal(await site.f.locator('a[href^="mail"]').count(), 0);
