@@ -1,6 +1,6 @@
 {
   "name": "@sightlift/free",
-  "version": "0.0.22",
+  "version": "0.0.23",
   "description": "SightLift Free for Claude: free tools Claude runs in your own account. The first, work-with-ai, reads your own Claude history where it already is and shows what you used AI for. Nothing is sent anywhere.",
   "license": "MIT",
   "author": "SightLift, Inc.",
