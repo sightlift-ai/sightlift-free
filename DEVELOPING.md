@@ -43,6 +43,8 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 - A prompt keeps the person's own words: the blocks the app wraps around them (a reminder, the artifact in view, a paste) are taken out.
 - A message the person did not type is not a prompt: the brief another session started a session with, a message between sessions, or one a script sent through the Agent SDK.
   A session with no prompt of the person's is no conversation, but its tokens count toward spend.
+- A brief the person passes on is a prompt, but not their words: a message that opens with a markdown heading and runs three lines or more, or a short line that only points Claude at a `.md` or `.txt` file ("Read ~/.claude/briefs/x.md and do it").
+  It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages.
 - A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
 - Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 40,000.

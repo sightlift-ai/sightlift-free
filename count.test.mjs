@@ -593,6 +593,29 @@ test('a message another session or a script sent is not the person\'s, so it sta
   assert.ok(!C.promptFor(r).includes('S14g'));
 });
 
+// Jason's read (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
+// and showed as requests he retypes. The person passed them on; they are not their words.
+test('a brief the person pastes, or a line that only points Claude at one, is no request they retype', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const brief = (i) => '# Brief: PLAN-DEPARTMENT-TREE, wave 4, step 9' + 'abcdefg'[i] + '\n\nYou are one step of a wave.\n' +
+    'Read AGENTS.md and the plan, build the step, and report back to the coordinator with your record.\n';
+  const pointer = (i) => 'Read ~/.claude/briefs/dead-code-4781/route-' + i + '.md and do it';
+  const briefs = Array.from({ length: 7 }, (_, i) => session('b' + i, [human(brief(i), day(i + 1)), said(day(i + 1)),
+    human('yes, push it', day(i + 1))]));
+  const pointers = Array.from({ length: 6 }, (_, i) => session('p' + i, [human(pointer(i), day(i + 1)), said(day(i + 1)),
+    human('looks good, open the draft', day(i + 1))]));
+  // A person's own request that names a file is theirs.
+  const own = Array.from({ length: 6 }, (_, i) => session('o' + i, [human('Read docs/PLAN.md and tell me what is missing from step ' + i, day(i + 1)),
+    said(day(i + 1))]));
+  const r = C.finish(storeOf([...briefs, ...pointers, ...own]), NOW);
+  assert.equal(r.conversations, 19, 'the conversations still count');
+  assert.equal(r.prompts, 32, 'and so do the messages in them');
+  assert.deepEqual(r.retyped.map((x) => x.shown), ['Read docs/PLAN.md and tell me what is missing from step 0'],
+    'only the request the person wrote is one they retype');
+  assert.ok(!r.tasks.some((t) => /briefs\//.test(t.shown)), 'a pointer is no task asked for again');
+  assert.ok(!r.phrases.some((p) => /one step of a wave|and do it/.test(p.text)), 'nor are its words the person\'s phrases');
+});
+
 test('a task asked for again reaches Claude with the request, the end of the reply, and the correction that followed', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const convs = Array.from({ length: 4 }, (_, i) => session('t' + i, [

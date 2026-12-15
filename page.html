@@ -2852,12 +2852,14 @@ self.onmessage = async function (ev) {
   // The instructions the person pastes into a new Claude conversation so Claude builds the skill with them.
   // It names titles only, and carries SightLift's way of making a skill: one task, a trace of each conversation,
   // only the moves that repeat, checks that grade the output, and nothing sent on the person's behalf.
+  // A request the person retypes (t.typed) names the request in their own words instead of a kind of work.
   function skillAsk(t) {
-    var work = lowerLabel(t.label);
-    return ['Help me build a Claude skill for my ' + work + ' work.',
-      '',
-      'I have done this with you in ' + plural(t.ns.length, 'conversation', 'conversations') + ', including:']
-      .concat(examples(t.ns, 8).map(function (x) { return '- ' + x; }))
+    var work = lowerLabel(t.label), ex = examples(t.ns, 8);
+    return (t.typed ? ['Help me build a Claude skill for a request I keep typing to you:', '', '"' + t.label + '"', '',
+      'I have typed it ' + plural(t.count, 'time', 'times') + (ex.length ? ', including in:' : '.')]
+      : ['Help me build a Claude skill for my ' + work + ' work.', '',
+        'I have done this with you in ' + plural(t.ns.length, 'conversation', 'conversations') + ', including:'])
+      .concat(ex.map(function (x) { return '- ' + x; }))
       .concat(['',
         'Please work like this:',
         '1. Find those conversations and read them. If you cannot open them, ask me to paste one or two.',
@@ -2915,12 +2917,12 @@ self.onmessage = async function (ev) {
   }
   // The same steps for a teammate's own Claude: it names the work and none of this person's conversations.
   function teamAsk(t) {
-    var work = lowerLabel(t.label);
-    return ['I found a Claude skill worth making for ' + work + ' work. To make yours, paste everything below into a new Claude conversation.',
+    var work = t.typed ? 'this request: "' + t.label + '"' : lowerLabel(t.label) + ' work';
+    return ['I found a Claude skill worth making for ' + work + '. To make yours, paste everything below into a new Claude conversation.',
       '',
-      'Help me build a Claude skill for my ' + work + ' work.',
+      'Help me build a Claude skill for ' + (t.typed ? work : 'my ' + work) + '.',
       'Please work like this:',
-      '1. Find my conversations about ' + work + ' and read them. If you cannot open them, ask me to paste one or two.',
+      '1. Find my conversations ' + (t.typed ? 'where I asked for it' : 'about ' + lowerLabel(t.label)) + ' and read them. If you cannot open them, ask me to paste one or two.',
       '2. For each one, write a short trace: what I started from, the steps you took, what you handed back, and where I corrected you.',
       '3. Keep only the moves that repeat across conversations, and tell me where my conversations disagree so I can choose.',
       '4. Write the skill: its name, when to use it, what it needs from me, the steps, and three checks its output should pass.',
@@ -3015,9 +3017,8 @@ self.onmessage = async function (ev) {
       then.appendChild(cv);
       then.appendChild(el('p', 'sub', 'It does the same task. Ask for it by name, and it runs.'));
     } else {
-      then.appendChild(el('div', 'sk-k', 'Next'));
-      then.appendChild(el('p', 'sub', filledPage ? 'Ask Claude in your conversation to make this a skill.'
-        : 'Ask Claude in a new conversation to make this a skill.'));
+      // No draft from Claude and no skill that covers it: the same build step a repeated task's card has.
+      askSide(then, { label: re.shown.replace(/…$/, ''), ns: re.titles, count: re.conversations, typed: true }, 'A skill for this request');
     }
     box.appendChild(then);
     return box;
@@ -3036,7 +3037,8 @@ self.onmessage = async function (ev) {
     var tasks = repeatedTasks().slice(0, Math.max(0, 3 - drafts.length));
     tasks.forEach(function (t) { S.appendChild(taskCard(t)); });
     $('skillIntro').hidden = !S.childNodes.length;
-    $('skillSteps').hidden = !tasks.length;
+    // The copy-and-paste steps sit above the cards whenever one of them builds from a copied ask.
+    $('skillSteps').hidden = !tasks.length && !R.some(function (re, i) { return !byK[i + 1] && !cov[i + 1]; });
     var U = $('used'), years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
     U.textContent = '';
     var most = Math.max.apply(null, used.map(function (u) { return u.runs; }).concat([1]));
@@ -3088,8 +3090,14 @@ self.onmessage = async function (ev) {
     var arrow = el('div', 'sk-arrow', '→');
     arrow.setAttribute('aria-hidden', 'true');
     box.appendChild(arrow);
+    askSide(then, t, 'A skill for your ' + lowerLabel(t.label));
+    box.appendChild(then);
+    return box;
+  }
+  // A card's right side when the page has no draft: the skill to make, the build and send buttons, and what gets pasted.
+  function askSide(then, t, say) {
     then.appendChild(el('div', 'sk-k', 'Skill to make'));
-    then.appendChild(el('p', 'sk-say', 'A skill for your ' + lowerLabel(t.label)));
+    then.appendChild(el('p', 'sk-say', say));
     // What a skill is and how one is made sits once above the cards, so each card says only its own step.
     then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
     var b = el('div', 'btns');
@@ -3100,8 +3108,6 @@ self.onmessage = async function (ev) {
     peek.appendChild(ps);
     peek.appendChild(el('pre', null, skillAsk(t)));
     then.appendChild(peek);
-    box.appendChild(then);
-    return box;
   }
   // A scheduled task, as a card that opens to what it does, how often and when it ran, and its spend at list prices.
   function schedCard(t, years) {
