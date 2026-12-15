@@ -72,7 +72,11 @@ fs.writeFileSync(new URL('dist/page.html', here), html.replace('@SAMPLE@', 'null
 fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', () => video));
 // dist/web.html is the page sightlift.ai/free/start serves: the same page with no read, for a person whose Claude cannot run the package or reach their history.
 // Its film is the one sightlift.ai/free already serves, by path on the same site, so the page stays small; it asks no other host for anything.
+// Cloudflare, which serves sightlift.ai, rewrites every email address it finds into a link to its own decoder, and the page's policy blocks that decoder, so each address showed as "[email protected]" and went nowhere.
+// The email_off markers are Cloudflare's own way to leave the addresses inside them alone.
+for (const tag of ['<body>', '</body>']) if (html.split(tag).length !== 2) throw new Error('the page must hold ' + tag + ' once');
 fs.writeFileSync(new URL('dist/web.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null')
-  .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v2.mp4' })));
+  .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v2.mp4' }))
+  .replace('<body>', '<body>\n<!--email_off-->').replace('</body>', '<!--/email_off-->\n</body>'));
 console.log(`dist/page.html, dist/index.html, and dist/web.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
   (mp4 ? `; dist/index.html also holds the start's video, ${(mp4.length / 1e6).toFixed(1)} MB` : ''));
