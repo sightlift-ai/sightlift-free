@@ -115,8 +115,14 @@ async function open(html, { where = 'site', picker = 'none', pick = null, viewpo
   return { page, f, problems, close: () => context.close() };
 }
 const clean = (o) => assert.deepEqual(o.problems, []);
+// A read opens on its story (Michael, 2026-12-14); Skip closes it onto the report, whose span this returns.
 async function reportOpens(f) {
   await f.waitForSelector('#read:not([hidden])', { timeout: 20000 });
+  await f.waitForSelector('#story:not([hidden])', { timeout: 5000 });
+  assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
+  await f.click('#stSkip');
+  await f.waitForSelector('#story', { state: 'hidden' });
+  assert.equal(await f.isVisible('#pane-overview'), true, 'Skip lands on the Overview');
   return f.textContent('#span');
 }
 async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }
@@ -274,7 +280,7 @@ test('on a phone the start and the report fit the screen', async () => {
 
 // ---- The read Claude makes: the command line's count and page steps, opened in Claude ----
 
-test('the page Claude makes from a read opens on the report, with the topics Claude wrote', async () => {
+test('the page Claude makes from a read opens on its story, then the report with the topics Claude wrote', async () => {
   const out = path.join(root, 'out');
   const cli = path.join(here, 'cli.mjs');
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });

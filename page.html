@@ -5868,10 +5868,11 @@ self.onmessage = async function (ev) {
     if (notes.failed) $('foot').textContent += ' ' + plural(notes.failed, 'file', 'files') + ' could not be read.';
     say('moreMsg', '');
     $('ctaHow').textContent = 'To bring it to your team, visit sightlift.ai.';
-    // The report opens first, on what to do next: people in the beta wanted their results, not a story they had to sit through.
-    // The story is one click away, on the Overview and in the rail.
+    // A read opens on its story, and the report is behind it (Michael, 2026-12-14).
+    // The story's last screen, or Skip, closes it onto the Overview, and the rail plays it again.
+    // It opens once the caller has also drawn Claude's part, so its screens hold the topics and skills Claude wrote.
     show('read');
-    play();
+    setTimeout(function () { if (result === r) openStory(0); }, 0);
     $('morePanel').hidden = filledPage || example;
   }
 
