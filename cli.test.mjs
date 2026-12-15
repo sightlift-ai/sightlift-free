@@ -113,6 +113,11 @@ test('the page sightlift.ai/free/start serves is the drop page, small, with the 
   // Inside Claude the link to the same page in the browser shows; on sightlift.ai it hides itself.
   for (const html of [web, local]) assert.ok(html.includes('href="https://sightlift.ai/free/start"'));
   for (const html of [web, local]) assert.ok(!html.includes('data-tab="ask"'), 'the report has no Ask tab');
+  // Cloudflare leaves an address alone only between its email_off markers, and every address on the page is in the body.
+  const [before, body, after] = web.split(/<!--\/?email_off-->/);
+  assert.ok(body && after !== undefined, 'the body is inside the email_off markers');
+  assert.ok(body.includes('support@sightlift.ai'), 'the address is inside them');
+  for (const part of [before, after]) assert.ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(part), 'no address outside them');
 });
 
 test('the instructions name the version Claude is running', () => {
