@@ -48,6 +48,9 @@ With your approval, Claude reads:
 - in chat and Cowork, your past chats, through Claude's own chat search ("Search and reference chats" in Claude's settings);
 - on your computer, Claude Code's folder `~/.claude` (sessions, scheduled tasks, and skills) and Cowork's older tasks in the Claude desktop app's `local-agent-mode-sessions` folder.
 
+Chat cannot reach your computer, so a read in chat has no Claude Code history, and its report says so.
+In Cowork, Claude asks for `~/.claude/projects`, where Claude Code keeps its sessions, and Cowork's older tasks, so a read there can include both.
+
 From those it keeps your prompts, Claude's replies, titles, and dates.
 It also reads the names of the tools Claude ran, the start of each command, the paths of the files it wrote, and each reply's model and token counts.
 From each skill and scheduled task it reads only the name and description.

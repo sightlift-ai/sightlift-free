@@ -752,6 +752,7 @@ tr.pick td { background: var(--track); }
 .hero-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
 .hero .btn, .move .btn, .sharebtns .btn { padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; }
 #heroStatus { margin: 10px 0 0; }
+.ov-gap { position: relative; margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .7); font-size: 14px; line-height: 1.45; max-width: 760px; }
 .play-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .play-link svg { width: 12px; height: 12px; fill: currentColor; }
 /* What you use Claude for: the topics ranked, in one color, and the words the person says most. */
@@ -1599,6 +1600,7 @@ tr.pick td { background: var(--track); }
         <div class="ov-topics" id="topicBar"></div>
         <div class="ov-subs" id="ovSubs" hidden></div>
         <p class="sub" id="heroStatus" role="status" hidden></p>
+        <p class="ov-gap" id="ovGap" hidden></p>
       </section>
       <section class="pitch">
         <div class="pitch-text">
@@ -2649,6 +2651,12 @@ self.onmessage = async function (ev) {
     $('span').textContent = plural(r.conversations, 'conversation', 'conversations') + ' · ' + day(s.from, true) + ' to ' + day(s.to, true);
     $('heroKick').textContent = 'What you work on';
     $('ovHead').textContent = 'You’ve had ' + plural(r.conversations, 'conversation', 'conversations') + ' with Claude.';
+    // A read made in Claude's chat has the person's chats but not Claude Code's history, which is kept on their computer,
+    // so the report says what it leaves out, where the person reads, not only in Claude's reply (Jason, 2026-12-16).
+    var gap = !!(r.sources.chat && !r.sources.code);
+    $('ovGap').hidden = !gap;
+    if (gap) $('ovGap').textContent = 'Your Claude Code history is not in this read: Claude Code keeps it on your computer, where this read could not reach it. ' +
+      'If you use Claude Code, paste the same line from sightlift.ai/free into Claude Code to read that work too.';
     var S = $('strip');
     S.textContent = '';
     // The opening plays the story again; Share holds every moment a person can pass on (D27).

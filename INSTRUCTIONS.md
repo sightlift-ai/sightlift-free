@@ -40,10 +40,17 @@ What you can reach depends on where you are running.
   Its older tasks are on the computer, in `~/Library/Application Support/Claude/local-agent-mode-sessions` on a Mac.
   Ask for access to that folder with your own folder-access tool, so the person only approves it.
   If the folder cannot be opened from here, as Cowork may refuse folders inside Library, go on without it (see "When a history is out of reach").
+- **Cowork**, for Claude Code's history: Claude Code keeps its conversations on the computer, in `~/.claude/projects` (on Windows, `%USERPROFILE%\.claude\projects`).
+  If the person uses Claude Code, this is often most of their work with AI.
+  Ask for access to that folder with your own folder-access tool, in the same request as the folder above if you can, so the person approves once.
+  Ask for `projects` only, not all of `~/.claude`, which also holds their settings.
+  Pass its path to `count` with the others: the count reads it as Claude Code's history.
+  If it is not there, or cannot be opened from here, go on without it, and the report says that Claude Code's history is not in the read.
 - **Claude Code**, with access to the person's files: run `work-with-ai find`, which lists where this computer keeps Claude Code's and Cowork's history.
   Tell the person in one line what it found, and read all of it once they allow it.
   The read leaves out the conversation running it on its own, when the person started it with this tool's prompt, its sightlift.ai page's prompt, or the saved skill.
-- In chat, tell them in one line that Claude Code's history lives on their computer, and that running this same prompt in Claude Code adds it, if they use Claude Code.
+- In chat, tell them in one line that Claude Code's history lives on their computer, out of reach from chat, and that running this same prompt in Claude Code reads it, if they use Claude Code.
+  The report says this too, at the top of its overview, whenever a read has chats but no Claude Code history.
 
 ## 3. Count
 

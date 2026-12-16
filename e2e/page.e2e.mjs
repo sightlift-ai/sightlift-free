@@ -206,6 +206,8 @@ async function example(opts) {
 
 test('the report has no Ask tab, and every tab opens', async () => {
   const o = await example();
+  assert.equal(await o.f.isVisible('#pane-overview'), true);
+  assert.equal(await o.f.locator('#ovGap').isHidden(), true, 'a read with Claude Code history has no note that it is missing');
   const tabs = await o.f.locator('.rail .nav[data-tab]').evaluateAll((b) => b.map((x) => x.dataset.tab));
   assert.ok(!tabs.includes('ask'), 'Michael removed the Ask tab, 2026-12-14');
   for (const t of tabs) {
@@ -270,6 +272,8 @@ test('a chat Claude knows only by its title shows dashes for what is not known, 
   assert.equal(p.status, 0, p.stderr);
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   await reportOpens(o.f);
+  assert.match(await o.f.textContent('#ovGap'), /Claude Code history is not in this read/, 'a read from chat says it leaves out Claude Code');
+  assert.equal(await o.f.isVisible('#ovGap'), true);
   await o.f.click('.rail .nav[data-tab="explore"]');
   async function rowFor(output) {
     await o.f.click(`#byOutput button.lbl:has-text("${output}")`);
