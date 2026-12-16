@@ -102,9 +102,12 @@ When the person pastes it here, that message is their yes for that skill: follow
 
 - In chat and Cowork, if you have a tool that proposes skills, such as `propose_skills`, propose each one right away, in the same reply that shows the page.
   Its card saves nothing until the person chooses Save, so the card is the question, and they need not answer you first.
+  Its card cannot be edited, so before the cards say in one line: "If you want to change a skill before you save it, tell me what to change and I'll propose it again."
+  When they ask for a change, rewrite that skill with it, keeping what they did not ask to change, and propose it again: you still have their conversations here, so use them to make the change fit.
   Otherwise give each as a `SKILL.md` file, and tell them they can add it in Customize, then Skills.
 - In Claude Code, first look at the names and descriptions in `~/.claude/skills`: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
   Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
+  Say in the same reply that they can tell you what to change in any of them before you save it.
   Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
 
 The same button on an agent copies the same kind of message, with the agent file and where to save it.
