@@ -10,17 +10,12 @@ Run the command as `npx -y @sightlift/free@@VERSION@ work-with-ai <step>`.
 If the person attached the package's file instead, run it as `npx -y --package=<that .tgz> sightlift-free work-with-ai <step>`.
 Below, `work-with-ai <step>` means that.
 
-## 1. Offer this read as a skill
+## 1. Do not offer this read as a skill up front
 
-Saved as a skill, the read runs again whenever the person asks, with no prompt to paste.
-Skip this step if the person already has the `work-with-ai` skill for this version, @VERSION@, as when you are running from it.
-If their saved skill names an older version, offer this one in its place, the same way, and say in one line that it keeps their saved read up to date.
-
-- In chat and Cowork, if you have a tool that proposes skills, such as `propose_skills`, run `work-with-ai skill` and propose what it prints, in your first reply.
-  Say in one line that saving it lets them ask "update my work with AI" any time.
-  Its card saves nothing until the person chooses Save, so do not wait for an answer: go on to the next step in the same turn.
-  With no such tool, leave it to step 6.
-- In Claude Code, look for `~/.claude/skills/work-with-ai/SKILL.md`; if it is not there, offer it in step 6 with the drafted skills, so nothing is asked before the read.
+In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
+To run the read again there, the person pastes the same line from sightlift.ai/free.
+In Claude Code, look for `~/.claude/skills/work-with-ai/SKILL.md`; if it is not there, step 6 offers it after the drafted skills, so nothing is asked before the read.
+If the person's saved skill names an older version than @VERSION@, offer this one in its place in step 6, and say in one line that it keeps their saved read up to date.
 
 ## 2. Get the history
 
@@ -34,8 +29,11 @@ What you can reach depends on where you are running.
   Then stop.
 - **Chat and Cowork**: if you have tools for the person's past chats, such as `recent_chats` and `read_conversation`, use them.
   1. List every conversation: ask the listing tool for 20 at a time, then again with `before` set to the oldest `updated_at` it returned, until it returns none.
+     Do not stop early: a read of the newest few hundred chats misses the work before them.
   2. Leave out this conversation.
   3. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the tool gave them.
+  Chats inside a Claude project may not come through these tools when this conversation is outside that project.
+  If the listing tool can list or search a project's chats, list those too, in the same file; if it cannot, say in one line, after the page, that chats inside projects are not in this read.
   If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
   Do not ask for a chat export: on a work account, most people cannot make one.
 - **Cowork**, for its older tasks: since Cowork moved into the Claude app, its tasks are kept with the person's account and come through the tools above.
@@ -61,6 +59,7 @@ If it reports a problem, tell the person in plain words and help them fix it.
 ## 4. Write the read's words
 
 Read all of `work-with-ai/ask-claude.txt` and do what it asks yourself.
+When it asks you to read past chats whole with your tool, read at least as many as it says before you write: a read from titles alone gets the topics, the outputs, and the depth of the work wrong.
 It holds the person's newest conversations in full, so it can run to 200 KB, about 70,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
 Do not show the person the JSON.
@@ -78,6 +77,9 @@ It writes `work-with-ai/work-with-ai.html`, a page that opens on a short story o
   In chat and Cowork with no such tool, share the file so it opens in the conversation.
 - In Claude Code with no such tool, open it in the person's browser: `open` on a Mac, `start` on Windows, `xdg-open` on Linux.
 
+The page's download and save buttons use the viewer's own save where it offers one, and otherwise say on the page that they cannot save there.
+Do not add a download link of your own, and do not tell the person about downloads.
+
 Then say in one or two sentences what the read shows.
 Give no grade, score, or praise.
 
@@ -86,7 +88,8 @@ Give no grade, score, or praise.
 If `claude.json` has skills, offer each to the person in a few words: the task it takes over, and the words that run it (its `say`).
 If it has agents, offer each the same way, after the skills, in one line each.
 If it has `covered`, say in one line which skill of theirs already does a request they keep typing.
-If step 1 left the `work-with-ai` skill to this step, offer it here too, as what `work-with-ai skill` prints.
+In Claude Code, if step 1 left the `work-with-ai` skill to this step, offer it last, as what `work-with-ai skill` prints, in one line: saving it lets them say "update my work with AI" any time.
+In chat and Cowork, do not propose it; say instead, in one line, that pasting the same line from sightlift.ai/free runs the read again.
 Save nothing the person has not chosen.
 The page's "Build it in your Claude" button copies a whole message for a skill: what it takes over, the conversations it came from, its steps, and the skill file, with the steps to build it.
 When the person pastes it here, that message is their yes for that skill: follow its steps.

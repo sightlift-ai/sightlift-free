@@ -157,6 +157,9 @@ test('chats Claude listed count as chat on the day each was last updated, and th
   assert.equal(r.listed, 2);
   assert.deepEqual(r.sources, { chat: 2 });
   assert.equal(r.prompts, 0, 'a listed chat carries no typed text');
+  // Its messages and steps are unknown, so the page shows a dash, not one message (Jason's read, 2026-12-16).
+  assert.ok(r.titles.every((t) => t.listed && t.prompts === 0 && t.steps === 0));
+  assert.deepEqual(r.longest, [], 'a listed chat\'s length is not known, so none ranks as longest');
   assert.equal(r.span.from, C.dayKey(Date.parse(OLD)));
   assert.equal(r.span.to, C.dayKey(NOW));
 });
@@ -229,6 +232,9 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   assert.ok(!ask.includes('"readWhole"'), 'only a read of listed chats asks how many Claude read whole');
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
   assert.ok(C.promptFor(r).includes('"readWhole"'));
+  assert.match(C.promptFor(r), /at least the newest 20/, 'Claude reads listed chats whole, not their titles alone');
+  assert.match(C.promptFor(r), /only by its title, leave complexity out/);
+  assert.match(C.promptFor(r), /is not Code/);
 });
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
@@ -520,6 +526,24 @@ test('a read Claude has not sorted gets topics from its titles and the tools it 
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
     [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]], ['Code and fixes', [['Fixes', [3]]]]]);
   assert.deepEqual(r.tags.map((g) => [g.n, g.output]), [[1, 'Email'], [2, 'Contract / legal'], [3, 'Code']]);
+});
+
+// Jason's read (2026-12-16) tagged a Notion formatting chat Code from its title; a title-only guess names software work or nothing.
+test('a title is Code only when it names software work', () => {
+  const r = C.sortLocally([
+    { title: 'Convert Notion sections to collapsible accordions', tools: [] }, { title: 'All Stage product build plan', tools: [] },
+    { title: 'Building a LinkedIn post on fundraising', tools: [] }, { title: 'Latest testimonials for the deck', tools: [] },
+    { title: 'Fix the failing test in checkout', tools: [] }, { title: 'Refactor the pricing script', tools: [] }]);
+  const out = Object.fromEntries(r.tags.map((g) => [g.n, g.output]));
+  assert.equal(out[1], undefined);
+  assert.notEqual(out[2], 'Code');
+  assert.equal(out[3], 'Social post');
+  assert.equal(out[4], 'Slide deck');
+  assert.equal(out[5], 'Code');
+  assert.equal(out[6], 'Code');
+  const topics = Object.fromEntries(r.topics.flatMap((t) => t.subtopics.flatMap((x) => x.titles.map((n) => [n, t.label]))));
+  assert.notEqual(topics[2], 'Code and fixes');
+  assert.notEqual(topics[4], 'Code and fixes');
 });
 
 test('a conversation Claude did not tag gets a complexity from its messages and steps', () => {

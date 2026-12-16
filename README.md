@@ -15,7 +15,8 @@ Show me my work with AI. Run `npx -y @sightlift/free@0.0.24 work-with-ai instruc
 
 Claude asks before it reads anything.
 A read takes about four minutes and counts toward your own Claude usage.
-Claude offers to save the read as a skill, so next time you only say "update my work with AI."
+In Claude Code, Claude offers to save the read as a skill, so next time you only say "update my work with AI."
+In chat and Cowork, paste the same line again to run it again.
 
 If your Claude can't run the tool or reach your history, open [sightlift.ai/free/start](https://sightlift.ai/free/start) in your browser and drop your Claude folder there.
 It is the same page, built from this package, and it reads the folder in your browser and sends nothing anywhere.

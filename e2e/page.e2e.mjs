@@ -235,6 +235,61 @@ test('the story plays every screen, and its cost screen says the figure is token
   await o.close();
 });
 
+// Jason (2026-12-16): the story moved on before he could read it. It waits for a click or an arrow key, and says so.
+test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
+  const o = await example();
+  await o.f.click('#railStory, #heroShare');
+  await o.f.waitForSelector('#story:not([hidden])');
+  assert.equal(await o.f.locator('#stPause').count(), 0, 'nothing plays, so nothing pauses');
+  assert.match(await o.f.textContent('#stActs'), /for the next screen/);
+  const first = await o.f.textContent('#stCount');
+  await o.f.waitForTimeout(9000);
+  assert.equal(await o.f.textContent('#stCount'), first, 'no screen moves on by itself');
+  await o.f.press('#story', 'ArrowRight');
+  assert.match(await o.f.textContent('#stCount'), /^2 \//);
+  await o.f.press('#story', 'ArrowLeft');
+  assert.equal(await o.f.textContent('#stCount'), first);
+  clean(o);
+  await o.close();
+});
+
+test('a chat Claude knows only by its title shows dashes for what is not known, not one message', async () => {
+  const out = path.join(root, 'out-listed');
+  const cli = path.join(here, 'cli.mjs');
+  fs.mkdirSync(out, { recursive: true });
+  const chats = path.join(out, 'chats.json');
+  fs.writeFileSync(chats, JSON.stringify([
+    { title: 'Convert Notion sections to collapsible accordions', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0aa', updated_at: new Date(Date.now() - 864e5).toISOString() },
+    { title: 'LinkedIn post on fundraising', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: new Date(Date.now() - 2 * 864e5).toISOString() }]));
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({ readWhole: 1,
+    topics: [{ label: 'Writing', sentence: 'You wrote.', subtopics: [{ label: 'Pages', titles: [1] }, { label: 'Posts', titles: [2] }] }],
+    tags: [{ n: 1, complexity: 'Simple', output: 'Documentation', messages: 2 }, { n: 2, output: 'Social post' }] }));
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  await reportOpens(o.f);
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  async function rowFor(output) {
+    await o.f.click(`#byOutput button.lbl:has-text("${output}")`);
+    await o.f.waitForSelector('#drill:not([hidden])');
+    const r = await o.f.locator('#drillRows tbody tr').first().evaluate((tr) => ({
+      msgs: tr.querySelector('.c-prompts')?.textContent, tools: tr.querySelector('.c-steps')?.textContent,
+      cx: tr.querySelector('.c-complexity')?.textContent }));
+    await o.f.click('#drillClear');
+    return r;
+  }
+  const read = await rowFor('Documentation'), titled = await rowFor('Social post');
+  assert.equal(read.msgs, '2', 'a chat Claude read whole has its messages');
+  assert.equal(read.cx, 'Simple');
+  assert.equal(titled.msgs, '–');
+  assert.equal(titled.tools, '–');
+  assert.equal(titled.cx, '–', 'no complexity is guessed from a title');
+  clean(o);
+  await o.close();
+});
+
 test('each card copies a brief Claude can build from, with where to save it', async () => {
   const o = await example();
   await o.f.click('.rail .nav[data-tab="skills"]');

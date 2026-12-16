@@ -1065,7 +1065,8 @@
     var cost = costsOf(convs);
     var info = function (c) {
       var k = cost.get(c) || { usd: 0, model: '' };
-      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.prompts.length, tools: toolsOf(c),
+      // A chat Claude listed by title has no messages or steps here: its counts are unknown, not one and none.
+      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed ? 0 : c.prompts.length, tools: toolsOf(c), listed: !!c.listed,
         first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c) };
     };
     var read = forClaude(convs), numberOf = new Map();
@@ -1085,7 +1086,8 @@
       byDay: byDay,
       prompts: prompts,
       steps: steps,
-      longest: convs.slice().sort(bySize).slice(0, 3).map(info),
+      // A listed chat's length is not known, so only conversations read from files rank.
+      longest: convs.filter(function (c) { return !c.listed; }).sort(bySize).slice(0, 3).map(info),
       phrases: phrases,
       // Requests the person typed to start several conversations, and the skills they ran.
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
@@ -1210,10 +1212,12 @@
       'Read all of it, then tell them what they used AI for, tag each conversation, and draft skills from the tasks they repeat.'];
     if (links.some(Boolean)) {
       L.push('', 'The conversations with an id came from your own tool for past chats and carry no text here. ' +
-        'Before you answer, read the newest of them whole with your tool for reading a past conversation, newest first, ' +
-        'until you have read about 160,000 characters of them or 40 conversations, and write from what you read. ' +
+        'Before you answer, read the newest of them whole with your tool for reading a past conversation, newest first: ' +
+        'at least the newest 20, or all of them if there are fewer, and then on until you have read about 160,000 characters of them or 40 conversations. ' +
+        'Do not answer from their titles alone: a title says what a conversation was about, not how the work went or what it made. ' +
         'Read what the person typed and what Claude answered; skip tool output. ' +
-        'Add "readWhole" to your answer: how many of them you read whole.');
+        'Add "readWhole" to your answer: how many of them you read whole. ' +
+        'In the tag of each one you read whole, add "messages": how many messages the person typed in it.');
     }
     L.push(
       '',
@@ -1235,7 +1239,12 @@
         ', "output": one of ' + quoted(OUTPUTS) + '}.',
       'Complexity: Simple is one quick ask; Medium is a few rounds of drafting or fixing; ' +
         'Complex is many turns with real judgment or several sources; Deep is a long working session that built or decided something.',
-      'Output is what the conversation produced. Judge a conversation listed by title alone from its title.',
+      'Give a complexity only for a conversation you read whole. For one you know only by its title, leave complexity out of its tag: ' +
+        'a title does not say how many turns the work took.',
+      'Output is what the conversation produced. For one you know only by its title, give an output only when the title names it, ' +
+        'such as an email, a deck, or a LinkedIn post, and otherwise leave output out.',
+      'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
+        'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a "product build" plan or a "building" in a title.',
       '',
       '"wins": up to three things their AI work delivered that the conversations show, each ' +
         '{"head": a short sentence that names the result, which the page sets in bold, "sentence": one more sentence on what it took}. ' +
@@ -1604,20 +1613,20 @@
   var SORT = [
     ['Legal and security', [[/\b(dpa|nda|contract|terms|legal|subprocessor)/, 'Contracts'], [/\b(soc ?2|security|password|device|privacy|compliance|vendor)/, 'Security and compliance']]],
     ['Sales and customers', [[/follow[- ]?up|nudge|check[- ]in/, 'Follow-ups'], [/\b(call prep|prep\b|agenda|briefing)/, 'Call prep'],
-      [/\b(pipeline|deal|crm|hubspot|forecast)/, 'Pipeline'], [/\b(proposal|pricing|quote|order form|pilot)/, 'Proposals and pricing'],
-      [/\b(prospect|lead|icp|outreach|linkedin)/, 'Prospecting'], [/\b(demo|pitch|customer|account|onboarding|renewal|sales)/, 'Customers']]],
+      [/\b(pipeline|deals?|crm|hubspot|forecast\w*)\b/, 'Pipeline'], [/\b(proposal|pricing|quote|order form|pilot)/, 'Proposals and pricing'],
+      [/\b(prospect\w*|leads?|icp|outreach)\b/, 'Prospecting'], [/\b(demos?|pitch\w*|customers?|accounts?|onboarding|renewals?|sales)\b/, 'Customers']]],
     ['Email and messages', [[/\b(email|e-mail|inbox|reply|intro\b|introduction|thank-you|letter)/, 'Emails'], [/\b(message|slack|dm\b|post to)/, 'Messages']]],
     ['Meetings', [[/\b(transcript|recap|notes\b|summary)/, 'Notes and recaps'], [/\b(schedul|calendar|invite|join|auto-admit)/, 'Scheduling'],
       [/\b(meeting|call\b|calls\b|1:1|standup|interview|voice)/, 'Calls and meetings']]],
     ['Decks and documents', [[/\b(deck|slide|presentation)/, 'Decks'], [/\b(memo|brief|one-pager|doc\b|document|report|runbook|guide|plan\b)/, 'Documents'],
-      [/\b(blog|post|article|copy|newsletter|page)/, 'Writing']]],
+      [/\b(blogs?|posts?|articles?|copy|copywriting|newsletters?|linkedin|pages?)\b/, 'Writing']]],
     ['Data and analysis', [[/\b(chart|dashboard|visuali)/, 'Charts and dashboards'], [/\b(export|spreadsheet|sheet|csv)/, 'Exports and sheets'],
       [/\b(usage|metric|token|spend)/, 'Usage and metrics'], [/\b(analysis|analyze|data)/, 'Analysis']]],
-    ['Code and fixes', [[/\b(fix|bug|error|crash)/, 'Fixes'], [/\b(test|ci\b)/, 'Tests'], [/\b(build|deploy|release)/, 'Builds and deploys'],
+    ['Code and fixes', [[/\b(fix(es|ed|ing)?|bugs?|errors?|crash(es|ed|ing)?)\b/, 'Fixes'], [/\b(tests?|testing|ci)\b/, 'Tests'], [/\b(deploy(s|ed|ing|ment)?|release)\b|\bbuild (fails?|failed|broke|broken|error)/, 'Builds and deploys'],
       [/\b(merge|pr\b|wave|step \d|review)/, 'Pull requests'], [/\b(refactor|api|code|repo|script)/, 'Code']]],
     ['Strategy and planning', [[/\b(positioning|messaging|narrative)/, 'Positioning'], [/\b(roadmap|plan\b|okr|goal|prioriti)/, 'Plans'],
       [/\b(strategy)/, 'Strategy']]],
-    ['Research', [[/\b(compare|evaluate|options|vs\b)/, 'Comparisons'], [/\b(research|find|search|look up)/, 'Research']]]
+    ['Research', [[/\b(compare|evaluate|options|vs\b)/, 'Comparisons'], [/\b(research\w*|find|search\w*|look up)\b/, 'Research']]]
   ];
   var SORT_TOOLS = [[/__(search_crm_objects|get_crm_objects|manage_crm_objects|crm_property_history)$/, 'Sales and customers', 'Pipeline'],
     [/__(create_draft|get_thread|search_threads|send_message|reply|forward)$/, 'Email and messages', 'Emails'],
@@ -1625,7 +1634,9 @@
   var SORT_OUT = [[/\b(email|reply|intro\b|thank-you|follow[- ]?up email|nudge)/, 'Email'], [/\b(deck|slide)/, 'Slide deck'], [/\b(proposal|quote)/, 'Proposal'],
     [/\b(memo|brief|report)/, 'Memo / report'], [/\b(doc\b|document|runbook|guide)/, 'Documentation'], [/\b(plan|strategy|roadmap)/, 'Plan / strategy'],
     [/\b(analysis|chart|dashboard)/, 'Analysis / chart'], [/\b(contract|dpa|nda|terms)/, 'Contract / legal'], [/\b(blog|article)/, 'Blog / article'],
-    [/\b(linkedin|blog|social) post/, 'Social post'], [/\b(fix|bug|test|build|deploy|refactor)/, 'Code']];
+    [/\b(linkedin|blog|social) post/, 'Social post'],
+    // Code only where the title names software work: "product build" or "fix the wording" is not code (Jason's read, 2026-12-16).
+    [/\b(bugs?|refactor\w*|deploy(s|ed|ing|ment)?|unit tests?|failing tests?|pull request|pr|script|repo|api|endpoint|sql|regex|css|javascript|typescript|python)\b|\bfix(es|ed|ing)? (the |a )?(bug|build|test|crash|error)/, 'Code']];
   // The wide subtopics the page sorts into when nothing narrower matches: a place to count work, too wide to be a skill.
   var BROAD = ['Customers', 'Writing', 'Documents', 'Analysis', 'Code', 'Research', 'Strategy', 'Messages', 'Calls and meetings'];
   // A conversation's complexity when Claude has not tagged it, from how many messages the person sent and how many steps Claude took.
@@ -1639,7 +1650,9 @@
       var s = String(t.title || '').toLowerCase(), hit = null;
       SORT.some(function (g) { return g[1].some(function (r) { if (r[0].test(s)) { hit = [g[0], r[1]]; return true; } return false; }); });
       if (!hit) (t.tools || []).some(function (name) { return SORT_TOOLS.some(function (r) { if (r[0].test(name)) { hit = [r[1], r[2]]; return true; } return false; }); });
-      SORT_OUT.some(function (r) { if (r[0].test(s)) { tags.push({ n: i + 1, output: r[1] }); return true; } return false; });
+      // A title that names no output still made code when Claude edited files in it.
+      if (!SORT_OUT.some(function (r) { if (r[0].test(s)) { tags.push({ n: i + 1, output: r[1] }); return true; } return false; }) &&
+        (t.tools || []).some(function (name) { return /^(Edit|MultiEdit|NotebookEdit)$/.test(name); })) tags.push({ n: i + 1, output: 'Code' });
       if (!hit) return;
       if (!topics[hit[0]]) { topics[hit[0]] = {}; order.push(hit[0]); }
       (topics[hit[0]][hit[1]] = topics[hit[0]][hit[1]] || []).push(i + 1);
