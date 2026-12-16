@@ -11,7 +11,7 @@
    Does: asks which Claude they use, draws the one move for each (a folder dragged onto the page), one page each,
      reads it on their own computer with lines on where the files go,
      then opens the read as an app, on the skills and agents to make first; the story plays from a button.
-   Story: full screen, one moment a screen in SightLift's colors, moving on by itself until paused; each moment copies as text or a picture.
+   Story: full screen, one moment a screen in SightLift's colors, moving on only when the person clicks, taps, or presses an arrow key; each moment copies as text or a picture.
      It is short: the work, what it made, the commits, one moment, the one change that cuts spend, and the skill to make.
    Layout: one column, 720px at most, until the read opens as an app: a sepia rail of seven places beside a white body,
      a drawer under 768px. Overview, in one column: one sentence, the days as squares, two or three counts,
@@ -752,6 +752,7 @@ tr.pick td { background: var(--track); }
 .hero-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
 .hero .btn, .move .btn, .sharebtns .btn { padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; }
 #heroStatus { margin: 10px 0 0; }
+.ov-gap { position: relative; margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .7); font-size: 14px; line-height: 1.45; max-width: 760px; }
 .play-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .play-link svg { width: 12px; height: 12px; fill: currentColor; }
 /* What you use Claude for: the topics ranked, in one color, and the words the person says most. */
@@ -837,9 +838,6 @@ tr.pick td { background: var(--track); }
 .st-prog i { flex: 1; height: 3px; border-radius: 2px; background: color-mix(in srgb, currentColor 28%, transparent); overflow: hidden; }
 .st-prog b { display: block; height: 100%; width: 0; background: currentColor; }
 .st-prog i.done b { width: 100%; }
-.st-prog i.run b { animation: st-fill var(--dur, 7s) linear forwards; }
-.story.paused .st-prog i.run b { animation-play-state: paused; }
-@keyframes st-fill { to { width: 100%; } }
 .st-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 0; font-size: 13px; }
 .st-top b { font-weight: 800; }
 .st-by { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; } .st-by svg { width: 24px; height: 24px; }
@@ -972,9 +970,15 @@ tr.pick td { background: var(--track); }
 .st-sq i.l1 { background: color-mix(in srgb, currentColor 38%, transparent); } .st-sq i.l2 { background: color-mix(in srgb, currentColor 58%, transparent); }
 .st-sq i.l3 { background: color-mix(in srgb, currentColor 78%, transparent); } .st-sq i.l4 { background: currentColor; }
 .st-sq i.out { visibility: hidden; }
+/* A screen's words, figures, and charts are there at once, and the story waits for the person to move on:
+   moving on by itself, it left people pressing the back arrow to finish reading (Jason's feedback, 2026-12-16). */
+.st-body > *, .st-body.in > *, .st-sq i, .st-body.in .st-sq i, .st-wd i, .st-body.in .st-wd i { animation: none; opacity: 1; transform: none; }
+.st-li-bar::after, .st-body.in .st-li-bar::after { animation: none; width: var(--w); }
+.st-about, .st-body.in > .st-about { animation: none; opacity: 1; }
 @keyframes st-pop { to { transform: none; opacity: 1; } }
 .st-foot { position: relative; z-index: 2; padding: 10px 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; }
 .st-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.st-acts:has(.st-hint) { flex-direction: column; align-items: center; gap: 12px; }
 .st-btn { border-radius: 999px; padding: 10px 16px; font: 700 13.5px var(--sans); cursor: pointer; border: 1px solid transparent;
   background: #FFFFFF; color: #2B2722; }
 .story .st-btn { background: #2B2722; color: #FBF8F2; box-shadow: 0 8px 20px -10px rgba(43,39,34,.6); }
@@ -996,10 +1000,19 @@ tr.pick td { background: var(--track); }
   opacity: .85; cursor: pointer; padding: 6px; }
 .story .st-btn.alt { background: none; color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent); }
 .st-note { font-size: 12px; opacity: .8; text-align: center; max-width: 60ch; margin: 0; }
-.st-hint { font-size: 12px; opacity: .7; margin: 0; }
+/* The hint wears sightlift.ai/free's copy button: espresso, a rainbow ring and a soft glow, so it reads on every screen's colour. */
+.st-hint { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 0; padding: 14px 26px; border-radius: 999px;
+  font-size: 19px; font-weight: 800; line-height: 1.25; color: #FFFFFF; border: 3px solid transparent;
+  background: linear-gradient(#2B2722, #2B2722) padding-box, linear-gradient(90deg, #FFC27A, #FF9A84, #B7C3F5, #86E3D3, #9BE8B8) border-box;
+  box-shadow: -12px 8px 26px -8px rgba(255, 154, 132, .7), 12px 8px 26px -8px rgba(134, 227, 211, .7), 0 10px 26px -10px rgba(110, 127, 208, .6); }
+.st-hint kbd { display: inline-grid; place-items: center; min-width: 38px; height: 34px; padding: 0 8px; border-radius: 9px; font: 800 19px var(--sans);
+  color: #2B2722; background: #FFFFFF; box-shadow: 0 3px 0 #B7C3F5; }
+.st-hint kbd:first-of-type { animation: st-nudge 1.6s ease-in-out infinite; }
+@keyframes st-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
+@media (max-width: 600px) { .st-hint { font-size: 16px; padding: 12px 20px; } .st-hint kbd { min-width: 32px; height: 30px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   .story, .st-body > *, .st-sq i { transition: none; animation: none !important; opacity: 1; transform: none; }
-  .st-prog i.run b { animation: none; width: 100%; }
+  .st-hint kbd { animation: none !important; }
 }
 .stepper { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; max-width: 760px; }
 .sk-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 20px; padding: 12px 16px; border-radius: 12px;
@@ -1535,7 +1548,6 @@ tr.pick td { background: var(--track); }
       <button type="button" id="stPrev" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <span id="stCount"></span>
       <button type="button" id="stNext" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
-      <button type="button" id="stPause" aria-label="Pause" title="Pause" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
       <i class="st-sep" aria-hidden="true"></i>
       <button type="button" id="stSave" aria-label="Download the story as a PDF" title="Download the story as a PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
     </div>
@@ -1585,6 +1597,7 @@ tr.pick td { background: var(--track); }
         <div class="ov-topics" id="topicBar"></div>
         <div class="ov-subs" id="ovSubs" hidden></div>
         <p class="sub" id="heroStatus" role="status" hidden></p>
+        <p class="ov-gap" id="ovGap" hidden></p>
       </section>
       <section class="pitch">
         <div class="pitch-text">
@@ -2632,6 +2645,12 @@ self.onmessage = async function (ev) {
     $('span').textContent = plural(r.conversations, 'conversation', 'conversations') + ' · ' + day(s.from, true) + ' to ' + day(s.to, true);
     $('heroKick').textContent = 'What you work on';
     $('ovHead').textContent = 'You’ve had ' + plural(r.conversations, 'conversation', 'conversations') + ' with Claude.';
+    // A read made in Claude's chat has the person's chats but not Claude Code's history, which is kept on their computer,
+    // so the report says what it leaves out, where the person reads, not only in Claude's reply (Jason, 2026-12-16).
+    var gap = !!(r.sources.chat && !r.sources.code);
+    $('ovGap').hidden = !gap;
+    if (gap) $('ovGap').textContent = 'Your Claude Code history is not in this read: Claude Code keeps it on your computer, where this read could not reach it. ' +
+      'If you use Claude Code, paste the same line from sightlift.ai/free into Claude Code to read that work too.';
     var S = $('strip');
     S.textContent = '';
     // The opening plays the story again; Share holds every moment a person can pass on (D27).
@@ -3844,7 +3863,11 @@ self.onmessage = async function (ev) {
       anchorSave(blob, name, done);
     });
   }
+  // Claude's viewer shows the page in a frame that blocks a link's download, so there the page says it cannot save,
+  // rather than offer a link that does nothing (Jason's read, 2026-12-16).
+  var FRAMED = (function () { try { return window.top !== window; } catch (e) { return true; } })();
   function anchorSave(blob, name, done) {
+    if (FRAMED) { done(false); return; }
     var a = document.createElement('a'), url = URL.createObjectURL(blob);
     a.href = url;
     a.download = name;
@@ -4535,7 +4558,8 @@ self.onmessage = async function (ev) {
   function copyImage(cv, report) {
     var shared = report;
     function save(blob) {
-      // A page that may not copy an image saves it instead.
+      // A page that may not copy an image saves it instead, outside Claude's frame, where a download goes through.
+      if (FRAMED) { shared(false, '', 'This page cannot copy the picture here. Right-click the card and choose Copy image.'); return; }
       var a = document.createElement('a'), url = URL.createObjectURL(blob);
       a.href = url;
       a.download = 'my-work-with-ai.png';
@@ -4561,7 +4585,7 @@ self.onmessage = async function (ev) {
   // The read opens as a story, one moment a screen, and then the app; the rail's Your story plays it again (D27).
   // A screen moves on by itself, holds while a finger or the pointer rests on it, and steps with a tap, the arrows, or a swipe.
   var story = [], storyAt = 0, storyOpen = false, holdT = 0, storyPaused = false, storyBack = 'overview';
-  var STILL = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TOUCH = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   function workSlides() {
     var out = [], total = rows.length || 1, years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
     var tp = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic').slice(0, 4);
@@ -4728,7 +4752,6 @@ self.onmessage = async function (ev) {
       var quoted = /^“(.+)”$/.exec(x.hero);
       if (ampm) { H.textContent = ampm[1]; H.appendChild(el('small', null, ampm[2])); }
       else if (quoted) { H.textContent = ''; H.appendChild(el('span', 'qm', '“')); H.appendChild(document.createTextNode(quoted[1])); H.appendChild(el('span', 'qm', '”')); }
-      else countUp(H, x.hero);
       // A short sub-head stays on one line, even where it runs over the picture behind it.
       B.appendChild(el('div', 'st-sub' + (x.big.length <= 44 ? ' one' : ''), x.big));
     } else B.appendChild(el('div', 'st-big' + (x.big.length > 42 ? ' long' : ''), x.big));
@@ -4796,11 +4819,7 @@ self.onmessage = async function (ev) {
       seg.className = i < storyAt ? 'done' : '';
       var b = seg.firstChild, fresh = el('b');
       seg.replaceChild(fresh, b);
-      if (i === storyAt && !x.end && !STILL) {
-        seg.className = 'run';
-        fresh.style.setProperty('--dur', (x.card ? 11 : 8) + 's');
-        fresh.addEventListener('animationend', function () { if (storyOpen && storyAt === i) drawSlide(i + 1); });
-      } else if (i === storyAt) seg.className = 'done';
+      if (i === storyAt) seg.className = 'done';
     });
     $('stCount').textContent = (storyAt + 1) + ' / ' + story.length;
     $('stPrev').disabled = !storyAt;
@@ -4877,8 +4896,17 @@ self.onmessage = async function (ev) {
       again.type = 'button';
       again.addEventListener('click', function () { drawSlide(0); });
       A.appendChild(again);
-    } else {
-      if (!storyAt) A.appendChild(el('p', 'st-hint', 'Click to go on'));
+    }
+    // Every screen but the last says how to move on, plainly, since the story waits for the person; a moment to share says it under its button.
+    if (!x.end) {
+      var hint = el('p', 'st-hint');
+      hint.appendChild(document.createTextNode(TOUCH ? 'Tap anywhere for the next screen' : 'Click anywhere or press'));
+      if (!TOUCH) {
+        hint.appendChild(el('kbd', null, '→'));
+        hint.appendChild(document.createTextNode('for the next screen' + (storyAt ? ',' : '')));
+        if (storyAt) { hint.appendChild(el('kbd', null, '←')); hint.appendChild(document.createTextNode('to go back')); }
+      }
+      A.appendChild(hint);
     }
     hold(storyPaused);
   }
@@ -5154,33 +5182,11 @@ self.onmessage = async function (ev) {
       return true;
     }
   };
-  // A figure counts up to itself, keeping its commas and what follows it.
-  function countUp(node, text) {
-    var m = /^(\d[\d,]*)(.*)$/.exec(text), STILL2 = STILL;
-    if (!m || STILL2) return;
-    var to = Number(m[1].replace(/,/g, '')), rest = m[2], t0 = null;
-    if (to < 3) return;
-    function frame(t) {
-      if (t0 === null) t0 = t;
-      var k = Math.min(1, (t - t0) / 900), ease = 1 - Math.pow(1 - k, 3);
-      node.textContent = num(Math.round(to * ease)) + rest;
-      if (k < 1 && node.isConnected) requestAnimationFrame(frame);
-    }
-    node.textContent = '0' + rest;
-    requestAnimationFrame(frame);
-    setTimeout(function () { if (node.isConnected) node.textContent = text; }, 1400);
-  }
   function stSay(text, quiet) { $('stNote').textContent = text; $('stNote').style.fontWeight = quiet ? '' : '700'; }
   function hold(on) {
     storyPaused = on;
     $('story').classList.toggle('paused', on);
-    var b = $('stPause');
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.setAttribute('aria-label', on ? 'Play' : 'Pause');
-    b.title = on ? 'Play' : 'Pause';
-    b.innerHTML = on ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>';
   }
-  $('stPause').addEventListener('click', function (e) { e.stopPropagation(); hold(!storyPaused); });
   $('stSkip').addEventListener('click', closeStory);
   $('stStage').addEventListener('pointerdown', function () { holdT = Date.now(); $('story').classList.add('paused'); });
   $('stStage').addEventListener('pointerup', function (e) {

@@ -15,7 +15,8 @@ Show me my work with AI. Run `npx -y @sightlift/free@0.0.24 work-with-ai instruc
 
 Claude asks before it reads anything.
 A read takes about four minutes and counts toward your own Claude usage.
-Claude offers to save the read as a skill, so next time you only say "update my work with AI."
+In Claude Code, Claude offers to save the read as a skill, so next time you only say "update my work with AI."
+In chat and Cowork, paste the same line again to run it again.
 
 If your Claude can't run the tool or reach your history, open [sightlift.ai/free/start](https://sightlift.ai/free/start) in your browser and drop your Claude folder there.
 It is the same page, built from this package, and it reads the folder in your browser and sends nothing anywhere.
@@ -46,6 +47,9 @@ With your approval, Claude reads:
 
 - in chat and Cowork, your past chats, through Claude's own chat search ("Search and reference chats" in Claude's settings);
 - on your computer, Claude Code's folder `~/.claude` (sessions, scheduled tasks, and skills) and Cowork's older tasks in the Claude desktop app's `local-agent-mode-sessions` folder.
+
+Chat cannot reach your computer, so a read in chat has no Claude Code history, and its report says so.
+In Cowork, Claude asks for `~/.claude/projects`, where Claude Code keeps its sessions, and Cowork's older tasks, so a read there can include both.
 
 From those it keeps your prompts, Claude's replies, titles, and dates.
 It also reads the names of the tools Claude ran, the start of each command, the paths of the files it wrote, and each reply's model and token counts.
