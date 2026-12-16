@@ -977,6 +977,7 @@ tr.pick td { background: var(--track); }
 @keyframes st-pop { to { transform: none; opacity: 1; } }
 .st-foot { position: relative; z-index: 2; padding: 10px 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; }
 .st-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.st-acts:has(.st-hint) { flex-direction: column; align-items: center; gap: 12px; }
 .st-btn { border-radius: 999px; padding: 10px 16px; font: 700 13.5px var(--sans); cursor: pointer; border: 1px solid transparent;
   background: #FFFFFF; color: #2B2722; }
 .story .st-btn { background: #2B2722; color: #FBF8F2; box-shadow: 0 8px 20px -10px rgba(43,39,34,.6); }
@@ -998,12 +999,19 @@ tr.pick td { background: var(--track); }
   opacity: .85; cursor: pointer; padding: 6px; }
 .story .st-btn.alt { background: none; color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent); }
 .st-note { font-size: 12px; opacity: .8; text-align: center; max-width: 60ch; margin: 0; }
-.st-hint { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px; border-radius: 999px; font-size: 15px; font-weight: 800;
-  background: color-mix(in srgb, currentColor 10%, transparent); }
-.st-hint kbd { display: inline-grid; place-items: center; min-width: 26px; height: 24px; padding: 0 6px; border-radius: 6px; font: 800 14px var(--sans);
-  border: 1.5px solid currentColor; }
+/* The hint wears sightlift.ai/free's copy button: espresso, a rainbow ring and a soft glow, so it reads on every screen's colour. */
+.st-hint { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 0; padding: 14px 26px; border-radius: 999px;
+  font-size: 19px; font-weight: 800; line-height: 1.25; color: #FFFFFF; border: 3px solid transparent;
+  background: linear-gradient(#2B2722, #2B2722) padding-box, linear-gradient(90deg, #FFC27A, #FF9A84, #B7C3F5, #86E3D3, #9BE8B8) border-box;
+  box-shadow: -12px 8px 26px -8px rgba(255, 154, 132, .7), 12px 8px 26px -8px rgba(134, 227, 211, .7), 0 10px 26px -10px rgba(110, 127, 208, .6); }
+.st-hint kbd { display: inline-grid; place-items: center; min-width: 38px; height: 34px; padding: 0 8px; border-radius: 9px; font: 800 19px var(--sans);
+  color: #2B2722; background: #FFFFFF; box-shadow: 0 3px 0 #B7C3F5; }
+.st-hint kbd:first-of-type { animation: st-nudge 1.6s ease-in-out infinite; }
+@keyframes st-nudge { 0%, 60%, 100% { transform: none; } 30% { transform: translateX(4px); } }
+@media (max-width: 600px) { .st-hint { font-size: 16px; padding: 12px 20px; } .st-hint kbd { min-width: 32px; height: 30px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) {
   .story, .st-body > *, .st-sq i { transition: none; animation: none !important; opacity: 1; transform: none; }
+  .st-hint kbd { animation: none !important; }
 }
 .stepper { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; max-width: 760px; }
 .sk-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 20px; padding: 12px 16px; border-radius: 12px;
@@ -1169,6 +1177,8 @@ tr.pick td { background: var(--track); }
 .dv .seg.mini { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 2px; }
 .dv .seg.mini button { border: 0; padding: 0; cursor: pointer; min-width: 4px; }
 .dv-l { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
+.dv-none { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.seg-none { font-size: 12.5px; color: var(--muted); }
 .dv-l span { display: inline-flex; align-items: center; gap: 5px; } .dv-l i { width: 8px; height: 8px; border-radius: 50%; }
 .dv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dv-chip { font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
@@ -3467,8 +3477,9 @@ self.onmessage = async function (ev) {
         if (sr.length && !(t.subs.length === 1 && sl === t.label)) addWorkRow(Wk, sl, sr, total, { topic: t.label, sub: sl }, true);
       });
     });
-    bars($('byComplexity'), C.COMPLEXITY.map(function (k) { return [k, rows.filter(function (x) { return x.complexity === k; }).length]; }),
-      function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; });
+    var byCx = C.COMPLEXITY.map(function (k) { return [k, rows.filter(function (x) { return x.complexity === k; }).length]; });
+    if (byCx.some(function (p) { return p[1]; })) bars($('byComplexity'), byCx, function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; });
+    else { $('byComplexity').textContent = ''; $('byComplexity').appendChild(el('p', 'dv-none', 'Not known for chats Claude read only by title.')); }
     bars($('byOutput'), outs.slice(0, 10), function (k) { drill({ output: k }); }, outputColor);
     var wd = [0, 0, 0, 0, 0, 0, 0];
     Object.keys(result.byDay || {}).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += result.byDay[k]; });
@@ -3486,9 +3497,15 @@ self.onmessage = async function (ev) {
     td2.textContent = num(items.length);
     td3.textContent = pct(items.length, total) + '%';
     var seg = el('div', 'seg mini');
-    segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
-    [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
-    td4.appendChild(seg);
+    if (segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); })) {
+      [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
+      td4.appendChild(seg);
+    } else {
+      // Every chat here is known only by its title, so there is no complexity to draw.
+      var nk = el('span', 'seg-none', 'Not known');
+      nk.title = 'Not known for chats Claude read only by title.';
+      td4.appendChild(nk);
+    }
     var top = countBy(items, 'output')[0];
     td5.textContent = top ? top[0] : '';
     [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
@@ -3573,8 +3590,9 @@ self.onmessage = async function (ev) {
     var v1 = el('div', 'dv-c');
     v1.appendChild(el('div', 'dv-k', 'How deep'));
     var sb = el('div', 'seg mini');
-    segBar(sb, shown, true, function (k) { dState.f.complexity = new Set([k]); drawDrill(); });
-    v1.appendChild(sb);
+    var known = segBar(sb, shown, true, function (k) { dState.f.complexity = new Set([k]); drawDrill(); });
+    if (known) v1.appendChild(sb);
+    else v1.appendChild(el('p', 'dv-none', 'Not known for chats Claude read only by title.'));
     var lg = el('div', 'dv-l');
     C.COMPLEXITY.forEach(function (k) {
       var n = shown.filter(function (x) { return x.complexity === k; }).length;
@@ -3584,6 +3602,7 @@ self.onmessage = async function (ev) {
       sp.appendChild(dot); sp.appendChild(document.createTextNode(k + ' ' + n));
       lg.appendChild(sp);
     });
+    if (known && known < shown.length) lg.appendChild(el('span', '', 'Not known ' + (shown.length - known)));
     v1.appendChild(lg);
     V.appendChild(v1);
     var v2 = el('div', 'dv-c');
@@ -4891,8 +4910,9 @@ self.onmessage = async function (ev) {
       again.type = 'button';
       again.addEventListener('click', function () { drawSlide(0); });
       A.appendChild(again);
-    } else {
-      // Every screen but the last says how to move on, plainly, since the story waits for the person.
+    }
+    // Every screen but the last says how to move on, plainly, since the story waits for the person; a moment to share says it under its button.
+    if (!x.end) {
       var hint = el('p', 'st-hint');
       hint.appendChild(document.createTextNode(TOUCH ? 'Tap anywhere for the next screen' : 'Click anywhere or press'));
       if (!TOUCH) {
