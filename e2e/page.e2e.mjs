@@ -255,7 +255,7 @@ test('the story waits for the person, says how to go on, and moves with the arro
   await o.close();
 });
 
-test('a chat Claude knows only by its title shows dashes for what is not known, not one message', async () => {
+test('a read from chat says on its report that Claude Code history is not in it', async () => {
   const out = path.join(root, 'out-listed');
   const cli = path.join(here, 'cli.mjs');
   fs.mkdirSync(out, { recursive: true });
@@ -265,31 +265,15 @@ test('a chat Claude knows only by its title shows dashes for what is not known, 
     { title: 'LinkedIn post on fundraising', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: new Date(Date.now() - 2 * 864e5).toISOString() }]));
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr);
-  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({ readWhole: 1,
+  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
     topics: [{ label: 'Writing', sentence: 'You wrote.', subtopics: [{ label: 'Pages', titles: [1] }, { label: 'Posts', titles: [2] }] }],
-    tags: [{ n: 1, complexity: 'Simple', output: 'Documentation', messages: 2 }, { n: 2, output: 'Social post' }] }));
+    tags: [{ n: 1, complexity: 'Simple', output: 'Documentation' }, { n: 2, complexity: 'Simple', output: 'Social post' }] }));
   const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   await reportOpens(o.f);
-  assert.match(await o.f.textContent('#ovGap'), /Claude Code history is not in this read/, 'a read from chat says it leaves out Claude Code');
   assert.equal(await o.f.isVisible('#ovGap'), true);
-  await o.f.click('.rail .nav[data-tab="explore"]');
-  async function rowFor(output) {
-    await o.f.click(`#byOutput button.lbl:has-text("${output}")`);
-    await o.f.waitForSelector('#drill:not([hidden])');
-    const r = await o.f.locator('#drillRows tbody tr').first().evaluate((tr) => ({
-      msgs: tr.querySelector('.c-prompts')?.textContent, tools: tr.querySelector('.c-steps')?.textContent,
-      cx: tr.querySelector('.c-complexity')?.textContent }));
-    await o.f.click('#drillClear');
-    return r;
-  }
-  const read = await rowFor('Documentation'), titled = await rowFor('Social post');
-  assert.equal(read.msgs, '2', 'a chat Claude read whole has its messages');
-  assert.equal(read.cx, 'Simple');
-  assert.equal(titled.msgs, '–');
-  assert.equal(titled.tools, '–');
-  assert.equal(titled.cx, '–', 'no complexity is guessed from a title');
+  assert.match(await o.f.textContent('#ovGap'), /Claude Code history is not in this read/, 'a read from chat says it leaves out Claude Code');
   clean(o);
   await o.close();
 });

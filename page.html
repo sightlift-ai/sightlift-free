@@ -1178,8 +1178,6 @@ tr.pick td { background: var(--track); }
 .dv .seg.mini { display: flex; height: 12px; border-radius: 999px; overflow: hidden; gap: 2px; }
 .dv .seg.mini button { border: 0; padding: 0; cursor: pointer; min-width: 4px; }
 .dv-l { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); }
-.dv-none { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-.seg-none { font-size: 12.5px; color: var(--muted); }
 .dv-l span { display: inline-flex; align-items: center; gap: 5px; } .dv-l i { width: 8px; height: 8px; border-radius: 50%; }
 .dv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .dv-chip { font: inherit; font-size: 12.5px; border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
@@ -1209,7 +1207,6 @@ tr.pick td { background: var(--track); }
 .dt.h-complexity .c-complexity, .dt.h-topic .c-topic, .dt.h-prompts .c-prompts { display: none; }
 .dt-chip { font-size: 12px; background: #EEF0FB; color: #4A5BB0; border-radius: 999px; padding: 2px 8px; font-weight: 600; }
 .dt-bar { position: relative; }
-.dt-unk { color: var(--muted); }
 .dt-bar::before { content: ""; position: absolute; right: 8px; top: 50%; height: 16px; margin-top: -8px; width: calc((100% - 16px) * var(--w) / 100); max-width: calc(100% - 16px);
   background: #FDEEDF; border-radius: 4px; }
 .dt-bar span { position: relative; }
@@ -2405,7 +2402,7 @@ self.onmessage = async function (ev) {
     }
     rows = r.titles.map(function (t, i) {
       return { n: i + 1, title: t.title, source: t.source, last: t.last, first: t.first, steps: t.steps, prompts: t.prompts,
-        whole: t.whole, listed: !!t.listed, usd: t.usd || 0, model: t.model || '',
+        whole: t.whole, usd: t.usd || 0, model: t.model || '',
         effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '' };
     });
     var topics = [];
@@ -2429,8 +2426,6 @@ self.onmessage = async function (ev) {
       var row = g && rows[Number(g.n) - 1];
       if (!row) return;
       if (C.COMPLEXITY.indexOf(g.complexity) >= 0) row.complexity = g.complexity;
-      // A listed chat Claude read whole comes back with how many messages the person typed in it.
-      if (row.listed && Number(g.messages) > 0) row.prompts = Math.min(9999, Math.round(Number(g.messages)));
       var o = str(g.output, 40);
       if (o) row.output = C.OUTPUTS.indexOf(o) >= 0 ? o : 'Other';
     });
@@ -2447,9 +2442,8 @@ self.onmessage = async function (ev) {
         });
       });
     }
-    // A conversation has a complexity: Claude's tag, or else one counted from its messages and steps.
-    // A chat Claude knows only by its title has neither, so its complexity is left unknown rather than guessed.
-    rows.forEach(function (x) { if (!x.complexity && !x.listed) x.complexity = C.complexityOf(x.prompts, x.steps); });
+    // Every conversation has a complexity: Claude's tag, or else one counted from its messages and steps.
+    rows.forEach(function (x) { if (!x.complexity) x.complexity = C.complexityOf(x.prompts, x.steps); });
     var tagged = rows.filter(function (x) { return x.topic; });
     topics.forEach(function (t) { t.rows = tagged.filter(function (x) { return x.topic === t.label; }); });
     // Every topic has at least two subtopics. One with a single subtopic splits by what its conversations made,
@@ -2496,7 +2490,7 @@ self.onmessage = async function (ev) {
       if (t.rows.length < 2) { t.rows.forEach(function (x) { x.topic = '\u0000other'; x.sub = 'Other'; }); t.rows = []; return; }
       var outs = countBy(t.rows, 'output');
       var by = outs.length >= 2 ? function (x) { return x.output ? cap(outWords(x.output, 2)) : 'Other ' + lowerLabel(t.label); }
-        : function (x) { return x.complexity === 'Simple' ? 'Quick asks' : x.complexity ? 'Working sessions' : t.label; };
+        : function (x) { return x.complexity === 'Simple' ? 'Quick asks' : 'Working sessions'; };
       t.rows.forEach(function (x) { x.sub = by(x); });
       t.subs = Object.keys(t.rows.reduce(function (m, x) { m[x.sub] = 1; return m; }, {}));
       // One name for every row says nothing ("Working sessions" alone), so the topic keeps no subtopic.
@@ -2676,7 +2670,6 @@ self.onmessage = async function (ev) {
     if (!r.phrases.length) $('phrases').appendChild(el('p', 'sub', 'No phrase of yours repeats across conversations yet.'));
     var L = $('longest');
     L.textContent = '';
-    if (!r.longest.length && r.listed) L.appendChild(el('p', 'sub', 'Chats Claude found in your account carry no message counts, so their length is not known.'));
     r.longest.forEach(function (c) {
       row(L, c.title, (c.steps ? plural(c.steps, 'step', 'steps') : plural(c.prompts, 'message', 'messages')) + ', ' +
         (c.first === c.last ? day(c.first, years) : day(c.first, years) + ' to ' + day(c.last, years)));
@@ -3485,9 +3478,8 @@ self.onmessage = async function (ev) {
         if (sr.length && !(t.subs.length === 1 && sl === t.label)) addWorkRow(Wk, sl, sr, total, { topic: t.label, sub: sl }, true);
       });
     });
-    var byCx = C.COMPLEXITY.map(function (k) { return [k, rows.filter(function (x) { return x.complexity === k; }).length]; });
-    if (byCx.some(function (p) { return p[1]; })) bars($('byComplexity'), byCx, function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; });
-    else { $('byComplexity').textContent = ''; $('byComplexity').appendChild(el('p', 'dv-none', 'Not known for chats Claude read only by title.')); }
+    bars($('byComplexity'), C.COMPLEXITY.map(function (k) { return [k, rows.filter(function (x) { return x.complexity === k; }).length]; }),
+      function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; });
     bars($('byOutput'), outs.slice(0, 10), function (k) { drill({ output: k }); }, outputColor);
     var wd = [0, 0, 0, 0, 0, 0, 0];
     Object.keys(result.byDay || {}).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += result.byDay[k]; });
@@ -3505,15 +3497,9 @@ self.onmessage = async function (ev) {
     td2.textContent = num(items.length);
     td3.textContent = pct(items.length, total) + '%';
     var seg = el('div', 'seg mini');
-    if (segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); })) {
-      [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
-      td4.appendChild(seg);
-    } else {
-      // Every chat here is known only by its title, so there is no complexity to draw.
-      var nk = el('span', 'seg-none', 'Not known');
-      nk.title = 'Not known for chats Claude read only by title.';
-      td4.appendChild(nk);
-    }
+    segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
+    [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
+    td4.appendChild(seg);
     var top = countBy(items, 'output')[0];
     td5.textContent = top ? top[0] : '';
     [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
@@ -3550,13 +3536,10 @@ self.onmessage = async function (ev) {
     { k: 'date', label: 'Date', type: 'date', tip: 'The day of its last message.', get: function (x) { return x.last; } },
     { k: 'topic', label: 'Topic', type: 'cat', tip: 'What it was about: the topic, then the subtopic.', get: function (x) { return x.topic || ''; } },
     { k: 'output', label: 'Output', type: 'cat', tip: 'What it produced: an email, a doc, code, and so on.', get: function (x) { return x.output || ''; } },
-    { k: 'complexity', label: 'Complexity', type: 'cat', tip: 'Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools. A dash is a chat Claude knows only by its title.',
+    { k: 'complexity', label: 'Complexity', type: 'cat', tip: 'Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.',
       get: function (x) { return x.complexity || ''; }, order: function (v) { return C.COMPLEXITY.indexOf(v); } },
-    // A chat Claude found in the person's account carries no messages or steps, so its count is unknown (a dash), not one or none.
-    { k: 'prompts', label: 'Msgs', type: 'num', tip: 'How many messages you typed. A dash is a chat Claude knows only by its title.',
-      get: function (x) { return x.listed && !x.prompts ? -1 : x.prompts || 0; } },
-    { k: 'steps', label: 'Tools', type: 'num', tip: 'How many steps Claude took with tools, such as reading a file or running a command. Chats found in your account do not record them.',
-      get: function (x) { return x.listed ? -1 : x.steps || 0; } },
+    { k: 'prompts', label: 'Msgs', type: 'num', tip: 'How many messages you typed.', get: function (x) { return x.prompts || 0; } },
+    { k: 'steps', label: 'Tools', type: 'num', tip: 'How many steps Claude took with tools, such as reading a file or running a command.', get: function (x) { return x.steps || 0; } },
     { k: 'model', label: 'Model', type: 'cat', tip: 'The model that wrote most of its replies. Claude Code and Cowork record it; chats do not.',
       get: function (x) { return x.model ? modelName(x.model) : ''; }, opt: function (it) { return it.some(function (x) { return x.model; }); } },
     { k: 'effort', label: 'Thinking', type: 'cat', tip: 'The thinking level Claude Code ran at for most of its replies, from Low to Max. Cowork and chats do not record it.',
@@ -3598,9 +3581,8 @@ self.onmessage = async function (ev) {
     var v1 = el('div', 'dv-c');
     v1.appendChild(el('div', 'dv-k', 'How deep'));
     var sb = el('div', 'seg mini');
-    var known = segBar(sb, shown, true, function (k) { dState.f.complexity = new Set([k]); drawDrill(); });
-    if (known) v1.appendChild(sb);
-    else v1.appendChild(el('p', 'dv-none', 'Not known for chats Claude read only by title.'));
+    segBar(sb, shown, true, function (k) { dState.f.complexity = new Set([k]); drawDrill(); });
+    v1.appendChild(sb);
     var lg = el('div', 'dv-l');
     C.COMPLEXITY.forEach(function (k) {
       var n = shown.filter(function (x) { return x.complexity === k; }).length;
@@ -3610,7 +3592,6 @@ self.onmessage = async function (ev) {
       sp.appendChild(dot); sp.appendChild(document.createTextNode(k + ' ' + n));
       lg.appendChild(sp);
     });
-    if (known && known < shown.length) lg.appendChild(el('span', '', 'Not known ' + (shown.length - known)));
     v1.appendChild(lg);
     V.appendChild(v1);
     var v2 = el('div', 'dv-c');
@@ -3676,14 +3657,12 @@ self.onmessage = async function (ev) {
         } else if (c.k === 'output') { td = el('td', 'nowrap'); if (x.output) td.appendChild(el('span', 'dt-chip', x.output)); }
         else if (c.k === 'complexity') {
           td = el('td', 'nowrap');
-          if (!x.complexity && x.listed) { td.appendChild(el('span', 'dt-unk', '–')); td.title = 'Claude read only this chat’s title.'; }
           if (x.complexity) { var dot = el('span', 'cx'); dot.style.background = COMPLEX_COLORS[x.complexity] || 'var(--muted)'; td.appendChild(dot); td.appendChild(document.createTextNode(x.complexity)); }
         } else if (c.k === 'prompts' || c.k === 'steps') {
           var vv = c.get(x), mm = c.k === 'prompts' ? mxP : mxS;
           td = el('td', 'n dt-bar');
-          td.style.setProperty('--w', String(Math.round(Math.max(0, vv) / mm * 100)));
-          td.appendChild(el('span', vv < 0 ? 'dt-unk' : null, vv < 0 ? '–' : vv ? num(vv) : ''));
-          if (vv < 0) td.title = 'Not recorded for a chat Claude knows only by its title.';
+          td.style.setProperty('--w', String(Math.round(vv / mm * 100)));
+          td.appendChild(el('span', null, vv ? num(vv) : ''));
         } else if (c.k === 'model' || c.k === 'effort') td = el('td', 'nowrap', c.get(x));
         else td = el('td', 'n', x.usd > 0 ? usd(x.usd) : '');
         td.classList.add('c-' + c.k);
@@ -3807,7 +3786,6 @@ self.onmessage = async function (ev) {
       lines.push(cols.map(function (c) {
         if (c.k === 'topic') return q(x.topic) + ',' + q(x.sub && x.sub !== x.topic ? x.sub : '');
         if (c.k === 'usd') return x.usd > 0 ? x.usd.toFixed(2) : '';
-        if (c.type === 'num' && c.get(x) < 0) return '';
         return q(c.get(x));
       }).join(','));
     });

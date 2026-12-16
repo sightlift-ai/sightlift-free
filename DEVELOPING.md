@@ -47,12 +47,7 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages.
 - A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
-- A chat Claude lists from the person's account carries only its title and date, so its messages, steps, and length are unknown: the page shows a dash, and it never ranks among the longest.
-  Claude reads at least the newest 20 listed chats whole, tags those with how many messages the person typed, and gives a complexity only to a conversation it read whole.
-  A title alone gets an output only when it names one, and Code only when it names software work.
-- Each conversation Claude gets by title alone comes with the person's messages, Claude's tool steps, and what it wrote: code files, web pages, documents, and emails.
-  Its output goes by what it wrote before its title's words, and its complexity by the person's messages before Claude's steps: one ask answered in 30 steps is Medium, not Complex.
-- Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 60,000.
+- Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 40,000.
   Depth comes before reach: one conversation read whole says more than many titles.
   One conversation takes at most 24,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
 - A task asked for again is a request of six words or more, typed anywhere in at least three conversations of the whole history, that does not open by approving, such as "yes" or "ok".

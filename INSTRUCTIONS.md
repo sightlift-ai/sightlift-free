@@ -66,7 +66,6 @@ If it reports a problem, tell the person in plain words and help them fix it.
 ## 4. Write the read's words
 
 Read all of `work-with-ai/ask-claude.txt` and do what it asks yourself.
-When it asks you to read past chats whole with your tool, read at least as many as it says before you write: a read from titles alone gets the topics, the outputs, and the depth of the work wrong.
 It holds the person's newest conversations in full, so it can run to 200 KB, about 70,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
 Do not show the person the JSON.
