@@ -58,7 +58,7 @@ test('Claude reads the newest conversations whole, each turn with the end of its
   assert.equal(r.titles.length, 13);
   assert.ok(r.titles.every((t, i) => !!r.transcripts[i] === t.whole));
   const ask = C.promptFor(r);
-  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 1 step: Bash\)\nPerson: draft/);
+  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 2 messages from the person, 1 tool step: Bash\)\nPerson: draft/);
   assert.match(ask, /"skills":\[\{"retyped":1,"task":0,"conversations":\[1\]/);
 });
 
@@ -405,7 +405,7 @@ test('Claude is asked for agents only when the read holds Claude Code, with each
   const r = C.finish(storeOf([session('a', [human('research the account'), ran('curl x'), ran('curl y')])]), NOW);
   const ask = C.promptFor(r);
   assert.match(ask, /"agents": up to two Claude Code agents/);
-  assert.match(ask, /\(Claude Code, Dec 1, 2026, 2 steps: Bash\)/);
+  assert.match(ask, /\(Claude Code, Dec 1, 2026, 1 message from the person, 2 tool steps: Bash\)/);
   const chat = C.finish(storeOf([Object.assign(session('c', [human('plan the offsite')]), { source: 'chat' })]), NOW);
   assert.doesNotMatch(C.promptFor(chat), /"agents"/);
 });
@@ -521,7 +521,7 @@ test('the story counts how a person writes to Claude, never the words, and leave
 test('a read Claude has not sorted gets topics from its titles and the tools it used', () => {
   const r = C.sortLocally([
     { title: 'Follow-up email for Mark', tools: [] }, { title: 'DPA discussion with Jason', tools: [] },
-    { title: 'Fix the login redirect', tools: ['Edit'] }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
+    { title: 'Fix the login redirect', tools: ['Edit'], wrote: { code: 1, docs: 0 } }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
     { title: 'Grinch coloring game', tools: [] }]);
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
     [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]], ['Code and fixes', [['Fixes', [3]]]]]);
@@ -549,6 +549,22 @@ test('a title is Code only when it names software work', () => {
 test('a conversation Claude did not tag gets a complexity from its messages and steps', () => {
   assert.deepEqual([[1, 2], [3, 10], [8, 40], [20, 5], [2, 200]].map(([p, st]) => C.complexityOf(p, st)),
     ['Simple', 'Medium', 'Complex', 'Deep', 'Deep']);
+  // One ask Claude answered in many tool steps is still one ask (Jason's read, 2026-12-16).
+  assert.equal(C.complexityOf(1, 33), 'Medium');
+  assert.equal(C.complexityOf(1, 12), 'Simple');
+});
+
+test('what a conversation wrote decides its output before its title does', () => {
+  const r = C.sortLocally([
+    { title: 'Luke\'s voice memo', tools: ['Bash'], wrote: { code: 12, docs: 3 } },
+    { title: 'Post-call loop', tools: ['Edit', 'Read'], wrote: { code: 0, docs: 0 } },
+    { title: 'blog: How to Report AI Progress to Your Board on One Slide', tools: [] },
+    { title: 'Post-call follow-up email agent', tools: [] }]);
+  const out = Object.fromEntries(r.tags.map((g) => [g.n, g.output]));
+  assert.equal(out[1], 'Code');
+  assert.equal(out[2], undefined, 'editing a file is not by itself code');
+  assert.equal(out[3], 'Blog / article');
+  assert.notEqual(out[4], 'Email');
 });
 
 // Cases a review of the read found on 2026-12-10, each from a real history's shape.
