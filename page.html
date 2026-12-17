@@ -3560,7 +3560,9 @@ self.onmessage = async function (ev) {
     { k: 'complexity', label: 'Complexity', type: 'cat', tip: 'Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.',
       get: function (x) { return x.complexity || ''; }, order: function (v) { return C.COMPLEXITY.indexOf(v); } },
     { k: 'prompts', label: 'Msgs', type: 'num', tip: 'How many messages you typed.', get: function (x) { return x.prompts || 0; } },
-    { k: 'steps', label: 'Tools', type: 'num', tip: 'How many steps Claude took with tools, such as reading a file or running a command.', get: function (x) { return x.steps || 0; } },
+    // Chats carry no tool steps beyond the few Claude reads whole, so a view of chats alone has no Tools column, not a column of blanks (Michael, 2026-12-17).
+    { k: 'steps', label: 'Tools', type: 'num', tip: 'How many steps Claude took with tools, such as reading a file or running a command.', get: function (x) { return x.steps || 0; },
+      opt: function (it) { return it.some(function (x) { return x.source !== 'chat'; }); } },
     { k: 'model', label: 'Model', type: 'cat', tip: 'The model that wrote most of its replies. Claude Code and Cowork record it; chats do not.',
       get: function (x) { return x.model ? modelName(x.model) : ''; }, opt: function (it) { return it.some(function (x) { return x.model; }); } },
     { k: 'effort', label: 'Thinking', type: 'cat', tip: 'The thinking level Claude Code ran at for most of its replies, from Low to Max. Cowork and chats do not record it.',

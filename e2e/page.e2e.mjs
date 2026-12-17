@@ -214,6 +214,10 @@ test('the report has no Ask tab, and every tab opens', async () => {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
     assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
   }
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  await o.f.locator('#work button.lnk.bold').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.ok(await o.f.locator('#drill th.c-steps').count() > 0, 'a read of Claude Code has a Tools column');
   clean(o);
   await o.close();
 });
@@ -318,8 +322,7 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   assert.equal(await o.f.locator('.dv-older').count(), 0);
   const msgs = await o.f.$$eval('#drillRows td.c-prompts', (tds) => tds.map((t) => t.textContent.trim()).sort());
   assert.deepEqual(msgs, ['3', '3', '6'], 'each row shows the messages counted: by Claude for a chat it read, from the turns for the rest');
-  const steps = await o.f.$$eval('#drillRows td.c-steps', (tds) => tds.map((t) => t.textContent.trim()).sort());
-  assert.deepEqual(steps, ['', '', '4'], 'tool steps only where Claude counted them');
+  assert.equal(await o.f.locator('#drill .c-steps').count(), 0, 'a view of chats alone has no Tools column');
   await o.f.click('#drillClear');
   // A topic of chats known only by title draws no complexity and no output from its titles.
   const board = o.f.locator('#work tr[data-topic="Board work"]');
