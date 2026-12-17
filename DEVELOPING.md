@@ -50,7 +50,8 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   Claude's quick pass counts the newest 150: their first turn and their count of turns, which alternate between the person and Claude, at about a second a chat (a test in Claude chat, 2026-12-17).
   A counted chat has the person's messages as half its turns, rounded up, and its first message in their words, so the requests they retype are found across chats too.
   None of its messages has an hour of its own, so none counts toward the hours a person works.
-  Claude then reads at least 20 chats whole, those behind the work the person repeats first, then on to 150,000 characters or 40 chats, and counts each one's messages and tool steps in its answer's `read`.
+  Claude then reads 25 chats whole, those behind the work the person repeats first, then the newest, and counts each one's messages and tool steps in its answer's `read`.
+  It is a count of chats, not characters, because Claude in chat cannot measure what its tool returned (a timing test, 2026-12-17: 22 chats read whole in about 2 minutes, the whole read in under 5).
   Counted chats and the chats Claude read get rows with those counts.
   The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.
 - Complexity goes by the person's messages first: one message is Simple, or Medium past 15 tool steps, however many steps Claude took.

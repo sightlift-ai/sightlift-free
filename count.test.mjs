@@ -230,7 +230,7 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
   const chat = C.promptFor(r);
   assert.ok(chat.includes('"read": one entry for every conversation with an id that you read whole'));
-  assert.match(chat, /Read at least 20 of them/, 'a chat read reaches past a few chats');
+  assert.match(chat, /Read 25 of them whole, or all of them if there are fewer, then stop/, 'a chat read reaches past a few chats');
   assert.match(chat, /first every one marked "read this one whole"/, 'chats behind repeated work are read first');
   assert.match(chat, /Count the messages and steps; never estimate them/);
 });

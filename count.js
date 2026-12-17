@@ -24,9 +24,10 @@
   // so Claude sorts and tags all of them, not the newest few (Michael's read, 2026-12-17: 380 conversations, 333 of them by title).
   var LINE_BUDGET = 100000;
   var FIRST_MAX = 120;          // the start of a first message, on a conversation's line
-  // How much of the chats Claude lists with its own tool it reads whole: at least READ_MIN, then on to READ_CHARS or READ_MAX.
+  // How many of the chats Claude lists with its own tool it reads whole.
+  // A count, not characters: Claude in chat cannot measure what its tool returned, and ran past a character budget (a timing test, 2026-12-17: 22 chats in about 2 minutes).
   // The chats behind the work the person repeats come first, then the newest.
-  var READ_MIN = 20, READ_MAX = 40, READ_CHARS = 150000;
+  var READ_WHOLE = 25;
   var FOCUS_EACH = 3;           // the conversations read whole for each request or task the person repeats
   var CONV_MAX = 12000;         // one conversation's share, so one long thread does not take the whole read
   var TURN_MAX = 1500;          // Claude's reply in one turn keeps its last this many characters, its conclusion
@@ -1264,7 +1265,6 @@
   // wins, two things to try, skills from the tasks they repeat, three cards, and two questions.
   // Claude gets the conversations in `r.transcripts`, whole,
   // the titles of older ones, and the phrases' excerpts, nothing else.
-  function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function promptFor(r) {
     var texts = r.transcripts || [], links = r.links || [], retyped = r.retyped || [], used = r.skillsUsed || [];
     var examples = r.retypedExamples || [], tasks = r.tasks || [];
@@ -1285,8 +1285,7 @@
       L.push('', 'The conversations with an id came from your own tool for past chats and carry no text here. ' +
         'Before you answer, read some of them whole with your tool for reading a past conversation: ' +
         'first every one marked "read this one whole", which hold the work the person repeats, then the newest. ' +
-        'Read at least ' + READ_MIN + ' of them, or all of them if there are fewer, then keep going until you have read about ' +
-        commas(READ_CHARS) + ' characters of them or ' + READ_MAX + ' conversations. ' +
+        'Read ' + READ_WHOLE + ' of them whole, or all of them if there are fewer, then stop. ' +
         'Do not stop at a few: the skills you draft are only as good as the conversations you read whole. ' +
         'Read each one to its end: when the tool returns a page token, ask for the next page until there is none. ' +
         'Read what the person typed and what Claude answered; skip tool output. Write from what you read.',
