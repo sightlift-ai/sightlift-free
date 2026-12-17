@@ -779,18 +779,15 @@ tr.pick td { background: var(--track); }
 #usePanel .headrow h2 { margin: 0; }
 #usePanel .headrow { margin-bottom: 2px; }
 #usePanel .sub { margin: 0 0 12px; }
-/* The next move: one request, one button, and the same skill for a teammate. */
+/* The next move: one request, one button. */
 .move { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .move-q { font-size: clamp(19px, 2.6vw, 22px); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; color: var(--accent); margin: 6px 0 8px; overflow-wrap: anywhere; }
 .move p { margin: 0 0 6px; max-width: 64ch; }
 .move-was { font-size: 15px; line-height: 1.45; margin: 4px 0 12px !important; overflow-wrap: anywhere; }
 .move-was b { font-weight: 600; }
 .move .btns { align-items: center; gap: 10px 18px; margin-top: 14px; }
-.send { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 14px; }
 /* What a person is about to send is shown whole, never behind a scroll. */
-.send pre, #shareText { max-height: none; overflow: visible; }
-.send pre { margin: 8px 0 12px; white-space: pre-wrap; font: 13px/1.5 var(--sans); }
-.send .note { margin: 0 0 4px; font-size: 14px; color: var(--text); }
+#shareText { max-height: none; overflow: visible; }
 /* The card: what leaves the page, drawn as it will be seen. */
 .cardwrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; max-width: 760px; }
 .cardwrap canvas { display: block; width: 100%; height: auto; }
@@ -803,7 +800,6 @@ tr.pick td { background: var(--track); }
 .astext { white-space: pre-wrap; font: 13px/1.5 var(--sans); max-width: 760px; margin: 0; }
 /* The choices sit in one row above the card; the chosen one takes the rail's highlight. */
 .segs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.send .btn { margin: 6px 0 4px; }
 .pick { border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; background: var(--panel); color: var(--text); cursor: pointer; font: 600 13px var(--sans); }
 .pick:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .pick[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
@@ -1642,8 +1638,8 @@ tr.pick td { background: var(--track); }
       <div class="tiles" id="tiles"></div>
       <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div>
         <div class="reach" id="reach" hidden>
-          <div><div class="reach-k">What this read covers</div><ul class="reach-list" id="reachHas"></ul><p class="reach-depth" id="topicNote"></p></div>
-          <div><div class="reach-k">Add more conversations</div><div id="reachAdd"></div>
+          <div><div class="reach-k">In this read</div><ul class="reach-list" id="reachHas"></ul><p class="reach-depth" id="topicNote"></p></div>
+          <div><div class="reach-k">Add more</div><div id="reachAdd"></div>
             <button type="button" class="btn secondary" data-act="more" id="reachMore" hidden>Add more history</button></div>
         </div></div>
       <p class="sub" id="exploreEmpty" hidden></p>
@@ -2675,24 +2671,22 @@ self.onmessage = async function (ev) {
     var has = $('reachHas'), src = r.sources || {}, t = r.titles || [];
     has.textContent = '';
     var line = function (text) { has.appendChild(el('li', null, text)); };
-    if (src.code) line(plural(src.code, 'Claude Code conversation', 'Claude Code conversations') + ', from the history on this computer.');
-    if (src.cowork) line(plural(src.cowork, 'Cowork task', 'Cowork tasks') + ', from the history on this computer.');
+    if (src.code) line(plural(src.code, 'Claude Code conversation', 'Claude Code conversations') + ' from this computer');
+    if (src.cowork) line(plural(src.cowork, 'Cowork task', 'Cowork tasks') + ' from this computer');
     if (src.chat) {
       var counted = t.filter(function (x) { return x.source === 'chat' && x.counted; }).length;
-      line(plural(src.chat, 'chat', 'chats') + ' from your Claude account' +
-        (r.listed && counted < r.listed ? ': the newest ' + num(counted) + ' counted message by message, the rest known by title.' : '.'));
-      if (r.listed) line('Chats inside a Claude project may not be here.');
+      line(plural(src.chat, 'chat', 'chats') + (r.listed && counted < r.listed ? ': the newest ' + num(counted) + ' counted, the rest by title' : ''));
+      if (r.listed) line('Chats in projects may be missing');
     }
-    line('From ' + day(r.span.from, true) + ' to ' + day(r.span.to, true) + '.');
-    // Each line of it fits two lines of the strip at 1280 and wider.
+    line(day(r.span.from, true) + ' to ' + day(r.span.to, true));
+    // One short line each, so the strip reads at a glance (Michael, 2026-12-17).
     var add;
-    if (example) add = ['This is a made-up history.', 'Start over to read your own.'];
-    else if (!filledPage) add = ['Drop another history folder on this page, or choose it with the button.'];
-    else if (src.chat && !src.code) add = ['Claude Code keeps its history on your computer, out of reach from chat.',
-      'If you use it, paste the line from sightlift.ai/free into Cowork to read it with your chats.'];
-    else if (!src.chat) add = ['Your chats in the Claude app are not in this read.',
-      'Paste the line from sightlift.ai/free into Cowork to read them with this history.'];
-    else add = ['This read has your chats and the history on this computer.', 'Paste the same line from sightlift.ai/free again to add newer work.'];
+    if (example) add = 'This history is made up. Start over to read your own.';
+    else if (!filledPage) add = 'Drop another history folder here.';
+    else if (src.chat && !src.code) add = 'To add Claude Code, paste the line from sightlift.ai/free into Cowork.';
+    else if (!src.chat) add = 'To add your chats, paste the line from sightlift.ai/free into Cowork.';
+    else add = 'For newer work, paste the line from sightlift.ai/free again.';
+    add = [add];
     var A = $('reachAdd');
     A.textContent = '';
     add.forEach(function (t) { A.appendChild(el('p', 'reach-add', t)); });
@@ -2999,34 +2993,6 @@ self.onmessage = async function (ev) {
     });
     return b;
   }
-  // The same steps for a teammate's own Claude: it names the work and none of this person's conversations.
-  function teamAsk(t) {
-    var work = t.typed ? 'this request: "' + t.label + '"' : lowerLabel(t.label) + ' work';
-    return ['I found a Claude skill worth making for ' + work + '. To make yours, paste everything below into a new Claude conversation.',
-      '',
-      'Help me build a Claude skill for ' + (t.typed ? work : 'my ' + work) + '.',
-      'Please work like this:',
-      '1. Find my conversations ' + (t.typed ? 'where I asked for it' : 'about ' + lowerLabel(t.label)) + ' and read them. If you cannot open them, ask me to paste one or two.',
-      '2. For each one, write a short trace: what I started from, the steps you took, what you handed back, and where I corrected you.',
-      '3. Keep only the moves that repeat across conversations, and tell me where my conversations disagree so I can choose.',
-      '4. Write the skill: its name, when to use it, what it needs from me, the steps, and three checks its output should pass.',
-      '5. Show it to me and ask what to change. Save it only once I say it is right.',
-      '',
-      'The skill drafts and hands its work back to me. It never sends anything for me.',
-      '',
-      'I found this with SightLift Free: ' + SITE].join('\n');
-  }
-  function sendAsk(t) {
-    var label = 'Send it to a teammate', b = el('button', 'btn secondary', label);
-    b.type = 'button';
-    b.addEventListener('click', function () {
-      copyOut(teamAsk(t), function (ok) {
-        b.textContent = ok ? '✓ Copied. Paste it to a teammate' : 'Copy failed. Try again';
-        setTimeout(function () { b.textContent = label; }, 5000);
-      });
-    });
-    return b;
-  }
   function daysSpan(days) {
     var a = days[0], b = days[days.length - 1], years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
     return a === b ? 'on ' + day(a, years) : day(a, years) + ' to ' + day(b, years);
@@ -3178,7 +3144,8 @@ self.onmessage = async function (ev) {
     box.appendChild(then);
     return box;
   }
-  // A card's right side when the page has no draft: the skill to make, the build and send buttons, and what gets pasted.
+  // A card's right side when the page has no draft: the skill to make, the build button, and what gets pasted.
+  // The skill builder has no teammate link (Michael, 2026-12-17): a card builds the person's own skill.
   function askSide(then, t, say) {
     then.appendChild(el('div', 'sk-k', 'Skill to make'));
     then.appendChild(el('p', 'sk-say', say));
@@ -3186,7 +3153,6 @@ self.onmessage = async function (ev) {
     then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
     var b = el('div', 'btns');
     b.appendChild(askButton(t));
-    b.appendChild(sendAsk(t));
     then.appendChild(b);
     var peek = el('details', 'sk-peek'), ps = el('summary', null, 'See what you will paste');
     peek.appendChild(ps);
@@ -3342,9 +3308,8 @@ self.onmessage = async function (ev) {
     var whole = result.titles.filter(function (t) { return t.whole; }).length + (readWhole >= 0 ? readWhole : 0);
     whole = Math.min(whole, result.titles.length);
     var older = result.titles.length - whole;
-    $('topicNote').textContent = 'Claude read ' + plural(whole, 'conversation', 'conversations') + ' in full' +
-      (older ? ' and a line on each of ' + num(older) + ' more' : '') +
-      (result.conversations > result.titles.length ? ', of ' + num(result.conversations) + ' in all.' : '.');
+    $('topicNote').textContent = 'Claude read ' + num(whole) + ' in full' + (older ? ' and ' + num(older) + ' by summary' : '') +
+      (result.conversations > result.titles.length ? ', of ' + num(result.conversations) : '') + '.';
     $('topicNote').hidden = !answer;
   }
 
@@ -5766,29 +5731,20 @@ self.onmessage = async function (ev) {
       '',
       d.text.trim()]).join('\n');
   }
-  // The buttons under a skill or an agent: build it in the person's own Claude first, send it to a teammate second,
-  // and read it whole. The same copy works in the conversation that ran the read and in any other.
+  // The buttons under a skill or an agent: build it in the person's own Claude, and read it whole.
+  // The same copy works in the conversation that ran the read and in any other.
   function saveButtons(then, d, kind, brief) {
     then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
-    var btns = el('div', 'btns'), make = el('button', 'btn', 'Build it in your Claude'), send = el('button', 'lnk', 'Send it to a teammate →');
+    var btns = el('div', 'btns'), make = el('button', 'btn', 'Build it in your Claude');
     var whole = el('button', 'lnk', 'See the whole ' + kind), pre = el('pre', null, d.text), status = el('p', 'sk-status');
-    var box = el('div', 'send'), msgPre = el('pre'), copyMsg = el('button', 'btn', 'Copy message'), sent = el('p', 'sk-status');
-    make.type = send.type = whole.type = copyMsg.type = 'button';
-    pre.hidden = status.hidden = box.hidden = sent.hidden = true;
+    make.type = whole.type = 'button';
+    pre.hidden = status.hidden = true;
     status.setAttribute('role', 'status');
-    sent.setAttribute('role', 'status');
-    btns.appendChild(make); btns.appendChild(send);
+    btns.appendChild(make);
     if (!brief) btns.appendChild(whole);
     then.appendChild(btns);
     then.appendChild(status);
     then.appendChild(pre);
-    msgPre.textContent = teamMessage(d, kind);
-    box.appendChild(el('div', 'grplabel', 'The message your teammate gets'));
-    box.appendChild(el('p', 'note', SENT_NOTE));
-    box.appendChild(copyMsg);
-    box.appendChild(sent);
-    box.appendChild(msgPre);
-    then.appendChild(box);
     make.addEventListener('click', function () {
       copyOut(buildAsk(d, kind), function (ok) {
         if (ok) pitchAfterCopy();
@@ -5797,20 +5753,6 @@ self.onmessage = async function (ev) {
         status.textContent = !ok ? 'Copy failed. Try again.'
           : 'Copied: the ' + kind + ', the conversations it came from, and how to build it. Paste it into Claude' +
             (kind === 'agent' ? '. In Claude Code it saves as an agent; elsewhere, as a skill.' : ', and Claude saves it as a skill once you say it is right.');
-      });
-    });
-    // The build's own line goes once the message opens: under it, two notes would read as one.
-    send.addEventListener('click', function () { box.hidden = !box.hidden; if (!box.hidden) status.hidden = true; });
-    copyMsg.addEventListener('click', function () {
-      copyOut(msgPre.textContent, function (ok) {
-        sent.hidden = false;
-        sent.classList.toggle('plain', !ok);
-        if (ok) { sent.textContent = 'Copied. Paste it in a message to a teammate.'; return; }
-        var range = document.createRange(), sel = window.getSelection();
-        range.selectNodeContents(msgPre);
-        sel.removeAllRanges();
-        sel.addRange(range);
-        sent.textContent = 'Selected: press Command-C or Ctrl-C, then paste it in a message to a teammate.';
       });
     });
     whole.addEventListener('click', function () { pre.hidden = !pre.hidden; whole.textContent = pre.hidden ? 'See the whole ' + kind : 'Hide the ' + kind; });

@@ -315,10 +315,10 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   await o.f.click('#stSkip');
   await o.f.waitForSelector('#story', { state: 'hidden' });
   await o.f.click('.rail .nav[data-tab="explore"]');
-  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 conversations in full and a line on each of 10 more/);
-  assert.match(await o.f.textContent('#reachHas'), /12 chats from your Claude account: the newest 6 counted message by message, the rest known by title\./);
-  assert.match(await o.f.textContent('#reachHas'), /Chats inside a Claude project may not be here\./);
-  assert.match(await o.f.textContent('#reachAdd'), /out of reach from chat\..*into Cowork to read it with your chats\./);
+  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 in full and 10 by summary\./);
+  assert.match(await o.f.textContent('#reachHas'), /12 chats: the newest 6 counted, the rest by title/);
+  assert.match(await o.f.textContent('#reachHas'), /Chats in projects may be missing/);
+  assert.match(await o.f.textContent('#reachAdd'), /To add Claude Code, paste the line from sightlift\.ai\/free into Cowork\./);
   await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
@@ -383,8 +383,7 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   const ask = await o.page.evaluate(() => navigator.clipboard.readText());
   assert.match(ask, /"write the weekly update for the team"/, 'the ask names the request in the person\'s words');
   assert.match(ask, /I have typed it 8 times/);
-  await typed.locator('button', { hasText: 'Send it to a teammate' }).click();
-  assert.match(await o.page.evaluate(() => navigator.clipboard.readText()), /sightlift\.ai/, 'the teammate copy says where it came from');
+  assert.equal(await o.f.locator('#skills', { hasText: 'teammate' }).count(), 0, 'the skill builder has no teammate link');
   clean(o);
   await o.close();
 });
@@ -430,8 +429,8 @@ test('the page Claude makes from a read opens on its story, then the report with
   // The days panel says what the read covers and how to add the rest (Michael, 2026-12-17).
   await o.f.click('.rail .nav[data-tab="explore"]');
   assert.equal(await o.f.isVisible('#reach'), true);
-  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations, from the history on this computer\./);
-  assert.match(await o.f.textContent('#reachAdd'), /Your chats in the Claude app are not in this read\.Paste the line from sightlift\.ai\/free into Cowork/);
+  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
+  assert.match(await o.f.textContent('#reachAdd'), /To add your chats, paste the line from sightlift\.ai\/free into Cowork\./);
   assert.equal(await o.f.isVisible('#reachMore'), false, 'a page Claude made has no drop button');
   clean(o);
   await o.close();
