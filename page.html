@@ -500,6 +500,7 @@ table.t .sub { display: block; font-size: 12.5px; }
 .lnk.bold { font-weight: 700; text-decoration: none; }
 .lnk.tc { color: var(--tc); }
 .seg { display: flex; gap: 2px; height: 30px; border-radius: 6px; overflow: hidden; margin: 6px 0 8px; }
+.seg-older { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .seg.mini { height: 10px; border-radius: 3px; gap: 1px; min-width: 80px; max-width: 140px; margin: 0; }
 .seg > button { border: 0; padding: 0; min-width: 3px; font: 700 11px var(--sans); color: #fff; cursor: pointer; overflow: hidden; white-space: nowrap; }
 .seg > button:hover { filter: brightness(1.12); }
@@ -2403,7 +2404,19 @@ self.onmessage = async function (ev) {
     rows = r.titles.map(function (t, i) {
       return { n: i + 1, title: t.title, source: t.source, last: t.last, first: t.first, steps: t.steps, prompts: t.prompts,
         whole: t.whole, usd: t.usd || 0, model: t.model || '',
-        effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '' };
+        effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '',
+        listed: !!t.listed, titleOnly: !!t.listed };
+    });
+    // A chat Claude listed with its own tool has no counts here. Claude reads the newest of them whole and counts each one's messages and tools;
+    // those rows get its numbers. The rest are known by title alone: they count toward topics and days, and never show a number (Jason's read, 2026-12-16).
+    list(a && a.read).forEach(function (g) {
+      var row = g && rows[Number(g.n) - 1], m = g && Math.round(Number(g.messages));
+      if (!row || !row.listed || !(m >= 1 && m <= 5000)) return;
+      row.prompts = m;
+      var st = Math.round(Number(g.steps));
+      row.steps = st >= 0 && st <= 100000 ? st : 0;
+      row.tools = list(g.tools).filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 3).map(function (x) { return str(x, 40); });
+      row.titleOnly = false;
     });
     var topics = [];
     list(a && a.topics).slice(0, 8).forEach(function (t) {
@@ -2424,7 +2437,8 @@ self.onmessage = async function (ev) {
     });
     list(a && a.tags).forEach(function (g) {
       var row = g && rows[Number(g.n) - 1];
-      if (!row) return;
+      // A title says what a chat was about, not how much work it took or what it made.
+      if (!row || row.titleOnly) return;
       if (C.COMPLEXITY.indexOf(g.complexity) >= 0) row.complexity = g.complexity;
       var o = str(g.output, 40);
       if (o) row.output = C.OUTPUTS.indexOf(o) >= 0 ? o : 'Other';
@@ -2442,8 +2456,8 @@ self.onmessage = async function (ev) {
         });
       });
     }
-    // Every conversation has a complexity: Claude's tag, or else one counted from its messages and steps.
-    rows.forEach(function (x) { if (!x.complexity) x.complexity = C.complexityOf(x.prompts, x.steps); });
+    // Every conversation with counts has a complexity: Claude's tag, or else one counted from its messages and steps.
+    rows.forEach(function (x) { if (!x.complexity && !x.titleOnly) x.complexity = C.complexityOf(x.prompts, x.steps); });
     var tagged = rows.filter(function (x) { return x.topic; });
     topics.forEach(function (t) { t.rows = tagged.filter(function (x) { return x.topic === t.label; }); });
     // Every topic has at least two subtopics. One with a single subtopic splits by what its conversations made,
@@ -2490,7 +2504,8 @@ self.onmessage = async function (ev) {
       if (t.rows.length < 2) { t.rows.forEach(function (x) { x.topic = '\u0000other'; x.sub = 'Other'; }); t.rows = []; return; }
       var outs = countBy(t.rows, 'output');
       var by = outs.length >= 2 ? function (x) { return x.output ? cap(outWords(x.output, 2)) : 'Other ' + lowerLabel(t.label); }
-        : function (x) { return x.complexity === 'Simple' ? 'Quick asks' : 'Working sessions'; };
+        : t.rows.every(function (x) { return x.complexity; }) ? function (x) { return x.complexity === 'Simple' ? 'Quick asks' : 'Working sessions'; }
+        : function () { return t.label; };
       t.rows.forEach(function (x) { x.sub = by(x); });
       t.subs = Object.keys(t.rows.reduce(function (m, x) { m[x.sub] = 1; return m; }, {}));
       // One name for every row says nothing ("Working sessions" alone), so the topic keeps no subtopic.
@@ -2771,7 +2786,7 @@ self.onmessage = async function (ev) {
   function renderAnswer(a) {
     answer = a;
     var topics = buildRows(result, a);
-    readWhole = a ? Number(a.readWhole) : NaN;
+    readWhole = a && Array.isArray(a.read) ? rows.filter(function (x) { return x.listed && !x.titleOnly; }).length : a ? Number(a.readWhole) : NaN;
     $('summary').textContent = str(a && a.summary, 400);
     $('summaryBox').hidden = !$('summary').textContent;
     // Wins.
@@ -3497,9 +3512,10 @@ self.onmessage = async function (ev) {
     td2.textContent = num(items.length);
     td3.textContent = pct(items.length, total) + '%';
     var seg = el('div', 'seg mini');
-    segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
+    var known = segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
     [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
-    td4.appendChild(seg);
+    // A topic of older chats Claude knows only by title has no complexity to draw, and says why instead of leaving a blank.
+    td4.appendChild(known || !items.length ? seg : el('span', 'seg-older', 'Older chats, by title'));
     var top = countBy(items, 'output')[0];
     td5.textContent = top ? top[0] : '';
     [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
@@ -3510,14 +3526,16 @@ self.onmessage = async function (ev) {
   // Every figure opens the conversations behind it.
   function drill(f) {
     drillPick = f;
-    var items = rows.filter(function (x) {
+    var match = rows.filter(function (x) {
       return (!f.topic || x.topic === f.topic) && (!f.sub || x.sub === f.sub) && (!f.complexity || x.complexity === f.complexity) &&
         (!f.output || x.output === f.output) && (!f.day || (x.first <= f.day && x.last >= f.day)) &&
         (!f.from || (x.last >= f.from && x.last <= f.to)) && (!f.ns || f.ns.indexOf(x.n) >= 0);
     });
+    // A chat known only by its title has no row here: every number in the table is one Claude read.
+    var items = match.filter(function (x) { return !x.titleOnly; });
     var what = [f.topic && f.sub && f.sub !== f.topic ? f.topic + ', ' + f.sub : f.topic, f.complexity, f.output,
       f.day && day(f.day, true), f.label].filter(Boolean).join(' · ');
-    dState = { items: items, what: what, sort: 'date', dir: -1, f: {}, day: f.day };
+    dState = { items: items, what: what, sort: 'date', dir: -1, f: {}, day: f.day, titleOnly: match.length - items.length };
     drawDrill();
     // The conversations open over the page, so the place a person clicked from stays where it was.
     $('tip').hidden = true;
@@ -3571,8 +3589,11 @@ self.onmessage = async function (ev) {
     var on = Object.keys(dState.f).length;
     $('drillHead').textContent = plural(shown.length, 'conversation', 'conversations') + (dState.what ? ': ' + dState.what : '') + (on ? ' (filtered)' : '');
     D.textContent = '';
+    if (dState.titleOnly) D.appendChild(el('p', 'sub dv-older', plural(dState.titleOnly, 'older chat', 'older chats') + ' in this view ' +
+      (dState.titleOnly === 1 ? 'is' : 'are') + ' known by title only. ' + (dState.titleOnly === 1 ? 'It counts' : 'They count') +
+      ' in your topics, with no row here.'));
     if (!all.length) {
-      D.appendChild(el('p', 'sub', dState.day ? 'The titles Claude read do not reach back to this day; the calendar counts every conversation.'
+      if (!dState.titleOnly) D.appendChild(el('p', 'sub', dState.day ? 'The titles Claude read do not reach back to this day; the calendar counts every conversation.'
         : 'No conversation matches this.'));
       return;
     }
@@ -4610,7 +4631,9 @@ self.onmessage = async function (ev) {
     var r = result, out = [], s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4);
     var tps = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic'),
       sbs = countBy(rows.filter(function (x) { return x.sub && !isOther(x.topic) && !isOther(x.sub); }), 'sub');
-    var facts = [plural(r.prompts, 'message', 'messages') + ' typed'];
+    // A chat Claude read whole adds the messages it counted; a read with no messages counted says nothing about them.
+    var typedN = r.prompts + rows.reduce(function (n, x) { return n + (x.listed && !x.titleOnly ? x.prompts : 0); }, 0);
+    var facts = typedN ? [plural(typedN, 'message', 'messages') + ' typed'] : [];
     if (tps.length) facts.push(plural(tps.length, 'topic', 'topics'));
     if (sbs.length > tps.length) facts.push(plural(sbs.length, 'kind of task', 'kinds of task'));
     facts.push(plural(r.activeDays, 'day', 'days') + ' with Claude');

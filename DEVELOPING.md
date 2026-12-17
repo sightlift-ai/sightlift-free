@@ -45,7 +45,14 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   A session with no prompt of the person's is no conversation, but its tokens count toward spend.
 - A brief the person passes on is a prompt, but not their words: a message that opens with a markdown heading and runs three lines or more, or a short line that only points Claude at a `.md` or `.txt` file ("Read ~/.claude/briefs/x.md and do it").
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
-- The longest conversations are ranked by tool steps, then by the person's messages.
+- The longest conversations are ranked by tool steps, then by the person's messages, and a chat Claude listed is never one of them.
+- A chat Claude lists from the person's account comes with a title, an address and a date, and nothing else.
+  Claude reads at least the newest 30 of them whole, then on to 200,000 characters or 60 chats, and counts each one's messages and tools in its answer's `read`.
+  Those chats get rows with those counts.
+  The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.
+- Complexity goes by the person's messages first: one message is Simple, or Medium past 15 tool steps, however many steps Claude took.
+- Output goes by what a conversation wrote before its title: code files make Code, and "fix", "build" or "test" in a title does not.
+  Work on a Notion or Google page, or a document's formatting, is a document, not Code.
 - A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
 - Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 40,000.
   Depth comes before reach: one conversation read whole says more than many titles.

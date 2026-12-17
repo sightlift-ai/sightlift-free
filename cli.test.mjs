@@ -170,7 +170,7 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
   assert.match(c.stdout, /2 conversations came from your tool for past chats/);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
-  assert.match(ask, /read the newest of them whole with your tool/);
+  assert.match(ask, /read them whole with your tool for reading a past conversation, newest first/);
   assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
   assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');

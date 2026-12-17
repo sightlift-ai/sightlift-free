@@ -58,7 +58,7 @@ test('Claude reads the newest conversations whole, each turn with the end of its
   assert.equal(r.titles.length, 13);
   assert.ok(r.titles.every((t, i) => !!r.transcripts[i] === t.whole));
   const ask = C.promptFor(r);
-  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 1 step: Bash\)\nPerson: draft/);
+  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 2 messages from the person, 1 tool step: Bash\)\nPerson: draft/);
   assert.match(ask, /"skills":\[\{"retyped":1,"task":0,"conversations":\[1\]/);
 });
 
@@ -226,9 +226,12 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   assert.ok(ask.includes('"tags": one entry for every conversation below'));
   for (const tier of C.COMPLEXITY) assert.ok(ask.includes('"' + tier + '"'), tier);
   for (const out of C.OUTPUTS) assert.ok(ask.includes('"' + out + '"'), out);
-  assert.ok(!ask.includes('"readWhole"'), 'only a read of listed chats asks how many Claude read whole');
+  assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
-  assert.ok(C.promptFor(r).includes('"readWhole"'));
+  const chat = C.promptFor(r);
+  assert.ok(chat.includes('"read": one entry for every conversation with an id that you read whole'));
+  assert.match(chat, /Read at least the newest 30 of them/, 'a chat read reaches past a few chats');
+  assert.match(chat, /Count the messages and steps; never estimate them/);
 });
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
@@ -399,7 +402,7 @@ test('Claude is asked for agents only when the read holds Claude Code, with each
   const r = C.finish(storeOf([session('a', [human('research the account'), ran('curl x'), ran('curl y')])]), NOW);
   const ask = C.promptFor(r);
   assert.match(ask, /"agents": up to two Claude Code agents/);
-  assert.match(ask, /\(Claude Code, Dec 1, 2026, 2 steps: Bash\)/);
+  assert.match(ask, /\(Claude Code, Dec 1, 2026, \d+ messages? from the person, 2 tool steps: Bash\)/);
   const chat = C.finish(storeOf([Object.assign(session('c', [human('plan the offsite')]), { source: 'chat' })]), NOW);
   assert.doesNotMatch(C.promptFor(chat), /"agents"/);
 });
@@ -515,10 +518,14 @@ test('the story counts how a person writes to Claude, never the words, and leave
 test('a read Claude has not sorted gets topics from its titles and the tools it used', () => {
   const r = C.sortLocally([
     { title: 'Follow-up email for Mark', tools: [] }, { title: 'DPA discussion with Jason', tools: [] },
-    { title: 'Fix the login redirect', tools: ['Edit'] }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
-    { title: 'Grinch coloring game', tools: [] }]);
+    { title: 'Fix the login redirect', tools: ['Edit'], wrote: { code: 2 } }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
+    { title: 'Grinch coloring game', tools: [] }, { title: 'Build and test the Notion accordions', tools: ['Edit'], wrote: { docs: 1 } },
+    { title: 'Weekly status email', tools: [], listed: true }]);
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
-    [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]], ['Code and fixes', [['Fixes', [3]]]]]);
+    [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]],
+      ['Code and fixes', [['Fixes', [3]]]], ['Decks and documents', [['Documents', [6]]]], ['Email and messages', [['Emails', [7]]]]]);
+  // Code comes from code files written, never from "fix", "build" or "test" in a title (Jason's read, 2026-12-16);
+  // a chat known only by its title gets no output from it.
   assert.deepEqual(r.tags.map((g) => [g.n, g.output]), [[1, 'Email'], [2, 'Contract / legal'], [3, 'Code']]);
 });
 

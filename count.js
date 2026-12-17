@@ -21,6 +21,8 @@
   var FULL_BUDGET = 130000;
   var TASK_BUDGET = 30000;
   var TITLE_BUDGET = 40000;
+  // How much of the chats Claude lists with its own tool it reads whole: at least READ_MIN, then on to READ_CHARS or READ_MAX.
+  var READ_MIN = 30, READ_MAX = 60, READ_CHARS = 200000;
   var CONV_MAX = 24000;         // one conversation's share, so one long thread does not take the whole read
   var TURN_MAX = 1500;          // Claude's reply in one turn keeps its last this many characters, its conclusion
   var REPLY_KEEP = 4000;        // Claude's text kept per turn while reading
@@ -794,6 +796,21 @@
     return Object.keys(n).sort(function (a, b) { return n[b] - n[a] || (a < b ? -1 : 1); }).slice(0, 3);
   }
 
+  // What a conversation wrote, by kind: code files, web pages, documents, and emails drafted or sent through a mail connector.
+  // A title alone hides it: a session titled for a voice memo can be mostly code, and one titled "build" can be a plan (Jason's read, 2026-12-16).
+  // A web page is its own kind: it may be a site's source, a chart, or an artifact, so it is not counted as code.
+  var CODE_FILE = /\.(m?js|cjs|tsx?|jsx|py|sh|css|sql|go|rs|rb|java|kt|swift|php|c|cc|cpp|h|vue|svelte)$/i, PAGE_FILE = /\.html?$/i;
+  var DOC_FILE = /\.(md|txt|docx?|pdf|rtf|pages|odt|pptx?|key|odp|xlsx?|csv|numbers|ods)$/i;
+  function wroteOf(c) {
+    var code = new Set(), pages = new Set(), docs = new Set(), mail = 0;
+    c.tools.forEach(function (t) {
+      if (MAIL.test(t.name)) mail += 1;
+      if (!WRITES[t.name] || !t.file) return;
+      if (CODE_FILE.test(t.file)) code.add(t.file); else if (PAGE_FILE.test(t.file)) pages.add(t.file); else if (DOC_FILE.test(t.file)) docs.add(t.file);
+    });
+    return { code: code.size, pages: pages.size, docs: docs.size, emails: mail };
+  }
+
   function shippedOf(convs, numberOf) {
     var out = { conversations: 0, files: 0, commit: 0, push: 0, prOpened: 0, prMerged: 0, tests: 0, withCommit: [], withPR: [], byDay: {},
       made: { emails: 0, docs: 0, decks: 0, sheets: 0 }, madeIn: { emails: [], docs: [], decks: [], sheets: [] } };
@@ -1065,7 +1082,9 @@
     var cost = costsOf(convs);
     var info = function (c) {
       var k = cost.get(c) || { usd: 0, model: '' };
-      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.prompts.length, tools: toolsOf(c),
+      // A chat Claude listed by title carries no messages here: its count is 0 and it is marked listed, never shown as one message.
+      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed ? 0 : c.prompts.length, tools: toolsOf(c),
+        listed: !!c.listed, wrote: wroteOf(c),
         first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c) };
     };
     var read = forClaude(convs), numberOf = new Map();
@@ -1085,7 +1104,8 @@
       byDay: byDay,
       prompts: prompts,
       steps: steps,
-      longest: convs.slice().sort(bySize).slice(0, 3).map(info),
+      // Only conversations with real counts: a listed chat's size is not known here.
+      longest: convs.filter(function (c) { return !c.listed; }).sort(bySize).slice(0, 3).map(info),
       phrases: phrases,
       // Requests the person typed to start several conversations, and the skills they ran.
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
@@ -1196,6 +1216,7 @@
   // wins, two things to try, skills from the tasks they repeat, three cards, and two questions.
   // Claude gets the conversations in `r.transcripts`, whole,
   // the titles of older ones, and the phrases' excerpts, nothing else.
+  function commas(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function promptFor(r) {
     var texts = r.transcripts || [], links = r.links || [], retyped = r.retyped || [], used = r.skillsUsed || [];
     var examples = r.retypedExamples || [], tasks = r.tasks || [];
@@ -1209,11 +1230,19 @@
           : 'They are listed by title.'),
       'Read all of it, then tell them what they used AI for, tag each conversation, and draft skills from the tasks they repeat.'];
     if (links.some(Boolean)) {
+      // Jason's read (2026-12-16) read 2 chats whole and 308 by title, and the page showed 1 message and no tools for every one.
+      // The page now shows numbers only for chats Claude read, so the read has to reach far enough to be worth it.
       L.push('', 'The conversations with an id came from your own tool for past chats and carry no text here. ' +
-        'Before you answer, read the newest of them whole with your tool for reading a past conversation, newest first, ' +
-        'until you have read about 160,000 characters of them or 40 conversations, and write from what you read. ' +
-        'Read what the person typed and what Claude answered; skip tool output. ' +
-        'Add "readWhole" to your answer: how many of them you read whole.');
+        'Before you answer, read them whole with your tool for reading a past conversation, newest first. ' +
+        'Read at least the newest ' + READ_MIN + ' of them, or all of them if there are fewer, then keep going until you have read about ' +
+        commas(READ_CHARS) + ' characters of them or ' + READ_MAX + ' conversations. ' +
+        'Do not stop at a few: your report shows messages, tools, and complexity only for the chats you read whole, and nothing for the rest. ' +
+        'Read what the person typed and what Claude answered; skip tool output. Write from what you read.',
+        '', '"read": one entry for every conversation with an id that you read whole, ' +
+        '{"n": its number below, "messages": how many messages the person sent in it, counted, ' +
+        '"steps": how many times Claude used a tool in it, such as a web search, a file it read, or an artifact it made, 0 if none, ' +
+        '"tools": the tools Claude used in it, by name, such as "web_search" or "artifacts", or [] if none}. ' +
+        'Count the messages and steps; never estimate them. Leave out any conversation you did not read whole.');
     }
     L.push(
       '',
@@ -1235,7 +1264,15 @@
         ', "output": one of ' + quoted(OUTPUTS) + '}.',
       'Complexity: Simple is one quick ask; Medium is a few rounds of drafting or fixing; ' +
         'Complex is many turns with real judgment or several sources; Deep is a long working session that built or decided something.',
-      'Output is what the conversation produced. Judge a conversation listed by title alone from its title.',
+      'Complexity is the person\'s effort, told first from how many messages they sent: one message is Simple, or Medium at most, ' +
+        'however many tool steps Claude took to answer it.',
+      'Output is what the conversation produced. Where a conversation says what it wrote, go by that: code files made Code, ' +
+        'documents made a document, emails made Email, whatever its title says. ' +
+        'A web page may be a site\'s source, a chart, or a page of copy: judge which from what the person asked. ' +
+        'A title names its subject before its output: a blog post about a board slide is a Blog / article, and an agent that drafts emails is not an Email.',
+      'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
+        'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
+      'Tag a conversation with an id only if you read it whole; give the others no tag.',
       '',
       '"wins": up to three things their AI work delivered that the conversations show, each ' +
         '{"head": a short sentence that names the result, which the page sets in bold, "sentence": one more sentence on what it took}. ' +
@@ -1323,9 +1360,16 @@
       '',
       'The conversations, newest first:');
     r.titles.forEach(function (t, i) {
+      // The person's messages, Claude's steps, and what it wrote, so a conversation is tagged from counts, not from its title.
+      var w = t.wrote || {}, made = [];
+      if (w.code) made.push('wrote ' + plural(w.code, 'code file', 'code files'));
+      if (w.pages) made.push('wrote ' + plural(w.pages, 'web page', 'web pages'));
+      if (w.docs) made.push('wrote ' + plural(w.docs, 'document', 'documents'));
+      if (w.emails) made.push('drafted or sent ' + plural(w.emails, 'email', 'emails'));
       L.push('', '## ' + (i + 1) + '. ' + t.title + ' (' + NAMES[t.source] + ', ' + dayLabel(t.last) + ', ' +
-        (links[i] ? 'listed' : t.steps ? plural(t.steps, 'step', 'steps') + (t.tools && t.tools.length ? ': ' + t.tools.join(', ') : '')
-          : plural(t.prompts, 'message', 'messages')) + ')');
+        (links[i] ? 'listed' : plural(t.prompts, 'message', 'messages') + ' from the person' +
+          (t.steps ? ', ' + plural(t.steps, 'tool step', 'tool steps') + (t.tools && t.tools.length ? ': ' + t.tools.join(', ') : '') : '') +
+          (made.length ? '; ' + made.join(', ') : '')) + ')');
       if (links[i]) L.push('conversation id: ' + links[i]);
       if (texts[i]) L.push(texts[i]);
     });
@@ -1609,7 +1653,7 @@
     ['Email and messages', [[/\b(email|e-mail|inbox|reply|intro\b|introduction|thank-you|letter)/, 'Emails'], [/\b(message|slack|dm\b|post to)/, 'Messages']]],
     ['Meetings', [[/\b(transcript|recap|notes\b|summary)/, 'Notes and recaps'], [/\b(schedul|calendar|invite|join|auto-admit)/, 'Scheduling'],
       [/\b(meeting|call\b|calls\b|1:1|standup|interview|voice)/, 'Calls and meetings']]],
-    ['Decks and documents', [[/\b(deck|slide|presentation)/, 'Decks'], [/\b(memo|brief|one-pager|doc\b|document|report|runbook|guide|plan\b)/, 'Documents'],
+    ['Decks and documents', [[/\b(deck|slide|presentation)/, 'Decks'], [/\b(memo|brief|one-pager|doc\b|document|report|runbook|guide|plan\b|notion|google docs?|confluence|formatting)/, 'Documents'],
       [/\b(blog|post|article|copy|newsletter|page)/, 'Writing']]],
     ['Data and analysis', [[/\b(chart|dashboard|visuali)/, 'Charts and dashboards'], [/\b(export|spreadsheet|sheet|csv)/, 'Exports and sheets'],
       [/\b(usage|metric|token|spend)/, 'Usage and metrics'], [/\b(analysis|analyze|data)/, 'Analysis']]],
@@ -1622,16 +1666,20 @@
   var SORT_TOOLS = [[/__(search_crm_objects|get_crm_objects|manage_crm_objects|crm_property_history)$/, 'Sales and customers', 'Pipeline'],
     [/__(create_draft|get_thread|search_threads|send_message|reply|forward)$/, 'Email and messages', 'Emails'],
     [/__(get_meetings?|get_meeting_transcript|search_meetings|list_meetings)$/, 'Meetings', 'Notes and recaps']];
-  var SORT_OUT = [[/\b(email|reply|intro\b|thank-you|follow[- ]?up email|nudge)/, 'Email'], [/\b(deck|slide)/, 'Slide deck'], [/\b(proposal|quote)/, 'Proposal'],
+  var SORT_OUT = [[/^blog\b|\bblog post\b/, 'Blog / article'], [/\bagent\b/, 'Plan / strategy'], [/\b(email|reply|intro\b|thank-you|follow[- ]?up email|nudge)/, 'Email'], [/\b(deck|slide)/, 'Slide deck'], [/\b(proposal|quote)/, 'Proposal'],
     [/\b(memo|brief|report)/, 'Memo / report'], [/\b(doc\b|document|runbook|guide)/, 'Documentation'], [/\b(plan|strategy|roadmap)/, 'Plan / strategy'],
     [/\b(analysis|chart|dashboard)/, 'Analysis / chart'], [/\b(contract|dpa|nda|terms)/, 'Contract / legal'], [/\b(blog|article)/, 'Blog / article'],
-    [/\b(linkedin|blog|social) post/, 'Social post'], [/\b(fix|bug|test|build|deploy|refactor)/, 'Code']];
+    [/\b(linkedin|blog|social) post/, 'Social post']];
   // The wide subtopics the page sorts into when nothing narrower matches: a place to count work, too wide to be a skill.
   var BROAD = ['Customers', 'Writing', 'Documents', 'Analysis', 'Code', 'Research', 'Strategy', 'Messages', 'Calls and meetings'];
   // A conversation's complexity when Claude has not tagged it, from how many messages the person sent and how many steps Claude took.
+  // The person's messages lead: one ask that Claude answered in 30 tool steps was still one ask (Jason's read, 2026-12-16).
   function complexityOf(prompts, steps) {
     prompts = prompts || 0; steps = steps || 0;
-    return prompts <= 1 && steps <= 3 ? 'Simple' : prompts <= 4 && steps <= 15 ? 'Medium' : prompts <= 12 && steps <= 60 ? 'Complex' : 'Deep';
+    if (prompts > 12 || steps >= 150) return 'Deep';
+    if (prompts <= 1) return steps <= 15 ? 'Simple' : 'Medium';
+    if (prompts <= 4) return steps <= 60 ? 'Medium' : 'Complex';
+    return 'Complex';
   }
   function sortLocally(titles) {
     var topics = {}, order = [], tags = [];
@@ -1639,7 +1687,11 @@
       var s = String(t.title || '').toLowerCase(), hit = null;
       SORT.some(function (g) { return g[1].some(function (r) { if (r[0].test(s)) { hit = [g[0], r[1]]; return true; } return false; }); });
       if (!hit) (t.tools || []).some(function (name) { return SORT_TOOLS.some(function (r) { if (r[0].test(name)) { hit = [r[1], r[2]]; return true; } return false; }); });
-      SORT_OUT.some(function (r) { if (r[0].test(s)) { tags.push({ n: i + 1, output: r[1] }); return true; } return false; });
+      // What a conversation wrote comes before its title's words: code files made Code, whatever the title names.
+      // A chat known only by its title gets no output here: a title names a subject, not what the work made.
+      var w = t.wrote || {};
+      if (w.code && w.code >= (w.docs || 0)) tags.push({ n: i + 1, output: 'Code' });
+      else if (!t.listed) SORT_OUT.some(function (r) { if (r[0].test(s)) { tags.push({ n: i + 1, output: r[1] }); return true; } return false; });
       if (!hit) return;
       if (!topics[hit[0]]) { topics[hit[0]] = {}; order.push(hit[0]); }
       (topics[hit[0]][hit[1]] = topics[hit[0]][hit[1]] || []).push(i + 1);
