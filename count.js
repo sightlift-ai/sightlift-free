@@ -62,7 +62,10 @@
   var SKILLS_MAX = 8;
   // A prompt that starts a read: the npx command, the sightlift.ai/free prompt, or what the person asks a saved skill.
   // The conversation it starts, and any earlier read, is left out of the read.
-  var LAUNCH = /work-with-ai(@[\w.-]+)? instructions|sightlift\.ai\/free\b|^\s*(please\s+)?(show|update|refresh|see)( me)? my work with ai\s*[.!]?\s*$/i;
+  // A run of this read: its command, its page's line, or a request for it that ends there or goes on after a comma or a stop,
+  // but not "Update my work with AI section of the deck".
+  // ("Show me my work with AI, using the attached package..." ran as a test and was taken for a request the person retypes, 2026-12-17).
+  var LAUNCH = /work-with-ai(@[\w.-]+)? instructions|sightlift\.ai\/free\b|@sightlift\/free\b|^\s*(please\s+)?(show|update|refresh|see|run)( me)? my work with ai\s*([.!,;:]|$)/i;
 
   // Words a phrase never starts or ends with, so "make sure the" and "the plan and" never show.
   var STOP = words('a an the and or but so if then than that this these those there here ' +
@@ -188,7 +191,7 @@
       if (store.sessions.has(id)) return;
       // A chat with no turns is empty: no conversation.
       var turns = row.turns === undefined || row.turns === null ? NaN : Math.round(Number(row.turns));
-      if (turns === 0) return;
+      if (turns === 0) { store.empty = (store.empty || 0) + 1; return; }
       var s = newSession(id, 'chat');
       s.custom = typeof row.title === 'string' ? row.title.trim() : '';
       s.link = m[1];
@@ -1078,6 +1081,7 @@
   // The read of everything in the store, from the day of the person's first prompt to `now`.
   function finish(store, now) {
     var convs = [], days = new Set(), byDay = {}, sources = {}, prompts = 0, steps = 0, first = Infinity, runs = [], sent = [];
+    var runsLeft = 0;
     store.sessions.forEach(function (s) {
       if (s.scheduled && !s.runAt) s.usage.forEach(function (u) { if (u.ts > 0 && (!s.runAt || u.ts < s.runAt)) s.runAt = u.ts; });
       if (s.scheduled && s.runAt > 0) {
@@ -1095,8 +1099,8 @@
         }
         return;
       }
-      // The conversation that runs this read is not part of it.
-      if (s.launch || s.prompts.some(function (p) { return LAUNCH.test(p.text); })) return;
+      // The conversation that runs this read is not part of it, nor is an earlier run.
+      if (s.launch || s.prompts.some(function (p) { return LAUNCH.test(p.text); })) { if (s.listed) runsLeft += 1; return; }
       if (s.cowork) s.meta = store.titles.get(s.cowork) || '';
       var sub = store.subagents.get(s.id);
       if (sub) sub.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
@@ -1169,7 +1173,9 @@
       retypedExamples: retyped.map(function (x) { return x.examples; }),
       // Tasks the person asks for again, with examples from the whole history, for Claude only.
       tasks: tasks,
-      listed: store.listed,
+      // The chats from Claude's own tool that the read keeps, and those it left out: empty ones, and runs of this read.
+      listed: convs.filter(function (c) { return c.listed; }).length,
+      listedOut: { empty: store.empty || 0, runs: runsLeft },
       // Scheduled tasks: each with its runs, and the tasks kept that have not run. Then the skills the person keeps.
       scheduled: scheduledOf(runs, store.defs, now),
       savedSkills: savedSkillsOf(store.defs)

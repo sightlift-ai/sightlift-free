@@ -708,3 +708,21 @@ test('the conversations behind work the person repeats are read whole before the
   assert.ok(olds.every((t) => t.whole), 'the conversations behind it are read whole, though they are the oldest');
   assert.ok(r.titles.every((t) => t.whole || t.ask), 'the others have a line with their first message');
 });
+
+// A test run of this read (2026-12-17) opened with "Show me my work with AI, using the attached package...",
+// and nine such runs were read whole as a request the person retypes.
+test('an earlier run of this read is left out, however its request goes on, and the count says what it left out', () => {
+  const store = C.newStore();
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fd0' + k;
+  C.addListed(store, [
+    ...Array.from({ length: 7 }, (_, i) => ({ title: 'Run ' + i, url: url(String(10 + i)), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+      turns: 6, first: 'Show me my work with AI, using the attached package instead of npm. Follow its instructions exactly' })),
+    { title: 'Pricing email', url: url('30'), updated_at: IN, turns: 4, first: 'draft the pricing email for the renewal' },
+    { title: 'Empty', url: url('31'), updated_at: IN, turns: 0 }]);
+  const r = C.finish(store, NOW);
+  assert.equal(r.conversations, 1);
+  assert.equal(r.retyped.length, 0, 'runs of this read are not a request the person retypes');
+  assert.equal(r.listed, 1);
+  assert.deepEqual(r.listedOut, { empty: 1, runs: 7 });
+  assert.ok(!/read this one whole/.test(C.promptFor(r)));
+});
