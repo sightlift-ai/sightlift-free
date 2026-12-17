@@ -1237,10 +1237,12 @@
         'Read at least the newest ' + READ_MIN + ' of them, or all of them if there are fewer, then keep going until you have read about ' +
         commas(READ_CHARS) + ' characters of them or ' + READ_MAX + ' conversations. ' +
         'Do not stop at a few: your report shows messages, tools, and complexity only for the chats you read whole, and nothing for the rest. ' +
+        'Read each one to its end: when the tool returns a page token, ask for the next page until there is none. ' +
         'Read what the person typed and what Claude answered; skip tool output. Write from what you read.',
         '', '"read": one entry for every conversation with an id that you read whole, ' +
-        '{"n": its number below, "messages": how many messages the person sent in it, counted, ' +
-        '"steps": how many times Claude used a tool in it, such as a web search, a file it read, or an artifact it made, 0 if none, ' +
+        '{"n": its number below, "messages": how many messages the person sent in it, counted, such as the turns that start with "Human:", ' +
+        '"steps": how many times Claude used a tool in it, such as a web search, a file it read, or an artifact it made, ' +
+        'counted, such as the tool calls inside Claude\'s turns, 0 if none, ' +
         '"tools": the tools Claude used in it, by name, such as "web_search" or "artifacts", or [] if none}. ' +
         'Count the messages and steps; never estimate them. Leave out any conversation you did not read whole.');
     }
