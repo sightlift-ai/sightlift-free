@@ -218,6 +218,18 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.locator('#work button.lnk.bold').first().click();
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.ok(await o.f.locator('#drill th.c-steps').count() > 0, 'a read of Claude Code has a Tools column');
+  await o.f.click('#drillClear');
+  // What you delivered is the end of Your work, and its Overview link opens it there (Michael, 2026-12-17).
+  assert.equal(await o.f.locator('.rail .nav[data-tab="shipped"]').count(), 0, 'What you delivered has no place of its own');
+  assert.equal(await o.f.isVisible('#pane-explore #shippedPart'), true);
+  await o.f.click('.rail .nav[data-tab="overview"]');
+  await o.f.click('#ovGrow .ov-go');
+  assert.equal(await o.f.isVisible('#pane-explore'), true, 'the link opens Your work');
+  assert.equal(await o.f.textContent('#ptitle'), 'Your work');
+  assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Download and share');
+  await o.f.click('#talkPill');
+  assert.equal(await o.f.isVisible('#pane-talk'), true, 'Talk to SightLift opens from the top right');
+  assert.equal(await o.f.textContent('#ptitle'), 'Talk to SightLift');
   clean(o);
   await o.close();
 });
@@ -391,7 +403,8 @@ test('a request retyped with no draft from Claude still gets a card that builds 
 test('on sightlift.ai mail links become addresses to copy; in Claude they stay links', async () => {
   const site = await example();
   assert.equal(await site.f.locator('a[href^="mail"]').count(), 0);
-  await site.f.click('.rail .nav[data-tab="talk"]');
+  assert.equal(await site.f.locator('.rail .nav[data-tab="talk"]').count(), 0, 'Talk to SightLift is not in the rail');
+  await site.f.click('#talkPill');
   await site.f.click('#pane-talk .mailcopy');
   assert.equal(await site.page.evaluate(() => navigator.clipboard.readText()), 'support@sightlift.ai');
   clean(site);

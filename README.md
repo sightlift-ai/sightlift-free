@@ -29,12 +29,10 @@ One private page about your own work with Claude, which opens on your story:
 
 - **Overview**: the skills and agents to make first, then your topics and what you delivered, with what Claude Code and Cowork cost at API list prices and the one change that would cut it most.
 - **Your story**: a short story of your work, to watch or send to whoever runs AI at your company: what you work on and make most, your commits, one moment, the change that cuts spend, and the skill to make next.
-- **Your work**: your days with AI, your topics over time, the phrases you repeat, and your longest conversations.
+- **Your work**: your days with AI and what the read covers, your topics over time, the phrases you repeat, your longest conversations, and what you delivered: what your conversations produced, and in Claude Code the commits, pull requests, and test runs, with what the work would cost at API list prices.
 - **Skills and agents**: the tasks you ask for again and again, up to three skills Claude drafts for them, and the skills you already run.
-- **What you delivered**: what your conversations produced, and in Claude Code the commits, pull requests, and test runs, with what the work would cost at API list prices.
-- **Share**: your moments, your days, or a skill for a teammate, each shown in full before you copy it.
-- **Ask**: questions about your own use, answered by Claude from the read.
-- **Talk to SightLift**: where to send feedback, and what SightLift does for companies.
+- **Download and share**: your story as a PDF, and your moments, your days, or a skill for a teammate, each shown in full before you copy it.
+- **Talk to SightLift**, at the top right of every tab: where to send feedback, and what SightLift does for companies.
 
 The page is a private artifact in your Claude account.
 In a Claude Code that cannot publish one, it opens in your browser.
