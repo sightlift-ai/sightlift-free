@@ -15,15 +15,20 @@
   var TITLE_MAX = 80;
   var EXCERPT_MAX = 300;
   // What Claude reads, in characters (about four to a token): the newest conversations in full,
-  // the person's messages and Claude's replies, until FULL_BUDGET is spent, then the titles of older ones.
-  // Depth comes before reach: a conversation read whole says more than many titles.
+  // the person's messages and Claude's replies, until FULL_BUDGET is spent, then a line on each of the others.
+  // Depth goes where skills are: the conversations behind the work the person repeats are read whole first, then the newest.
   // TASK_BUDGET goes to examples of the tasks the person asks for again, taken from the whole history before any of it is cut.
-  var FULL_BUDGET = 130000;
+  var FULL_BUDGET = 100000;
   var TASK_BUDGET = 30000;
-  var TITLE_BUDGET = 40000;
+  // Every other conversation gets one line: its title, its counts, what it wrote, and the start of its first message,
+  // so Claude sorts and tags all of them, not the newest few (Michael's read, 2026-12-17: 380 conversations, 333 of them by title).
+  var LINE_BUDGET = 100000;
+  var FIRST_MAX = 120;          // the start of a first message, on a conversation's line
   // How much of the chats Claude lists with its own tool it reads whole: at least READ_MIN, then on to READ_CHARS or READ_MAX.
-  var READ_MIN = 30, READ_MAX = 60, READ_CHARS = 200000;
-  var CONV_MAX = 24000;         // one conversation's share, so one long thread does not take the whole read
+  // The chats behind the work the person repeats come first, then the newest.
+  var READ_MIN = 20, READ_MAX = 40, READ_CHARS = 150000;
+  var FOCUS_EACH = 3;           // the conversations read whole for each request or task the person repeats
+  var CONV_MAX = 12000;         // one conversation's share, so one long thread does not take the whole read
   var TURN_MAX = 1500;          // Claude's reply in one turn keeps its last this many characters, its conclusion
   var REPLY_KEEP = 4000;        // Claude's text kept per turn while reading
   var u8indexOf = Uint8Array.prototype.indexOf;
@@ -183,11 +188,26 @@
       if (!m || !(ts > 0)) return;
       var id = 'chat:' + m[1];
       if (store.sessions.has(id)) return;
+      // A chat with no turns is empty: no conversation.
+      var turns = row.turns === undefined || row.turns === null ? NaN : Math.round(Number(row.turns));
+      if (turns === 0) return;
       var s = newSession(id, 'chat');
       s.custom = typeof row.title === 'string' ? row.title.trim() : '';
       s.link = m[1];
       s.listed = true;
-      s.prompts.push({ text: '', ts: ts, long: false, seq: 0 });
+      // Claude's quick pass reads a chat's first turn and its count of turns, which alternate between the person and Claude.
+      // The chat then counts as the person's messages, its first one in their words; the others are counted, not read.
+      // None has a time of its own, only the chat's last update, so none counts toward the hours a person works.
+      var first = typeof row.first === 'string' ? row.first.replace(/^\s*Human:\s*/, '').trim() : '';
+      if (turns > 0 && turns <= 100000) {
+        s.counted = true;
+        for (var k = 0; k < Math.ceil(turns / 2); k++) {
+          var text = k ? '' : cutChars(first, OPENING_MAX);
+          if (!k && text && !relayedText(text)) { s.opening = text; s.openingWords = (text.match(/\S+/g) || []).length; }
+          s.prompts.push({ text: text, ts: ts, long: false, seq: k, untimed: true, words: (text.match(/\S+/g) || []).length });
+        }
+        s.n = s.prompts.length;
+      } else s.prompts.push({ text: '', ts: ts, long: false, seq: 0, untimed: true });
       store.sessions.set(id, s);
       store.listed += 1;
     });
@@ -754,7 +774,11 @@
         x.examples.push(ex);
       });
     }
-    return out.filter(function (x) { return x.examples.length; }).map(function (x) { delete x.found; return x; });
+    return out.filter(function (x) { return x.examples.length; }).map(function (x) {
+      x.convs = x.found.map(function (d) { return d.c; });
+      delete x.found;
+      return x;
+    });
   }
 
   // One request as it happened: what the person typed, the end of Claude's reply, and what the person typed next.
@@ -1021,19 +1045,36 @@
   }
 
   // The conversations Claude reads, newest first: whole while FULL_BUDGET lasts, then by title.
-  function forClaude(convs) {
+  function forClaude(convs, focus) {
     var sorted = convs.slice().sort(function (a, b) {
       return b.prompts[b.prompts.length - 1].ts - a.prompts[a.prompts.length - 1].ts || (a.id < b.id ? -1 : 1);
     });
-    var out = [], full = 0, titled = 0;
+    // Whole first where the skills are: the conversations behind the work the person repeats, then the newest.
+    var whole = new Map(), full = 0;
+    var pick = function (c) {
+      if (whole.has(c) || c.listed || full >= FULL_BUDGET) return;
+      var text = transcriptOf(c);
+      if (!text || (full + text.length > FULL_BUDGET && whole.size)) return;
+      full += text.length;
+      whole.set(c, text);
+    };
+    sorted.forEach(function (c) { if (focus && focus.has(c)) pick(c); });
+    sorted.forEach(pick);
+    // Then every conversation in order, newest first, the others as one line each, while LINE_BUDGET lasts.
+    var out = [], lines = 0;
     for (var i = 0; i < sorted.length; i++) {
-      var c = sorted[i], text = full < FULL_BUDGET && !c.listed ? transcriptOf(c) : '';
-      if (text && full + text.length > FULL_BUDGET && out.length) text = '';
-      if (text) full += text.length;
-      else if ((titled += TITLE_MAX + 40) > TITLE_BUDGET) break;
-      out.push({ conv: c, text: text });
+      var c = sorted[i], text = whole.get(c) || '';
+      if (!text && (lines += lineSize(c)) > LINE_BUDGET) break;
+      out.push({ conv: c, text: text, focus: !!(focus && focus.has(c)) });
     }
     return out;
+  }
+  // About how much of LINE_BUDGET one conversation's line takes.
+  function lineSize(c) { return 90 + Math.min(TITLE_MAX, titleOf(c).length) + (c.listed && !c.counted ? 50 : Math.min(FIRST_MAX, firstOf(c).length)); }
+  // The start of a conversation's first message, on one line, for Claude to tag it by.
+  function firstOf(c) {
+    var t = c.opening || (c.prompts[0] && !c.prompts[0].long && c.prompts[0].text) || '';
+    return clip(String(t).replace(/\s+/g, ' ').trim(), FIRST_MAX);
   }
 
   // The read of everything in the store, from the day of the person's first prompt to `now`.
@@ -1066,14 +1107,15 @@
       s.prompts.forEach(function (p) { own.add(dayKey(p.ts)); });
       own.forEach(function (d) { days.add(d); byDay[d] = (byDay[d] || 0) + 1; });
       if (s.prompts[0].ts < first) first = s.prompts[0].ts;
-      if (!s.listed) prompts += s.prompts.length;
+      if (!s.listed || s.counted) prompts += s.prompts.length;
       steps += s.steps;
       sources[s.source] = (sources[s.source] || 0) + 1;
       convs.push(s);
     });
     var to = dayKey(now), from = convs.length ? dayKey(first) : to;
     if (from > to) from = to;
-    var typed = convs.filter(function (c) { return !c.listed; }), phrases = phrasesOf(typed, 5);
+    // A chat the quick pass counted adds its first message: enough to tell a request the person retypes.
+    var typed = convs.filter(function (c) { return !c.listed || c.counted; }), phrases = phrasesOf(typed, 5);
     phrases.forEach(function (p) {
       var x = excerptsFor(typed, p.text, 2);
       p.excerpts = x.excerpts;
@@ -1083,13 +1125,19 @@
     var info = function (c) {
       var k = cost.get(c) || { usd: 0, model: '' };
       // A chat Claude listed by title carries no messages here: its count is 0 and it is marked listed, never shown as one message.
-      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed ? 0 : c.prompts.length, tools: toolsOf(c),
-        listed: !!c.listed, wrote: wroteOf(c),
+      return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed && !c.counted ? 0 : c.prompts.length, tools: toolsOf(c),
+        listed: !!c.listed, counted: !!c.counted, wrote: wroteOf(c), ask: firstOf(c),
         first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c) };
     };
-    var read = forClaude(convs), numberOf = new Map();
+    // The work the person repeats is found first, across the whole history, so the read can go deep where the skills are.
+    var retyped = retypedOf(typed, new Map()), tasks = tasksOf(typed, retyped, new Map()), focus = new Set();
+    retyped.forEach(function (x) { x.convs.slice(0, FOCUS_EACH).forEach(function (c) { focus.add(c); }); });
+    tasks.forEach(function (x) { x.convs.slice(0, FOCUS_EACH).forEach(function (c) { focus.add(c); }); });
+    var read = forClaude(convs, focus), numberOf = new Map();
     read.forEach(function (x, i) { numberOf.set(x.conv, i + 1); });
-    var retyped = retypedOf(typed, numberOf), tasks = tasksOf(typed, retyped, numberOf);
+    var numbers = function (cs) { return cs.map(function (c) { return numberOf.get(c); }).filter(Boolean).sort(function (a, b) { return a - b; }); };
+    retyped.forEach(function (x) { x.titles = numbers(x.convs); });
+    tasks.forEach(function (x) { x.titles = numbers(x.convs); delete x.convs; });
     // Scheduled runs have no typed prompt but are spend all the same, so the total holds them.
     var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent), now);
     return {
@@ -1114,7 +1162,7 @@
       models: models,
       // The one change that would cut spend most, or null.
       saver: saverOf(convs, models.usd),
-      titles: read.map(function (x) { var t = info(x.conv); t.whole = !!x.text; return t; }),
+      titles: read.map(function (x) { var t = info(x.conv); t.whole = !!x.text; t.focus = x.focus; return t; }),
       // The conversations' text and links, for Claude only: the command line leaves them out of read.json and the page.
       transcripts: read.map(function (x) { return x.text; }),
       links: read.map(function (x) { return x.conv.link || ''; }),
@@ -1171,7 +1219,7 @@
     convs.forEach(function (c) {
       c.prompts.forEach(function (p) {
         var t = String(p.text || '').trim();
-        if (!t || !(p.ts > 0)) return;
+        if (!t || !(p.ts > 0) || p.untimed) return;
         h.prompts += 1;
         if (THANKS.test(t)) h.thanks += 1;
         if (PLEASE.test(t)) h.please += 1;
@@ -1221,22 +1269,25 @@
     var texts = r.transcripts || [], links = r.links || [], retyped = r.retyped || [], used = r.skillsUsed || [];
     var examples = r.retypedExamples || [], tasks = r.tasks || [];
     var where = listWords(Object.keys(r.sources).map(function (k) { return NAMES[k]; }));
-    var whole = texts.filter(Boolean).length, titled = r.titles.length - whole;
+    var whole = texts.filter(Boolean).length, lined = r.titles.length - whole;
     var L = [
       "You are reading one person's conversations with Claude, in " + where + ', from ' +
-        dayLabel(r.span.from) + ' to ' + dayLabel(r.span.to) + '. ' +
-        (whole ? 'The newest ' + whole + ' are below in full: what the person typed, and the end of each reply Claude gave, ' +
-          'with tool output and long pastes left out.' + (titled ? ' The ' + titled + ' before them are listed by title.' : '')
-          : 'They are listed by title.'),
+        dayLabel(r.span.from) + ' to ' + dayLabel(r.span.to) + ', newest first. ' +
+        (whole ? whole + ' of them are below in full, the ones behind the work the person repeats first, then the newest: ' +
+          'what the person typed, and the end of each reply Claude gave, with tool output and long pastes left out. ' : '') +
+        (lined ? (whole ? 'The other ' + lined + ' have' : 'Each has') + ' one line: the title, how many messages the person sent, ' +
+          'Claude\'s tool steps and what it wrote, and the start of the person\'s first message.' : '') +
+        (r.conversations > r.titles.length ? ' The ' + (r.conversations - r.titles.length) + ' oldest are not here; they are counted on the page.' : ''),
       'Read all of it, then tell them what they used AI for, tag each conversation, and draft skills from the tasks they repeat.'];
     if (links.some(Boolean)) {
       // Jason's read (2026-12-16) read 2 chats whole and 308 by title, and the page showed 1 message and no tools for every one.
       // The page now shows numbers only for chats Claude read, so the read has to reach far enough to be worth it.
       L.push('', 'The conversations with an id came from your own tool for past chats and carry no text here. ' +
-        'Before you answer, read them whole with your tool for reading a past conversation, newest first. ' +
-        'Read at least the newest ' + READ_MIN + ' of them, or all of them if there are fewer, then keep going until you have read about ' +
+        'Before you answer, read some of them whole with your tool for reading a past conversation: ' +
+        'first every one marked "read this one whole", which hold the work the person repeats, then the newest. ' +
+        'Read at least ' + READ_MIN + ' of them, or all of them if there are fewer, then keep going until you have read about ' +
         commas(READ_CHARS) + ' characters of them or ' + READ_MAX + ' conversations. ' +
-        'Do not stop at a few: your report shows messages, tools, and complexity only for the chats you read whole, and nothing for the rest. ' +
+        'Do not stop at a few: the skills you draft are only as good as the conversations you read whole. ' +
         'Read each one to its end: when the tool returns a page token, ask for the next page until there is none. ' +
         'Read what the person typed and what Claude answered; skip tool output. Write from what you read.',
         '', '"read": one entry for every conversation with an id that you read whole, ' +
@@ -1274,7 +1325,8 @@
         'A title names its subject before its output: a blog post about a board slide is a Blog / article, and an agent that drafts emails is not an Email.',
       'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
         'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
-      'Tag a conversation with an id only if you read it whole; give the others no tag.',
+      'Tag every conversation from what you have of it: its text, or its line. ' +
+        'A chat with an id and no message count that you did not read gets no tag.',
       '',
       '"wins": up to three things their AI work delivered that the conversations show, each ' +
         '{"head": a short sentence that names the result, which the page sets in bold, "sentence": one more sentence on what it took}. ' +
@@ -1369,11 +1421,12 @@
       if (w.docs) made.push('wrote ' + plural(w.docs, 'document', 'documents'));
       if (w.emails) made.push('drafted or sent ' + plural(w.emails, 'email', 'emails'));
       L.push('', '## ' + (i + 1) + '. ' + t.title + ' (' + NAMES[t.source] + ', ' + dayLabel(t.last) + ', ' +
-        (links[i] ? 'listed' : plural(t.prompts, 'message', 'messages') + ' from the person' +
+        (t.listed && !t.counted ? 'listed' : plural(t.prompts, 'message', 'messages') + ' from the person' +
           (t.steps ? ', ' + plural(t.steps, 'tool step', 'tool steps') + (t.tools && t.tools.length ? ': ' + t.tools.join(', ') : '') : '') +
           (made.length ? '; ' + made.join(', ') : '')) + ')');
-      if (links[i]) L.push('conversation id: ' + links[i]);
+      if (links[i]) L.push('conversation id: ' + links[i] + (t.focus ? ', read this one whole' : ''));
       if (texts[i]) L.push(texts[i]);
+      else if (t.ask) L.push('First message: ' + t.ask);
     });
     if (retyped.length) {
       L.push('', 'Requests the person typed to start several conversations, counted from the first message of each, with its newest wordings:');

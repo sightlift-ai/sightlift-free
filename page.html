@@ -2405,10 +2405,11 @@ self.onmessage = async function (ev) {
       return { n: i + 1, title: t.title, source: t.source, last: t.last, first: t.first, steps: t.steps, prompts: t.prompts,
         whole: t.whole, usd: t.usd || 0, model: t.model || '',
         effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '',
-        listed: !!t.listed, titleOnly: !!t.listed };
+        listed: !!t.listed, counted: !!t.counted, read: false, titleOnly: !!t.listed && !t.counted };
     });
-    // A chat Claude listed with its own tool has no counts here. Claude reads the newest of them whole and counts each one's messages and tools;
-    // those rows get its numbers. The rest are known by title alone: they count toward topics and days, and never show a number (Jason's read, 2026-12-16).
+    // A chat Claude listed with its own tool has counts only when its quick pass counted it (the newest 150).
+    // Claude reads some of them whole and counts each one's messages and tool steps; those rows get its numbers.
+    // The rest are known by title alone: they count toward topics and days, and never show a number (Jason's read, 2026-12-16).
     list(a && a.read).forEach(function (g) {
       var row = g && rows[Number(g.n) - 1], m = g && Math.round(Number(g.messages));
       if (!row || !row.listed || !(m >= 1 && m <= 5000)) return;
@@ -2417,6 +2418,7 @@ self.onmessage = async function (ev) {
       row.steps = st >= 0 && st <= 100000 ? st : 0;
       row.tools = list(g.tools).filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, 3).map(function (x) { return str(x, 40); });
       row.titleOnly = false;
+      row.read = true;
     });
     var topics = [];
     list(a && a.topics).slice(0, 8).forEach(function (t) {
@@ -2786,7 +2788,7 @@ self.onmessage = async function (ev) {
   function renderAnswer(a) {
     answer = a;
     var topics = buildRows(result, a);
-    readWhole = a && Array.isArray(a.read) ? rows.filter(function (x) { return x.listed && !x.titleOnly; }).length : a ? Number(a.readWhole) : NaN;
+    readWhole = a && Array.isArray(a.read) ? rows.filter(function (x) { return x.read; }).length : a ? Number(a.readWhole) : NaN;
     $('summary').textContent = str(a && a.summary, 400);
     $('summaryBox').hidden = !$('summary').textContent;
     // Wins.
@@ -3288,11 +3290,12 @@ self.onmessage = async function (ev) {
     drawSubs(null);
     $('usePanel').hidden = !top.length;
     topTopic = top.length && total ? { label: top[0].label, pct: pct(top[0].rows.length, total) } : null;
-    var whole = result.titles.filter(function (t) { return t.whole; }).length, older = result.titles.length - whole;
-    // A read of chats Claude listed with its own tool has no text here, so Claude says how many it read whole.
-    if (!result.prompts) { whole = readWhole >= 0 && readWhole <= result.titles.length ? readWhole : 0; older = result.titles.length - whole; }
-    $('topicNote').textContent = 'Claude read your newest ' + plural(whole, 'conversation', 'conversations') + ' in full' +
-      (older ? ' and the titles of ' + num(older) + ' before them' : '') +
+    // Conversations from files read whole here, and chats Claude read whole with its own tool; every other one Claude knew by a line.
+    var whole = result.titles.filter(function (t) { return t.whole; }).length + (readWhole >= 0 ? readWhole : 0);
+    whole = Math.min(whole, result.titles.length);
+    var older = result.titles.length - whole;
+    $('topicNote').textContent = 'Claude read ' + plural(whole, 'conversation', 'conversations') + ' in full' +
+      (older ? ' and a line on each of ' + num(older) + ' more' : '') +
       (result.conversations > result.titles.length ? ', of ' + num(result.conversations) + ' in all.' : '.');
     $('topicNote').hidden = !answer;
   }
@@ -4632,7 +4635,7 @@ self.onmessage = async function (ev) {
     var tps = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic'),
       sbs = countBy(rows.filter(function (x) { return x.sub && !isOther(x.topic) && !isOther(x.sub); }), 'sub');
     // A chat Claude read whole adds the messages it counted; a read with no messages counted says nothing about them.
-    var typedN = r.prompts + rows.reduce(function (n, x) { return n + (x.listed && !x.titleOnly ? x.prompts : 0); }, 0);
+    var typedN = r.prompts + rows.reduce(function (n, x) { return n + (x.read && !x.counted ? x.prompts : 0); }, 0);
     var facts = typedN ? [plural(typedN, 'message', 'messages') + ' typed'] : [];
     if (tps.length) facts.push(plural(tps.length, 'topic', 'topics'));
     if (sbs.length > tps.length) facts.push(plural(sbs.length, 'kind of task', 'kinds of task'));

@@ -31,7 +31,12 @@ What you can reach depends on where you are running.
   1. List every conversation: ask the listing tool for 20 at a time, then again with `before` set to the oldest `updated_at` it returned, until it returns none.
      Do not stop early: a read of the newest few hundred chats misses the work before them.
   2. Leave out this conversation.
-  3. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the tool gave them.
+  3. Count the newest 150 of them: read each with your tool for reading a past conversation, asking for its first turn only (`max_turns` 1).
+     Ask for 40 of them at once, then the next 40, so it takes a minute or two.
+     From each, keep its total number of turns and the first 100 characters of its first turn, without the `Human:` label.
+     Do not read them further here: step 4 says which to read whole.
+  4. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the listing tool gave them.
+     For each one you counted, add `"turns"`: its total number of turns, and `"first"`: the start of its first turn.
   Chats inside a Claude project may not come through these tools when this conversation is outside that project.
   If the listing tool can list or search a project's chats, list those too, in the same file; if it cannot, say in one line, after the page, that chats inside projects are not in this read.
   If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
@@ -66,7 +71,7 @@ If it reports a problem, tell the person in plain words and help them fix it.
 ## 4. Write the read's words
 
 Read all of `work-with-ai/ask-claude.txt` and do what it asks yourself.
-It holds the person's newest conversations in full, so it can run to 200 KB, about 70,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
+It holds the conversations behind the work the person repeats in full, then the newest, and a line on every other one, so it can run to 230 KB, about 60,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
 Do not show the person the JSON.
 Read nothing of the history beyond what `ask-claude.txt` holds, and the conversations it asks you to read with your tool for past chats.

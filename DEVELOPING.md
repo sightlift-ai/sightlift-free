@@ -47,16 +47,21 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages, and a chat Claude listed is never one of them.
 - A chat Claude lists from the person's account comes with a title, an address and a date, and nothing else.
-  Claude reads at least the newest 30 of them whole, then on to 200,000 characters or 60 chats, and counts each one's messages and tools in its answer's `read`.
-  Those chats get rows with those counts.
+  Claude's quick pass counts the newest 150: their first turn and their count of turns, which alternate between the person and Claude, at about a second a chat (a test in Claude chat, 2026-12-17).
+  A counted chat has the person's messages as half its turns, rounded up, and its first message in their words, so the requests they retype are found across chats too.
+  None of its messages has an hour of its own, so none counts toward the hours a person works.
+  Claude then reads at least 20 chats whole, those behind the work the person repeats first, then on to 150,000 characters or 40 chats, and counts each one's messages and tool steps in its answer's `read`.
+  Counted chats and the chats Claude read get rows with those counts.
   The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.
 - Complexity goes by the person's messages first: one message is Simple, or Medium past 15 tool steps, however many steps Claude took.
 - Output goes by what a conversation wrote before its title: code files make Code, and "fix", "build" or "test" in a title does not.
   Work on a Notion or Google page, or a document's formatting, is a document, not Code.
 - A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
-- Claude reads the newest conversations whole, up to 130,000 characters, and then the titles of older ones, up to 40,000.
-  Depth comes before reach: one conversation read whole says more than many titles.
-  One conversation takes at most 24,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
+- The count finds the work the person repeats across the whole history first: the requests that open several conversations and the tasks asked for in several.
+- Claude reads whole the three newest conversations behind each of them, then the newest, up to 100,000 characters.
+  One conversation takes at most 12,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
+- Every other conversation gets one line, up to 100,000 characters: its title, the person's messages, Claude's tool steps and what it wrote, and the first 120 characters of its first message.
+  So Claude sorts and tags all of a history of 400 or so, not the newest 330 by title (Michael's history, 2026-12-17: 371 conversations, every one with a line).
 - A task asked for again is a request of six words or more, typed anywhere in at least three conversations of the whole history, that does not open by approving, such as "yes" or "ok".
   Claude gets up to three examples of each of the six most asked for, up to 30,000 characters in all, so it drafts skills from how the work went rather than from titles.
   An example is the request, the end of Claude's reply, and what the person typed next.

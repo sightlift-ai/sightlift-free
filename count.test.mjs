@@ -68,8 +68,8 @@ test('the whole budget goes to whole conversations before any is reduced to its 
   const r = C.finish(storeOf(Array.from({ length: 30 }, (_, i) => big('c' + i, i + 1))), NOW);
   const whole = r.transcripts.filter(Boolean);
   const used = whole.reduce((n, t) => n + t.length, 0);
-  assert.ok(used <= 130000 && used > 130000 - 24000, 'the full budget is nearly spent: ' + used);
-  assert.ok(whole.length >= 8 && whole.length < 30);
+  assert.ok(used <= 100000 && used > 100000 - 12000, 'the full budget is nearly spent: ' + used);
+  assert.ok(whole.length >= 6 && whole.length < 30);
   assert.ok(r.titles.slice(0, whole.length).every((t) => t.whole), 'the newest are the ones read whole');
 });
 
@@ -77,7 +77,7 @@ test('one very long conversation keeps its first turns and its last, and says ho
   const asks = Array.from({ length: 60 }, (_, i) => human('step ' + i + ' ' + 'v'.repeat(1000)));
   const r = C.finish(storeOf([session('long', asks)]), NOW);
   const t = r.transcripts[0];
-  assert.ok(t.length <= 24000 + 40);
+  assert.ok(t.length <= 12000 + 40);
   assert.match(t, /^Person: step 0 /);
   assert.match(t, /\[\d+ turns left out\]/);
   assert.match(t, /Person: step 59 v+$/);
@@ -230,7 +230,8 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
   const chat = C.promptFor(r);
   assert.ok(chat.includes('"read": one entry for every conversation with an id that you read whole'));
-  assert.match(chat, /Read at least the newest 30 of them/, 'a chat read reaches past a few chats');
+  assert.match(chat, /Read at least 20 of them/, 'a chat read reaches past a few chats');
+  assert.match(chat, /first every one marked "read this one whole"/, 'chats behind repeated work are read first');
   assert.match(chat, /Count the messages and steps; never estimate them/);
 });
 
@@ -658,4 +659,55 @@ test('a subagent\'s replies that carry a thinking level still count their tokens
   const sub = (id) => ({ ...reply(id, 'claude-haiku-4-5', { input_tokens: 1000000, output_tokens: 0 }), isSidechain: true, effort: 'high' });
   await C.readJob(store, { kind: 'usage', parent: 'code:s1', bytes: lines([sub('msg_s1'), sub('msg_s2'), sub('msg_s3')]) }, dec);
   assert.equal(C.finish(store, NOW).models.usd, 3);
+});
+
+// The quick pass (a test in Claude chat, 2026-12-17): read_conversation with max_turns 1 gives a chat's first turn and its total_turns.
+test('a chat the quick pass counted has real messages, its first one in the person\'s words, and no hour of its own', () => {
+  const store = C.newStore();
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + k;
+  C.addListed(store, [
+    { title: 'Pricing email', url: url('a1'), updated_at: '2026-12-01T03:00:00.000Z', turns: 7, first: 'Human: draft the pricing email for the renewal' },
+    { title: 'Empty', url: url('a2'), updated_at: IN, turns: 0 },
+    { title: 'Not counted', url: url('a3'), updated_at: OLD }]);
+  const r = C.finish(store, NOW);
+  assert.equal(r.conversations, 2, 'an empty chat is no conversation');
+  assert.equal(r.prompts, 4, 'seven turns that alternate are four of the person\'s messages');
+  const counted = r.titles.find((t) => t.title === 'Pricing email'), listed = r.titles.find((t) => t.title === 'Not counted');
+  assert.deepEqual([counted.prompts, counted.counted, counted.ask], [4, true, 'draft the pricing email for the renewal']);
+  assert.deepEqual([listed.prompts, listed.counted], [0, false]);
+  assert.equal(r.habits.late, 0, 'a chat\'s last update is not the hour its messages were sent');
+  const ask = C.promptFor(r);
+  assert.match(ask, /Pricing email \(chat, .*, 4 messages from the person\)\nconversation id: .*\nFirst message: draft the pricing email/);
+  assert.match(ask, /Not counted \(chat, .*, listed\)/);
+});
+
+test('a request the person retypes is found across the chats the quick pass counted', () => {
+  const store = C.newStore();
+  const others = ['plan the offsite agenda', 'summarize this contract for legal review', 'fix the broken spreadsheet formula', 'compare three vendors for payroll',
+    'translate the onboarding guide into spanish', 'outline a board update on hiring'];
+  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fc0' + String(10 + i),
+    updated_at: new Date(NOW - (i + 9) * 864e5).toISOString(), turns: 2, first })));
+  C.addListed(store, Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i,
+    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+    turns: 4, first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })));
+  const r = C.finish(store, NOW);
+  assert.equal(r.retyped.length, 1);
+  assert.equal(r.retyped[0].conversations, 7);
+  assert.equal(r.retyped[0].titles.length, 7, 'each of them is numbered for Claude');
+  assert.equal(r.titles.filter((t) => t.focus).length, 3, 'three of them are marked to read whole');
+  assert.match(C.promptFor(r), /read this one whole/);
+});
+
+test('the conversations behind work the person repeats are read whole before the newest', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const big = (id, n) => session(id, Array.from({ length: 10 }, (_, i) => human('newer work ' + id + ' turn ' + i + ' ' + 'w'.repeat(1400), day(n))));
+  const ask = 'turn this call transcript into crm notes for the account team please';
+  const repeat = (id, n) => session(id, [human('hello there, a new call came in ' + id, day(n)), said(day(n)), human(ask, day(n)), said(day(n), 'Notes done.')]);
+  const r = C.finish(storeOf([...Array.from({ length: 12 }, (_, i) => big('new' + i, i + 1)), ...[20, 21, 22, 23].map((n) => repeat('old' + n, n))]), NOW);
+  const task = r.tasks.find((x) => /crm notes/.test(x.shown));
+  assert.ok(task, 'the repeated task is found');
+  const olds = r.titles.filter((t, i) => task.titles.includes(i + 1) && t.focus);
+  assert.equal(olds.length, 3);
+  assert.ok(olds.every((t) => t.whole), 'the conversations behind it are read whole, though they are the oldest');
+  assert.ok(r.titles.every((t) => t.whole || t.ask), 'the others have a line with their first message');
 });

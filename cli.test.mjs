@@ -43,7 +43,7 @@ test('count, then page, gives one page with the read and Claude\'s answer in it'
   const c = run(['count', '--dir', 'out', 'projects'], root);
   assert.equal(c.status, 0, c.stderr);
   assert.match(c.stdout, /Read 3 conversations \(3 in Claude Code\)/);
-  assert.match(c.stdout, /3 conversations in full, 0 more by title/);
+  assert.match(c.stdout, /3 conversations in full, 0 more as a line each/);
   const savedText = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), saved = JSON.parse(savedText);
   assert.equal(saved.read.conversations, 3);
   assert.equal(saved.read.transcripts, undefined);
@@ -170,7 +170,7 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
   assert.match(c.stdout, /2 conversations came from your tool for past chats/);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
-  assert.match(ask, /read them whole with your tool for reading a past conversation, newest first/);
+  assert.match(ask, /read some of them whole with your tool for reading a past conversation/);
   assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
   assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');

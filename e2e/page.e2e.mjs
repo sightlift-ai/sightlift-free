@@ -279,8 +279,8 @@ test('a read from chat says on its report that Claude Code history is not in it'
 });
 
 // Jason's read (2026-12-16): Claude read 2 chats whole and 308 by title, and every row said 1 message and no tools.
-// Now the chats Claude reads whole get its counts, and a chat known only by its title never gets a row with numbers.
-test('a chat read shows numbers only for the chats Claude read whole', async () => {
+// Now Claude's quick pass counts the newest chats, the chats it reads whole get its counts, and a chat known only by its title never gets a row with numbers.
+test('a chat read counts the chats its quick pass reached, and shows no number for the rest', async () => {
   const out = path.join(root, 'out-read');
   const cli = path.join(here, 'cli.mjs');
   fs.mkdirSync(out, { recursive: true });
@@ -289,40 +289,46 @@ test('a chat read shows numbers only for the chats Claude read whole', async () 
   const titles = ['LinkedIn post on fundraising', 'LinkedIn post on hiring', 'LinkedIn post on pricing',
     'Convert Notion sections to collapsible accordions', 'Build and test the Notion wiki layout', 'Notion table of contents',
     'Board meeting agenda', 'Board update draft', 'Board deck outline', 'Recipe for dinner', 'Trip packing list', 'Gift ideas'];
-  fs.writeFileSync(chats, JSON.stringify(titles.map((title, i) => ({ title,
-    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(10 + i), updated_at: ago(1 + i * 7) }))));
+  // The quick pass reached the newest six: their count of turns and the start of the first message.
+  const turns = [11, 5, 5, 3, 2, 4];
+  fs.writeFileSync(chats, JSON.stringify(titles.map((title, i) => Object.assign({ title,
+    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(10 + i), updated_at: ago(1 + i * 7) },
+    i < 6 ? { turns: turns[i], first: 'Human: help me with ' + title.toLowerCase() } : {}))));
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr);
   const topic = (label, a, b) => ({ label, sentence: 'You did it.', subtopics: [{ label: label + ' one', titles: [a] }, { label: label + ' two', titles: b }] });
   fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
     topics: [topic('LinkedIn posts', 1, [2, 3]), topic('Notion pages', 4, [5, 6]), topic('Board work', 7, [8, 9]), topic('Home life', 10, [11, 12])],
-    // Claude tags a chat it only knows by title anyway; the page keeps no number for it.
-    tags: titles.map((t, i) => ({ n: i + 1, complexity: i % 2 ? 'Complex' : 'Simple', output: /Notion/.test(t) ? 'Code' : 'Social post' })),
+    // Claude tags a chat it only knows by title anyway; the page keeps no number and no output for it.
+    tags: titles.map((t, i) => ({ n: i + 1, complexity: i % 2 ? 'Complex' : 'Simple', output: i >= 6 ? 'Code' : /Notion/.test(t) ? 'Documentation' : 'Social post' })),
     read: [{ n: 1, messages: 6, steps: 4, tools: ['web_search'] }, { n: 2, messages: 3, steps: 0, tools: [] }] }));
   const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   await o.f.waitForSelector('#read:not([hidden])', { timeout: 20000 });
   await o.f.waitForSelector('#story:not([hidden])', { timeout: 5000 });
-  assert.match(await o.f.textContent('#stBody'), /9 messages typed/, 'the story counts the messages Claude counted');
+  assert.match(await o.f.textContent('#stBody'), /17 messages typed/, 'the story counts the messages the quick pass counted');
   await o.f.click('#stSkip');
   await o.f.waitForSelector('#story', { state: 'hidden' });
-  assert.match(await o.f.textContent('#topicNote'), /newest 2 conversations in full and the titles of 10 before them/);
+  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 conversations in full and a line on each of 10 more/);
   await o.f.click('.rail .nav[data-tab="explore"]');
   await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
   await o.f.waitForSelector('#drill:not([hidden])');
-  assert.match(await o.f.textContent('#drillHead'), /^2 conversations/, 'only the chats Claude read have rows');
-  assert.match(await o.f.textContent('.dv-older'), /1 older chat in this view is known by title only/);
+  assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
+  assert.equal(await o.f.locator('.dv-older').count(), 0);
   const msgs = await o.f.$$eval('#drillRows td.c-prompts', (tds) => tds.map((t) => t.textContent.trim()).sort());
-  assert.deepEqual(msgs, ['3', '6'], 'each row shows the messages Claude counted');
+  assert.deepEqual(msgs, ['3', '3', '6'], 'each row shows the messages counted: by Claude for a chat it read, from the turns for the rest');
   const steps = await o.f.$$eval('#drillRows td.c-steps', (tds) => tds.map((t) => t.textContent.trim()).sort());
-  assert.deepEqual(steps, ['', '4'], 'and the tool steps Claude counted');
+  assert.deepEqual(steps, ['', '', '4'], 'tool steps only where Claude counted them');
   await o.f.click('#drillClear');
-  // A topic of chats known only by title draws no complexity and no output from its titles: the Notion page is not Code.
-  const notion = o.f.locator('#work tr[data-topic="Notion pages"]');
-  assert.match(await notion.textContent(), /Older chats, by title/);
-  assert.ok(!/Code/.test(await notion.textContent()), 'a title-only chat is never tagged Code');
+  // A topic of chats known only by title draws no complexity and no output from its titles.
+  const board = o.f.locator('#work tr[data-topic="Board work"]');
+  assert.match(await board.textContent(), /Older chats, by title/);
+  assert.ok(!/Code/.test(await board.textContent()), 'a title-only chat gets no output');
   assert.ok(!(await o.f.textContent('#byOutput')).includes('Code'));
+  await o.f.click('#work button.lnk.bold:has-text("Board work")');
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('.dv-older'), /3 older chats in this view are known by title only/);
   clean(o);
   await o.close();
 });

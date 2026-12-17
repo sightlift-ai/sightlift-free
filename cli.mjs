@@ -155,10 +155,10 @@ async function count(flags, paths) {
     `Read ${read.conversations} conversations (${by}) from ${read.span.from} to ${read.span.to}, ` +
       `in ${((Date.now() - started) / 1000).toFixed(1)} s` + (failed ? `; ${failed} files could not be read` : '') + '.',
     `Wrote ${path.join(dir, 'read.json')} and ${path.join(dir, 'ask-claude.txt')} ` +
-      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more by title).`,
+      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more as a line each).`,
     'Read all of ask-claude.txt, in parts if your file tool shows only some of it.',
     ...(read.listed ? [`${read.listed} conversations came from your tool for past chats: ` +
-      'read the newest of them whole with that tool before you answer, as ask-claude.txt says.'] : []),
+      'read some of them whole with that tool before you answer, those marked to read first, as ask-claude.txt says.'] : []),
     `Next: answer the request in ask-claude.txt yourself, save your JSON answer as ${path.join(dir, 'claude.json')}, ` +
       'then run this command\'s "page" step with the same --dir.',
   ].join('\n') + '\n');
