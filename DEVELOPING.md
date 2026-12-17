@@ -51,6 +51,8 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   A counted chat has the person's messages as half its turns, rounded up, and its first message in their words, so the requests they retype are found across chats too.
   None of its messages has an hour of its own, so none counts toward the hours a person works.
   Claude then reads whole only the chats behind the work the person repeats, and counts each one's messages and tool steps in its answer's `read`.
+  Every other chat has no tool steps: reading Claude's replies to count them would add 200,000 characters or more to a read of 150 chats, and half the replies need a second call (a test in Claude chat, 2026-12-17).
+  Claude tags a one-message chat Simple or Medium from its first message.
   A chat read in Claude chat took under 5 minutes on 44 chats, 2 of them reading 22 chats whole (a timing test, 2026-12-17).
   Counted chats and the chats Claude read get rows with those counts.
   The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.

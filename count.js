@@ -1318,7 +1318,9 @@
       'Complexity: Simple is one quick ask; Medium is a few rounds of drafting or fixing; ' +
         'Complex is many turns with real judgment or several sources; Deep is a long working session that built or decided something.',
       'Complexity is the person\'s effort, told first from how many messages they sent: one message is Simple, or Medium at most, ' +
-        'however many tool steps Claude took to answer it.',
+        'however many tool steps Claude took to answer it. ' +
+        'A chat\'s line has no tool steps, because they are not counted in chat: that is not zero. ' +
+        'Tell a one-message chat from its first message: a quick question is Simple, and a request for research or a full draft is Medium.',
       'Output is what the conversation produced. Where a conversation says what it wrote, go by that: code files made Code, ' +
         'documents made a document, emails made Email, whatever its title says. ' +
         'A web page may be a site\'s source, a chart, or a page of copy: judge which from what the person asked. ' +

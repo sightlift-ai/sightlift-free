@@ -229,6 +229,7 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   assert.ok(marked.includes('"read": one entry for every conversation with an id that you read whole'));
   assert.match(marked, /read whole, with your tool for reading a past conversation, the chat marked "read this one whole", and no other/);
   assert.match(marked, /Count the messages and steps; never estimate them/);
+  assert.match(marked, /A chat's line has no tool steps, because they are not counted in chat: that is not zero/);
 });
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
