@@ -706,6 +706,18 @@ tr.pick td { background: var(--track); }
 [data-opens] { cursor: pointer; }
 .cal-wrap { display: grid; grid-template-columns: auto minmax(220px, 1fr); gap: 20px 40px; align-items: center; }
 .cal-say { max-width: 380px; }
+/* What a read covers and how to add more, at the foot of the days panel, where a person first asks why a day is empty (Michael, 2026-12-17). */
+.reach { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px 36px; margin: 22px -20px -20px; padding: 18px 20px 20px;
+  background: #FDEEDF; border-top: 2px solid #E0892E; border-radius: 0 0 10px 10px; color: #2B2722; }
+:root[data-theme="dark"] .reach { background: #4A3524; color: #FBF8F2; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .reach { background: #4A3524; color: #FBF8F2; } }
+.reach-k { font-size: 12.5px; font-weight: 700; color: var(--accent); margin: 0 0 8px; }
+.reach-list { margin: 0; padding: 0 0 0 18px; font-size: 14px; line-height: 1.45; }
+.reach-list li + li { margin-top: 4px; }
+.reach-depth, .reach-add { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
+.reach-add:first-child { margin-top: 0; }
+.reach .btn { margin-top: 12px; }
+@media (max-width: 980px) { .reach { grid-template-columns: minmax(0, 1fr); } }
 .cal-h { font-size: clamp(20px, 2.4vw, 26px); font-weight: 800; letter-spacing: -.02em; line-height: 1.2; margin: 0 0 12px; }
 .cal-facts { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15px; }
 .cal-facts li { padding-left: 16px; position: relative; }
@@ -1628,8 +1640,12 @@ tr.pick td { background: var(--track); }
 
     <div class="pane" id="pane-explore" hidden>
       <div class="tiles" id="tiles"></div>
-      <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div></div>
-      <p class="note" id="topicNote"></p>
+      <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div>
+        <div class="reach" id="reach" hidden>
+          <div><div class="reach-k">What this read covers</div><ul class="reach-list" id="reachHas"></ul><p class="reach-depth" id="topicNote"></p></div>
+          <div><div class="reach-k">Add more conversations</div><div id="reachAdd"></div>
+            <button type="button" class="btn secondary" data-act="more" id="reachMore" hidden>Add more history</button></div>
+        </div></div>
       <p class="sub" id="exploreEmpty" hidden></p>
       <div class="grid2" id="charts">
         <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
@@ -2653,6 +2669,37 @@ self.onmessage = async function (ev) {
       showAdd();
     }
   });
+  // ---- What the read covers, and how to add more ----
+  // A chat read reaches the person's chats; Claude Code and Cowork read this computer's files; Cowork can do both in one read.
+  function renderReach(r) {
+    var has = $('reachHas'), src = r.sources || {}, t = r.titles || [];
+    has.textContent = '';
+    var line = function (text) { has.appendChild(el('li', null, text)); };
+    if (src.code) line(plural(src.code, 'Claude Code conversation', 'Claude Code conversations') + ', from the history on this computer.');
+    if (src.cowork) line(plural(src.cowork, 'Cowork task', 'Cowork tasks') + ', from the history on this computer.');
+    if (src.chat) {
+      var counted = t.filter(function (x) { return x.source === 'chat' && x.counted; }).length;
+      line(plural(src.chat, 'chat', 'chats') + ' from your Claude account' +
+        (r.listed && counted < r.listed ? ': the newest ' + num(counted) + ' counted message by message, the rest known by title.' : '.'));
+      if (r.listed) line('Chats inside a Claude project may not be here.');
+    }
+    line('From ' + day(r.span.from, true) + ' to ' + day(r.span.to, true) + '.');
+    // Each line of it fits two lines of the strip at 1280 and wider.
+    var add;
+    if (example) add = ['This is a made-up history.', 'Start over to read your own.'];
+    else if (!filledPage) add = ['Drop another history folder on this page, or choose it with the button.'];
+    else if (src.chat && !src.code) add = ['Claude Code keeps its history on your computer, out of reach from chat.',
+      'If you use it, paste the line from sightlift.ai/free into Cowork to read it with your chats.'];
+    else if (!src.chat) add = ['Your chats in the Claude app are not in this read.',
+      'Paste the line from sightlift.ai/free into Cowork to read them with this history.'];
+    else add = ['This read has your chats and the history on this computer.', 'Paste the same line from sightlift.ai/free again to add newer work.'];
+    var A = $('reachAdd');
+    A.textContent = '';
+    add.forEach(function (t) { A.appendChild(el('p', 'reach-add', t)); });
+    $('reachMore').hidden = filledPage || example;
+    $('reach').hidden = false;
+  }
+
   // Show a place in the rail only when it has something to show.
   function railShow(name, on) { document.querySelector('.rail [data-tab="' + name + '"]').hidden = !on; }
 
@@ -2668,6 +2715,7 @@ self.onmessage = async function (ev) {
     $('ovGap').hidden = !gap;
     if (gap) $('ovGap').textContent = 'Your Claude Code history is not in this read: Claude Code keeps it on your computer, where this read could not reach it. ' +
       'If you use Claude Code, paste the same line from sightlift.ai/free into Claude Code to read that work too.';
+    renderReach(r);
     var S = $('strip');
     S.textContent = '';
     // The opening plays the story again; Share holds every moment a person can pass on (D27).

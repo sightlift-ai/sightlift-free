@@ -314,8 +314,11 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   assert.match(await o.f.textContent('#stBody'), /17 messages typed/, 'the story counts the messages the quick pass counted');
   await o.f.click('#stSkip');
   await o.f.waitForSelector('#story', { state: 'hidden' });
-  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 conversations in full and a line on each of 10 more/);
   await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 conversations in full and a line on each of 10 more/);
+  assert.match(await o.f.textContent('#reachHas'), /12 chats from your Claude account: the newest 6 counted message by message, the rest known by title\./);
+  assert.match(await o.f.textContent('#reachHas'), /Chats inside a Claude project may not be here\./);
+  assert.match(await o.f.textContent('#reachAdd'), /out of reach from chat\..*into Cowork to read it with your chats\./);
   await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
@@ -424,6 +427,12 @@ test('the page Claude makes from a read opens on its story, then the report with
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   assert.match(await reportOpens(o.f), /8 conversations/);
   assert.match(await o.f.textContent('#pane-overview'), /Team updates/);
+  // The days panel says what the read covers and how to add the rest (Michael, 2026-12-17).
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.equal(await o.f.isVisible('#reach'), true);
+  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations, from the history on this computer\./);
+  assert.match(await o.f.textContent('#reachAdd'), /Your chats in the Claude app are not in this read\.Paste the line from sightlift\.ai\/free into Cowork/);
+  assert.equal(await o.f.isVisible('#reachMore'), false, 'a page Claude made has no drop button');
   clean(o);
   await o.close();
 });
