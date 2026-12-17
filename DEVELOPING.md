@@ -50,8 +50,8 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   Claude's quick pass counts the newest 150: their first turn and their count of turns, which alternate between the person and Claude, at about a second a chat (a test in Claude chat, 2026-12-17).
   A counted chat has the person's messages as half its turns, rounded up, and its first message in their words, so the requests they retype are found across chats too.
   None of its messages has an hour of its own, so none counts toward the hours a person works.
-  Claude then reads 25 chats whole, those behind the work the person repeats first, then the newest, and counts each one's messages and tool steps in its answer's `read`.
-  It is a count of chats, not characters, because Claude in chat cannot measure what its tool returned (a timing test, 2026-12-17: 22 chats read whole in about 2 minutes, the whole read in under 5).
+  Claude then reads whole only the chats behind the work the person repeats, and counts each one's messages and tool steps in its answer's `read`.
+  A chat read in Claude chat took under 5 minutes on 44 chats, 2 of them reading 22 chats whole (a timing test, 2026-12-17).
   Counted chats and the chats Claude read get rows with those counts.
   The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.
 - Complexity goes by the person's messages first: one message is Simple, or Medium past 15 tool steps, however many steps Claude took.
@@ -59,7 +59,9 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   Work on a Notion or Google page, or a document's formatting, is a document, not Code.
 - A phrase is three to five words in at least three conversations, or two when the person has fewer than 20.
 - The count finds the work the person repeats across the whole history first: the requests that open several conversations and the tasks asked for in several.
-- Claude reads whole the three newest conversations behind each of them, then the newest, up to 100,000 characters.
+- Claude reads whole the three newest conversations behind each of them, and no other, up to 100,000 characters.
+  They are taken one round at a time, so each gets its newest read whole before any gets a second (Michael's history, 2026-12-17: 9 read whole, at least one for each of 6 tasks).
+  Reading the newest whole as well made a chat read slow and drafted no skill.
   One conversation takes at most 12,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
 - Every other conversation gets one line, up to 100,000 characters: its title, the person's messages, Claude's tool steps and what it wrote, and the first 120 characters of its first message.
   So Claude sorts and tags all of a history of 400 or so, not the newest 330 by title (Michael's history, 2026-12-17: 371 conversations, every one with a line).

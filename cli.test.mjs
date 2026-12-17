@@ -43,14 +43,14 @@ test('count, then page, gives one page with the read and Claude\'s answer in it'
   const c = run(['count', '--dir', 'out', 'projects'], root);
   assert.equal(c.status, 0, c.stderr);
   assert.match(c.stdout, /Read 3 conversations \(3 in Claude Code\)/);
-  assert.match(c.stdout, /3 conversations in full, 0 more as a line each/);
+  assert.match(c.stdout, /0 conversations in full, 3 more as a line each/);
   const savedText = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), saved = JSON.parse(savedText);
   assert.equal(saved.read.conversations, 3);
   assert.equal(saved.read.transcripts, undefined);
   assert.ok(!savedText.includes('and run the tests'), 'read.json holds no prompt text beyond the titles, phrases, and the start of a retyped request');
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
   assert.doesNotMatch(ask, /"tries"/, 'the page shows no things to try, so the request does not ask Claude for them');
-  assert.match(ask, /Person: and run the tests/);
+  assert.match(ask, /First message: keep one sentence per line in the plan/);
   assert.match(ask, /"keep one sentence per line", in 3 conversations/);
 
   fs.writeFileSync(path.join(root, 'out', 'claude.json'), JSON.stringify({
@@ -59,7 +59,7 @@ test('count, then page, gives one page with the read and Claude\'s answer in it'
   const p = run(['page', '--dir', 'out'], root);
   assert.equal(p.status, 0, p.stderr);
   const html = fs.readFileSync(path.join(root, 'out', 'work-with-ai.html'), 'utf8');
-  assert.ok(!html.includes('and run the tests'), 'the page carries no conversation text');
+  assert.ok(!html.includes('and run the tests'), 'the page carries no conversation text beyond titles');
   const filled = html.match(/<script type="application\/json" id="sl-read">([\s\S]*?)<\/script>/);
   assert.ok(filled, 'the read sits in its own script tag');
   const data = JSON.parse(filled[1]);
@@ -170,7 +170,7 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
   assert.match(c.stdout, /2 conversations came from your tool for past chats/);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
-  assert.match(ask, /read some of them whole with your tool for reading a past conversation/);
+  assert.match(ask, /None of them is marked to read whole/);
   assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
   assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');

@@ -43,40 +43,34 @@ test('the read covers the whole history, from the first prompt to today', () => 
   assert.equal(r.prompts, 2);
 });
 
-test('Claude reads the newest conversations whole, each turn with the end of its reply, then older ones by title', () => {
+test('a conversation read whole keeps each turn with the end of its reply', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const store = storeOf([session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'),
+    human('shorter', day(1)), said(day(1), 'x'.repeat(3000) + ' the end.')])]);
+  const t = C.transcriptOf(store.sessions.get('new'));
+  assert.match(t, /^Person: draft the renewal note\nClaude: Here is the note\.\n\nPerson: shorter\nClaude: …x+ the end\.$/);
+  assert.ok(t.length < 1600 + 80, 'a reply keeps its last 1,500 characters');
+});
+
+// Michael (2026-12-17): read whole only the conversations for a skill, and give every other one a line.
+test('with no work the person repeats, no conversation is read whole and every one has a line', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const r = C.finish(storeOf([
-    session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'),
-      human('shorter', day(1)), said(day(1), 'x'.repeat(3000) + ' the end.')]),
+    session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'), human('shorter', day(1)), said(day(1))]),
     ...Array.from({ length: 12 }, (_, i) => session('old' + i, [human('ask ' + i + ' ' + 'y'.repeat(1400), day(10 + i)),
       said(day(10 + i), 'z'.repeat(4000))])),
   ]), NOW);
-  assert.equal(r.titles[0].title, 'draft the renewal note');
-  assert.ok(r.titles[0].whole);
-  assert.match(r.transcripts[0], /^Person: draft the renewal note\nClaude: Here is the note\.\n\nPerson: shorter\nClaude: …x+ the end\.$/);
-  assert.ok(r.transcripts[0].length < 1600 + 80, 'a reply keeps its last 1,500 characters');
   assert.equal(r.titles.length, 13);
-  assert.ok(r.titles.every((t, i) => !!r.transcripts[i] === t.whole));
+  assert.ok(r.titles.every((t) => !t.whole) && r.transcripts.every((t) => !t), 'nothing is read whole');
   const ask = C.promptFor(r);
-  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 2 messages from the person, 1 tool step: Bash\)\nPerson: draft/);
-  assert.match(ask, /"skills":\[\{"retyped":1,"task":0,"conversations":\[1\]/);
-});
-
-test('the whole budget goes to whole conversations before any is reduced to its title', () => {
-  const day = (n) => new Date(NOW - n * 864e5).toISOString();
-  const big = (id, n) => session(id, Array.from({ length: 10 }, (_, i) => human('turn ' + i + ' ' + 'w'.repeat(1400), day(n))));
-  const r = C.finish(storeOf(Array.from({ length: 30 }, (_, i) => big('c' + i, i + 1))), NOW);
-  const whole = r.transcripts.filter(Boolean);
-  const used = whole.reduce((n, t) => n + t.length, 0);
-  assert.ok(used <= 100000 && used > 100000 - 12000, 'the full budget is nearly spent: ' + used);
-  assert.ok(whole.length >= 6 && whole.length < 30);
-  assert.ok(r.titles.slice(0, whole.length).every((t) => t.whole), 'the newest are the ones read whole');
+  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 2 messages from the person, 1 tool step: Bash\)\nFirst message: draft the renewal note/);
+  assert.match(ask, /Each has one line/);
+  assert.ok(ask.length < 20000, 'a read of lines is short: ' + ask.length);
 });
 
 test('one very long conversation keeps its first turns and its last, and says how many it left out', () => {
   const asks = Array.from({ length: 60 }, (_, i) => human('step ' + i + ' ' + 'v'.repeat(1000)));
-  const r = C.finish(storeOf([session('long', asks)]), NOW);
-  const t = r.transcripts[0];
+  const t = C.transcriptOf(storeOf([session('long', asks)]).sessions.get('long'));
   assert.ok(t.length <= 12000 + 40);
   assert.match(t, /^Person: step 0 /);
   assert.match(t, /\[\d+ turns left out\]/);
@@ -229,10 +223,12 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
   const chat = C.promptFor(r);
-  assert.ok(chat.includes('"read": one entry for every conversation with an id that you read whole'));
-  assert.match(chat, /Read 25 of them whole, or all of them if there are fewer, then stop/, 'a chat read reaches past a few chats');
-  assert.match(chat, /first every one marked "read this one whole"/, 'chats behind repeated work are read first');
-  assert.match(chat, /Count the messages and steps; never estimate them/);
+  assert.match(chat, /None of them is marked to read whole/, 'with no work the person repeats, no chat is read');
+  r.titles[0].focus = true;
+  const marked = C.promptFor(r);
+  assert.ok(marked.includes('"read": one entry for every conversation with an id that you read whole'));
+  assert.match(marked, /read whole, with your tool for reading a past conversation, the chat marked "read this one whole", and no other/);
+  assert.match(marked, /Count the messages and steps; never estimate them/);
 });
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
