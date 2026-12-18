@@ -71,6 +71,9 @@ work-with-ai count --dir work-with-ai --chats work-with-ai/chats.json PATH...
 
 It writes `work-with-ai/read.json`, `work-with-ai/ask-claude.txt`, and `work-with-ai/saved-read.json`.
 If it reports a problem, tell the person in plain words and help them fix it.
+Once it has run, tell the person in one line what it counted, from its first line of output: how many conversations, and since when.
+Then say that the rest takes a few minutes, while you read them.
+A big history leaves the person minutes with nothing to look at otherwise (Tim, 2026-12-18).
 
 ## 4. Write the read's words
 
