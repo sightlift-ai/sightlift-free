@@ -584,9 +584,10 @@ test('a message another session or a script sent is not the person\'s, so it sta
   const u = { input_tokens: 1000, output_tokens: 1000 };
   const sent = [
     { turnOrigin: 'host_synthetic' }, { turnOrigin: 'sdk' }, { entrypoint: 'sdk-cli' }, { turnOrigin: 'host_synthetic' },
-    { turnOrigin: 'sdk' }, { entrypoint: 'sdk-ts' }, { turnOrigin: 'host_synthetic' },
+    { turnOrigin: 'sdk' }, { entrypoint: 'sdk-ts' }, { turnOrigin: 'host_synthetic' }, { turnOrigin: 'peer' },
   ].map((extra, i) => session('w' + i, [human(brief, day(i + 1), extra), reply('msg_w' + i, 'claude-opus-5-5', u, day(i + 1))]));
-  // One of them the person then typed in, so it is a conversation, with no first message of theirs.
+  // A session another session or a workflow started is the person's only once they type in it (Michael, 2026-12-18):
+  // one they ignore, or a workflow's dozens of agents, stay out. One of them the person then typed in, so it is a conversation, with no first message of theirs.
   const steered = session('steer', [human(brief, day(9), { turnOrigin: 'host_synthetic' }),
     human('Background (from the session that started this one): more of the plan', day(9)),
     human('yes, go ahead and build the export button', day(9))]);
@@ -595,7 +596,7 @@ test('a message another session or a script sent is not the person\'s, so it sta
   assert.equal(r.prompts, 1, 'only the message the person typed counts');
   assert.equal(r.retyped.length, 0);
   assert.equal(r.titles[0].title, 'yes, go ahead and build the export button');
-  assert.equal(r.models.list[0].replies, 7, 'the sessions the person never typed in still count toward spend');
+  assert.equal(r.models.list[0].replies, 8, 'the sessions the person never typed in still count toward spend');
   assert.ok(!C.promptFor(r).includes('S14g'));
 });
 
@@ -770,6 +771,24 @@ test('the grade sizes each conversation against its model, prices re-reading in 
   assert.equal(g.current.shout, 1);
   assert.equal(g.current.think, 1);
   assert.doesNotMatch(JSON.stringify(g), /think hard|IMPORTANT|rename/, 'the grade keeps which conversations hold a habit, never the words');
+});
+
+// Michael (2026-12-18): "Act as…" and "You are…" are no fault, since Anthropic still lists a role as a technique, but worth a tip.
+test('a role at the start of an ask is a tip on the prompting check, never a fault, and never in the score', () => {
+  const asks = ['Act as a senior marketer and draft the launch email', 'You are an expert copy editor. Tighten this paragraph',
+    "you're a world-class product strategist. Critique the plan", 'You are right, rename it', "you're a lifesaver, now do the next one",
+    'Please act as my tax advisor and list what I can deduct'];
+  const sessions = asks.concat(Array.from({ length: 8 }, (_, i) => 'rename the file ' + i))
+    .map((t, i) => session('r' + i, [human(t), reply('msg_r' + i, 'claude-sonnet-5-5', { input_tokens: 100, output_tokens: 100 })]));
+  const r = C.finish(storeOf(sessions), NOW);
+  assert.equal(r.grade.current.role, 4, 'four open with a role; "You are right" and "a lifesaver" are not roles');
+  const out = C.grade(r, { tags: [] }), p = out.cards.find((c) => c.id === 'prompting');
+  assert.equal(p.kind, 'strength', 'a role is no prompting habit to fix');
+  assert.equal(p.hero.value, '0');
+  assert.match(p.tip.text, /^You opened 4 conversations with “Act as…” or “You are…”\. A role still works\./);
+  assert.doesNotMatch(p.tip.text + p.tip.short, /\u2014/);
+  assert.equal(out.dims.find((d) => d.name === 'Sophistication').tip, p.tip);
+  assert.doesNotMatch(JSON.stringify(r.grade), /marketer|copy editor|tax advisor/, 'the read keeps which conversations, never the words');
 });
 
 test('the grade orders its cards by a score it never shows, cites an Anthropic page on each, and puts the biggest change in the story', () => {

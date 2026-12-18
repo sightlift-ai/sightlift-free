@@ -1389,6 +1389,9 @@ em.free { font-style: normal; }
 .gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
 .gr-sum-ok { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
 .gr-sum-ok .gi { color: var(--gr-benefit); margin: 1px 2px 0; }
+.gr-sum-tip { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--st) 22%, transparent); font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.gr-tip { background: var(--panel); border-left: 4px solid var(--gr-look); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 8px; }
+.gr-tip b.gr-lab { color: var(--gr-look); }
 .gr-sum { --st: var(--gr-benefit); display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 12px 16px; border-radius: 12px;
   background: color-mix(in srgb, var(--st) 9%, var(--panel)); box-shadow: inset 4px 0 0 var(--st), inset 0 0 0 1px color-mix(in srgb, var(--st) 26%, transparent); }
 .gr-sum.change { --st: var(--gr-cost); } .gr-sum.look { --st: var(--gr-look); }
@@ -3569,6 +3572,8 @@ self.onmessage = async function (ev) {
       }
       // With nothing to do, the green box holds what goes well as plain lines: the rows below already carry the checks.
       if (!sm.better) sm.good.forEach(function (t) { SM.appendChild(el('p', 'gr-sum-ok', t)); });
+      // A coaching tip, never a fault, closes a box with nothing to fix; with an order, it waits in its check.
+      if (!sm.better && d.tip) SM.appendChild(el('p', 'gr-sum-tip', d.tip.short));
       A.appendChild(SM);
     }
     // Every check starts closed, so the summary reads first (Michael, 2026-12-18); a click opens one at a time.
@@ -3651,6 +3656,21 @@ self.onmessage = async function (ev) {
       Y.appendChild(YH);
       Y.appendChild(el('span', null, c.why));
       A.appendChild(Y);
+    }
+    if (c.tip) {
+      var TP = el('div', 'gr-tip');
+      var TH = el('b', 'gr-lab');
+      TH.appendChild(gi('find'));
+      TH.appendChild(el('span', null, 'Tip'));
+      TP.appendChild(TH);
+      TP.appendChild(el('span', null, c.tip.text));
+      if (c.tip.titles.length) {
+        var tb = el('button', 'lnk', 'See them');
+        tb.type = 'button';
+        tb.addEventListener('click', function () { drill({ ns: c.tip.titles, label: 'Opened with a role' }); });
+        TP.appendChild(tb);
+      }
+      A.appendChild(TP);
     }
     if (c.next) {
       var D = el('div', 'gr-next');
@@ -6593,7 +6613,7 @@ self.onmessage = async function (ev) {
       $('commitNote').textContent = (r.span.days > 84 ? num(weekly(x.byDay, 12, r.span.to).reduce(function (a, b) { return a + b; }, 0)) + ' in the last 12 weeks.'
         : plural(x.commit, 'commit', 'commits') + ' since ' + day(r.span.from, years) + '.') +
         ' Only commits Claude made in Claude Code conversations you started on this computer. Commits you made yourself, or in other tools, are not here' +
-        (ew.commits ? ', nor the ' + num(ew.commits) + ' made in sessions an app, a schedule or another session started.' : '.');
+        (ew.commits ? ', nor the ' + num(ew.commits) + ' made in sessions you never typed in, which an app, a schedule or another session started.' : '.');
     }
     $('commitChart').parentNode.hidden = !x;
     $('shipLine').hidden = !x || !x.convsWithCommit;

@@ -1167,6 +1167,9 @@
   var SHOUT = /\b(IMPORTANT|CRITICAL|NEVER|ALWAYS|MUST)\b|\b[A-Z]{3,}\s+[A-Z]{3,}\s+[A-Z]{3,}\b/;
   var THINK = /\b(think (really )?hard(er)?|be thorough)\b/i;
   var NUDGE = /\b(don'?t be lazy|do not be lazy|loop until( it'?s)? done|keep going until)\b/i;
+  // A role at the start of an ask, as in "Act as a senior marketer" or "You are an expert editor".
+  // No fault: Anthropic still lists a role as a technique. The read coaches it as a tip, never in the score (Michael, 2026-12-18).
+  var ROLE = /^\s*(?:please\s+)?(?:act as|you are|you're|pretend (?:to be|you(?:'re| are))|imagine (?:you(?:'re| are)))\s+(?:an?\s+|the\s+|my\s+|our\s+)?(?:[\w-]+\s+){0,3}?(?:expert|specialist|consultant|analyst|engineer|developer|programmer|writer|copywriter|editor|marketer|manager|coach|teacher|tutor|lawyer|attorney|designer|strategist|researcher|scientist|recruiter|advis[eo]r|architect|assistant|professor|reviewer|auditor|accountant|planner|officer|director|executive|ceo|cto|cfo)s?\b/i;
   // A command that checks work: a test runner, a type check, or a linter.
   var CHECK_CMD = /\b(test|tests|pytest|jest|vitest|mocha|rspec|phpunit|playwright|tsc|eslint|ruff|mypy|lint|cargo check|go vet)\b/;
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -1264,7 +1267,7 @@
       return { model: x.model, replies: x.last30, status: st.status, to: st.to };
     });
     // The person's own words: never kept, only which conversations hold a habit.
-    var habit = { checked: 0, shout: [], think: [], nudge: [] };
+    var habit = { checked: 0, shout: [], think: [], nudge: [], role: [] };
     var typed = convs.filter(function (c) { return !c.listed || c.counted; }), coding = [], untested = [], complex = [], short = [], multi = 0;
     var longChats = [], chats = 0, lengths = [0, 0, 0, 0];
     var think = { measured: 0, over: [], under: [] }, plan = { used: 0, big: 0, unplanned: [] }, web = { convs: 0, checked: 0, unchecked: [] };
@@ -1275,6 +1278,7 @@
       if (own.some(function (p) { return SHOUT.test(p.text); })) habit.shout.push(c);
       if (own.some(function (p) { return THINK.test(p.text); })) habit.think.push(c);
       if (own.some(function (p) { return NUDGE.test(p.text); })) habit.nudge.push(c);
+      if (own.some(function (p) { return ROLE.test(p.text); })) habit.role.push(c);
       if (c.prompts.length >= 2) multi += 1;
       if (c.listed) {
         chats += 1;
@@ -1366,7 +1370,7 @@
       efficiency: { usd: models.usd, longUncompacted: longRead.convs.length, longCompacted: longCompacted.length, rereadUsd: round(longRead.usd), tokens: allTokens, rereadTokens: longRead.tokens,
         titles: nums(longRead.convs), chats: chats, chatLengths: lengths, longChats: longChats.length, longChatTitles: nums(longChats) },
       current: { recent: recent, checked: habit.checked, shout: habit.shout.length, think: habit.think.length, nudge: habit.nudge.length,
-        shoutTitles: nums(habit.shout), thinkTitles: nums(habit.think), nudgeTitles: nums(habit.nudge) },
+        shoutTitles: nums(habit.shout), thinkTitles: nums(habit.think), nudgeTitles: nums(habit.nudge), role: habit.role.length, roleTitles: nums(habit.role) },
       habits: { conversations: typed.length, multi: multi, coding: coding.length, untested: untested.length, untestedTitles: nums(untested),
         complex: complex.length, short: short.length, shortTitles: nums(short) },
       // Connectors are counted, never named, as toolsOf leaves them out: a name says which ones the person has.
@@ -1475,8 +1479,8 @@
         if (subR) subR.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
         runs.push(s);
       }
-      // A session the person never typed in, started by another session or a script, is no conversation of theirs,
-      // but its spend is spend all the same.
+      // A session the person never typed in, started by another session, a workflow or a script, is no conversation of theirs,
+      // but its spend is spend all the same. Once they type in it, it is theirs (Michael, 2026-12-18).
       if (!s.prompts.length) {
         if (s.sent && !s.scheduled) {
           var subS = store.subagents.get(s.id);
@@ -2903,13 +2907,21 @@
       (PICK[d] || []).map(function (id) { return cards.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean).slice(0, 3).forEach(function (c) { kept.push(c); });
     });
     cards = cards.filter(function (c) { return kept.indexOf(c) >= 0; });
+    // The role tip sits on the check about how asks start, or on the prompting check, whichever shows.
+    if (cur.role >= 2) {
+      var tipOn = cards.filter(function (c) { return c.id === 'opening'; })[0] || cards.filter(function (c) { return c.id === 'prompting'; })[0];
+      if (tipOn) tipOn.tip = { n: cur.role, titles: cur.roleTitles || [],
+        text: 'You opened ' + plural(cur.role, 'conversation', 'conversations') + ' with “Act as…” or “You are…”. A role still works. Claude does more with who the work is for and what good looks like.',
+        short: 'Tip: tell Claude who the work is for and what good looks like, not only who to be.' };
+    }
     var dims = DIMENSIONS.map(function (d) {
       var order = { change: 0, look: 1, strength: 2, none: 3 };
       var checks = cards.filter(function (c) { return c.dim === d; }).sort(function (a, b) { return order[a.kind] - order[b.kind] || rank(a) - rank(b); });
       if (!checks.length) return null;
       var fix = checks.filter(function (c) { return c.kind === 'change'; }), lk = checks.filter(function (c) { return c.kind === 'look'; });
       var ok = checks.filter(function (c) { return c.kind === 'strength'; }), judged = fix.length + lk.length + ok.length;
-      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged) };
+      var tipped = checks.filter(function (c) { return c.tip; })[0];
+      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged), tip: tipped ? tipped.tip : null };
     }).filter(Boolean);
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
     function summaryOf(fix, lk, ok, judged) {

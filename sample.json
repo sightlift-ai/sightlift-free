@@ -1380,7 +1380,13 @@
     "thinkTitles": [
      13
     ],
-    "nudgeTitles": []
+    "nudgeTitles": [],
+    "role": 3,
+    "roleTitles": [
+     7,
+     18,
+     31
+    ]
    },
    "habits": {
     "conversations": 42,
