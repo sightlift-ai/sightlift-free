@@ -1099,12 +1099,14 @@
   var CHEAPER = 'sonnet-5-5';
   function saverOf(convs, total) {
     var seen = new Set(), sonnet = PRICES.filter(function (p) { return p[0] === CHEAPER; })[0];
-    var quick = { conversations: 0, usd: 0, cheaper: 0, models: {} }, long = { conversations: 0, usd: 0 };
+    var quick = { conversations: 0, usd: 0, cheaper: 0, models: {} }, long = { conversations: 0, usd: 0, tokens: 0 }, all = 0;
     convs.forEach(function (c) {
       var tier = complexityOf(c.prompts.length, c.steps), hit = false, deep = false;
       c.usage.forEach(function (u, id) {
         if (seen.has(id)) return;
         seen.add(id);
+        all += u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h;
+        if (tier === 'Deep') long.tokens += u.cacheRead;
         var p = priceOf(u.model);
         if (!p) return;
         if ((tier === 'Simple' || tier === 'Medium') && p[1] > sonnet[1]) {
@@ -1126,7 +1128,9 @@
     var round = function (x) { return Math.round(x * 100) / 100; };
     var pick = [];
     if (saves >= floor) pick.push({ kind: 'model', usd: round(saves), conversations: quick.conversations, spent: round(quick.usd), model: top, to: 'claude-' + CHEAPER });
-    if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations });
+    // `share` is the part of all the person's tokens that went to re-reading: on a flat plan it is what fills the usage limit sooner,
+    // which a person feels where a dollar figure means little to them (Tim and Alex, 2026-12-17 and 18).
+    if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations, share: all ? Math.round(100 * long.tokens / all) / 100 : 0 });
     pick.sort(function (a, b) { return b.usd - a.usd; });
     return pick[0] || null;
   }

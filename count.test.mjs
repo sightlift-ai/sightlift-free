@@ -390,7 +390,7 @@ test('the one change that cuts spend most is named, with its basis, and a small 
   assert.deepEqual(one.saver, { kind: 'model', usd: 8, conversations: 1, spent: 16, model: 'claude-opus-5-5', to: 'claude-sonnet-5-5' });
   // A hundred million cache reads at 5% of $4 is $20 of re-reading, more than the $8 the model would save.
   const both = C.finish(storeOf([quick('q'), deep]), NOW);
-  assert.deepEqual(both.saver, { kind: 'long', usd: 20, conversations: 1 });
+  assert.deepEqual(both.saver, { kind: 'long', usd: 20, conversations: 1, share: 0.96 });
   const small = C.finish(storeOf([session('s', [human('rename the file'), reply('msg_s', 'claude-opus-5-5', { input_tokens: 1000000, output_tokens: 0 })])]), NOW);
   assert.equal(small.saver, null, 'a $2 saving is under the $5 floor');
   const sonnet = C.finish(storeOf([session('t', [human('rename the file'), reply('msg_t', 'claude-sonnet-5-5', { input_tokens: 9000000, output_tokens: 0 })])]), NOW);

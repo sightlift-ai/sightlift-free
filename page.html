@@ -5673,6 +5673,10 @@ self.onmessage = async function (ev) {
     if (v.kind === 'model') return { hero: money(v.usd), big: 'worth of tokens saved, with Sonnet on your quick conversations',
       line: plural(v.conversations, 'quick conversation', 'quick conversations') + ' ran on ' + modelName(v.model) + '. Sonnet does quick work for less. An estimate at API list prices, not what you paid: your Claude plan bills differently.',
       short: 'Running your ' + plural(v.conversations, 'quick conversation', 'quick conversations') + ' on Sonnet instead of ' + modelName(v.model) + ' would have saved ' + money(v.usd) + ' worth of tokens, an estimate.' };
+    // Said as a share of the person's tokens, which is what fills a plan's usage limit; the list-price figure follows (Tim, 2026-12-18: "I'm a mega thread guy").
+    if (v.share >= 0.05) return { hero: Math.round(100 * v.share) + '%', big: 'of your tokens went to Claude re-reading long conversations',
+      line: 'Every reply in a long conversation re-reads all of it. On a Claude plan, that is what brings your usage limit sooner. Type /clear when the task changes, and the next reply starts light. (' + money(v.usd) + ' worth at API list prices.)',
+      short: Math.round(100 * v.share) + '% of your tokens went to Claude re-reading ' + plural(v.conversations, 'long conversation', 'long conversations') + '. Type /clear when the task changes.' };
     return { hero: money(v.usd), big: 'worth of tokens went to Claude re-reading long conversations',
       line: 'In ' + plural(v.conversations, 'long conversation', 'long conversations') + ', valued at API list prices, not what you paid: your Claude plan bills differently. Start a new conversation when the task changes, and the re-reading starts over.',
       short: money(v.usd) + ' worth of tokens went to Claude re-reading ' + plural(v.conversations, 'long conversation', 'long conversations') + '. Start a new one when the task changes.' };
