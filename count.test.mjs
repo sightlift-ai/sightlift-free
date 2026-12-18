@@ -916,7 +916,7 @@ test('Governance counts keys, IDs and card numbers the person sent, and risky ac
   assert.deepEqual(rc.found.map((f) => [f.label, f.titles.length]), [['Secret files Claude opened', 1], ['Commands that can lose work', 2]]);
   // Each dimension sums itself up from its own checks: how it stands, what goes well, and what to do first.
   const gov = rg.dims.find((d) => d.name === 'Governance');
-  assert.match(gov.summary.verdict, /fix|Nailing/);
+  assert.match(gov.summary.verdict, /fix|All good/);
   assert.equal(gov.summary.onTrack, undefined, 'no "N of M checks" count');
   assert.equal(gov.summary.better.text, 'Block Claude from reading .env and key files.', 'the first step is a short order');
   assert.ok(rg.dims.every((d) => d.checks.length <= 3), 'three checks a dimension at most');

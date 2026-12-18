@@ -1310,19 +1310,15 @@ tr.pick td { background: var(--track); }
 .gr-chart { display: flex; flex-direction: column; gap: 8px; }
 .gr-grid.dims { align-items: start; gap: 20px; }
 /* The dimension cards borrow the story's look: a tint each, a tilted sticker, a soft glow and the dotted grid. */
-.gr-card.dimc { --acc: #F08A24; --kick: #A8590F; --tint: #FDE3C6; --tintbg: var(--tint);
+.gr-card.dimc { --acc: #8195DE; --kick: #4A5BB0; --tint: #E6EAF9; --tintbg: var(--tint);
   position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; padding: 20px 20px 10px; gap: 14px;
   box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); transition: transform .2s, box-shadow .2s; }
 .gr-card.dimc:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 24px 40px -24px rgba(43,39,34,.5); }
 .gr-card.dimc::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; z-index: -1; pointer-events: none;
-  background: radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--tintbg) 90%, transparent), transparent 72%),
-    radial-gradient(rgba(43,39,34,.13) 1px, transparent 1.4px) 0 0 / 18px 18px;
+  background: radial-gradient(rgba(43,39,34,.11) 1px, transparent 1.4px) 0 0 / 18px 18px;
   -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
-.gr-card.dimc.t1 { --acc: #F08A24; --kick: #A8590F; --tint: #FDE3C6; }
-.gr-card.dimc.t2 { --acc: #F0654A; --kick: #B8432C; --tint: #FCD9CF; }
-.gr-card.dimc.t3 { --acc: #8195DE; --kick: #4A5BB0; --tint: #DFE5F8; }
-.gr-card.dimc.t4 { --acc: #3BBFAD; --kick: #23786C; --tint: #CFEFE9; }
-.gr-card.dimc.t5 { --acc: #4BC47D; --kick: #2E7D4F; --tint: #D5F2E0; }
+/* Every dimension wears one periwinkle, so green, orange and red only ever mean how a check stands (Michael, 2026-12-18). */
+.gr-card.dimc.t1, .gr-card.dimc.t2, .gr-card.dimc.t3, .gr-card.dimc.t4, .gr-card.dimc.t5 { --acc: #8195DE; --kick: #4A5BB0; --tint: #E6EAF9; }
 :root[data-theme="dark"] .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); } }
 .gr-card.dimc .gr-head { align-items: center; gap: 14px; }
@@ -1365,8 +1361,7 @@ tr.pick td { background: var(--track); }
 .gr-over-t { --acc: #F08A24; --tint: #FDE3C6; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 14px; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit;
   background: color-mix(in srgb, var(--tint) 55%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); transition: transform .15s, box-shadow .15s; }
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
-.gr-over-t.t1 { --acc: #F08A24; --tint: #FDE3C6; } .gr-over-t.t2 { --acc: #F0654A; --tint: #FCD9CF; } .gr-over-t.t3 { --acc: #8195DE; --tint: #DFE5F8; }
-.gr-over-t.t4 { --acc: #3BBFAD; --tint: #CFEFE9; } .gr-over-t.t5 { --acc: #4BC47D; --tint: #D5F2E0; }
+.gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
 .gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
@@ -1384,16 +1379,30 @@ tr.pick td { background: var(--track); }
 @keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 70%, transparent), 0 18px 34px -26px rgba(43,39,34,.45); } 100% { box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); } }
 .gr-card.dimc.flash { animation: gr-flash 1.4s ease-out; }
 .gr-pill { display: inline-flex; align-items: center; gap: 6px; }
-.gr-pill .gi.badge { width: 16px; height: 16px; background: currentColor; } .gr-pill .gi.badge svg { width: 11px; height: 11px; color: #FFFFFF; stroke: #FFFFFF; }
+.gr-pill .gi.badge { width: 16px; height: 16px; background: var(--gr-base); } .gr-pill .gi.badge svg { width: 11px; height: 11px; stroke: #FFFFFF; }
+.gr-pill.change .gi.badge { background: var(--gr-cost); } .gr-pill.look .gi.badge { background: var(--gr-look); } .gr-pill.strength .gi.badge { background: var(--gr-benefit); }
+.gr-over-t.change .gr-pill .gi.badge { background: #C0392F; } .gr-over-t.strength .gr-pill .gi.badge { background: #23784A; }
 .gr-sum-do { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.35; }
 .gr-sum-do b { font-weight: 800; }
 .gr-sum-do .gi.badge { margin-top: -1px; }
 .gr-sum-do.change .gi.badge { background: var(--gr-cost); } .gr-sum-do.look .gi.badge { background: var(--gr-look); } .gr-sum-do.strength .gi.badge { background: var(--gr-benefit); }
 .gr-sum-do.strength b { color: var(--gr-benefit); }
-.gr-sum-ok { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
+.gr-sum-ok { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
 .gr-sum-ok .gi { color: var(--gr-benefit); margin: 1px 2px 0; }
-.gr-sum { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tintbg) 55%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); }
+.gr-sum { --st: var(--gr-benefit); display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 12px 16px; border-radius: 12px;
+  background: color-mix(in srgb, var(--st) 9%, var(--panel)); box-shadow: inset 4px 0 0 var(--st), inset 0 0 0 1px color-mix(in srgb, var(--st) 26%, transparent); }
+.gr-sum.change { --st: var(--gr-cost); } .gr-sum.look { --st: var(--gr-look); }
+.gr-sum-from { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin: -2px 0 0 30px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 600 12.5px var(--sans); color: var(--muted); }
+.gr-sum-from b { font-weight: 700; color: var(--text); }
+.gr-sum-from svg { width: 12px; height: 12px; }
+.gr-sum-from:hover b { text-decoration: underline; }
+/* The checks under the box are its detail: a small heading, and the check the order comes from marked in the box's colour. */
+.gr-checks-h { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.gr-checks-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.gr-check.src > .gr-ctop { margin: 0 -8px; padding-left: 8px; padding-right: 8px; width: calc(100% + 16px); border-radius: 10px; background: color-mix(in srgb, var(--gr-cost) 9%, transparent); }
+.gr-check.src.look > .gr-ctop { background: color-mix(in srgb, var(--gr-look) 10%, transparent); }
 /* A benchmark drawn with the person on it: Gallup's bands, or a scale with published marks. */
 .gr-bands { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; }
 .gr-bands > span { position: relative; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--gr-base) 30%, var(--panel)); min-width: 0; white-space: nowrap; overflow: hidden; }
@@ -3409,11 +3418,12 @@ self.onmessage = async function (ev) {
     w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + GI[name] + '"/></svg>';
     return w;
   }
-  // A dimension's state as a pill: a happy check when it is nailing it, else what is left to do.
+  // A dimension's state as a pill: a check badge alone when all is well, else the badge and what is left to do (Michael, 2026-12-18: icons, no words).
   function dimPill(d, kind) {
-    var P = el('span', 'gr-pill ' + kind);
+    var P = el('span', 'gr-pill ' + kind + (d.fix || d.look ? '' : ' ok'));
     P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'look' ? 'look' : 'alert', 'badge'));
-    P.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look ? d.look + ' to check' : 'Nailing it'));
+    if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look + ' to check'));
+    else { P.setAttribute('role', 'img'); P.setAttribute('aria-label', 'All good'); P.title = 'All good'; }
     return P;
   }
   function renderGrade() {
@@ -3504,30 +3514,39 @@ self.onmessage = async function (ev) {
     // A few words on the dimension as a whole, above its checks: how it stands, what goes well, and what to do first.
     var sm = d.summary;
     if (sm) {
-      var SM = el('div', 'gr-sum ' + kind);
-      // The one thing to do leads, as an order; what goes well follows, each with a check.
+      // The box wears the dimension's state, never its tint, so an order never sits on green (Michael, 2026-12-18).
+      var SM = el('div', 'gr-sum ' + (sm.better ? (sm.better.label === 'Check' ? 'look' : 'change') : 'strength'));
       if (sm.better) {
+        // The one thing to do, as an order, and a link to the check below it comes from.
         var BT = el('p', 'gr-sum-do ' + (sm.better.label === 'Check' ? 'look' : 'change'));
         BT.appendChild(gi('arrow', 'badge'));
         BT.appendChild(el('b', null, sm.better.text));
         SM.appendChild(BT);
+        var FR = el('button', 'gr-sum-from');
+        FR.type = 'button';
+        FR.appendChild(el('span', null, 'From'));
+        FR.appendChild(el('b', null, sm.better.title));
+        FR.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+        FR.addEventListener('click', function () { gradeOpen[d.name] = sm.better.id + '|' + sm.better.title; renderGrade(); });
+        SM.appendChild(FR);
       } else {
-        var NV = el('p', 'gr-sum-do strength');
-        NV.appendChild(gi('check', 'badge'));
-        NV.appendChild(el('b', null, sm.verdict));
-        SM.appendChild(NV);
       }
-      sm.good.forEach(function (t) {
-        var GW = el('p', 'gr-sum-ok');
-        GW.appendChild(gi('check'));
-        GW.appendChild(el('span', null, t));
-        SM.appendChild(GW);
-      });
+      // What goes well shows in the box only when there is nothing to do; otherwise the green rows below say it.
+      // With nothing to do, the green box holds what goes well as plain lines: the rows below already carry the checks.
+      if (!sm.better) sm.good.forEach(function (t) { SM.appendChild(el('p', 'gr-sum-ok', t)); });
       A.appendChild(SM);
     }
     // Every check starts closed, so the summary reads first (Michael, 2026-12-18); a click opens one at a time.
     var open = gradeOpen.hasOwnProperty(d.name) ? gradeOpen[d.name] : '', L = el('div', 'gr-checks');
-    d.checks.forEach(function (c) { L.appendChild(checkRow(d.name, c, checkKey(c) === open)); });
+    // The checks are the detail behind the box: a small heading says so, and the check the order comes from is marked.
+    var LH = el('div', 'gr-checks-h');
+    LH.appendChild(el('span', null, 'What we checked'));
+    L.appendChild(LH);
+    d.checks.forEach(function (c) {
+      var row = checkRow(d.name, c, checkKey(c) === open);
+      if (sm && sm.better && c.id === sm.better.id && c.title === sm.better.title) row.classList.add('src');
+      L.appendChild(row);
+    });
     A.appendChild(L);
     return A;
   }

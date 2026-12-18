@@ -2214,8 +2214,8 @@
     'Kinds of work you bring to Claude': 'Try Claude on one new kind of work this week.'
   };
   // What each dimension asks, in a line under its name.
-  var DIM_LINES = { Efficiency: 'The right model for each job, and no wasted reading.', Sophistication: 'Habits that get better work out of Claude.',
-    Reuse: 'Repeat work handed to Claude, to do your way.', Adoption: 'Claude in your everyday work.', Governance: 'What Claude can reach, and what you share with it.' };
+  var DIM_LINES = { Efficiency: 'Right model, less re-reading', Sophistication: 'How you work with Claude',
+    Reuse: 'Repeat work, done once', Adoption: 'Claude in your workday', Governance: 'What Claude can reach' };
   // How a person works with Claude, by the Anthropic Economic Index's five patterns.
   // "Directive" hands Claude a task to finish with little back and forth: 32% of Claude.ai conversations in November 2025 (January 2026 report),
   // and 43.8% of Claude Code conversations in April 2025 (Anthropic, Claude Code and software development, April 2025).
@@ -2680,12 +2680,12 @@
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
     function summaryOf(fix, lk, ok, judged) {
       var first = function (t) { return String(t || '').split(/(?<=\.) /)[0]; };
-      var verdict = !fix.length ? (lk.length ? 'Nailing it, with ' + plural(lk.length, 'thing', 'things') + ' to check.' : 'Nailing it.')
+      var verdict = !fix.length ? (lk.length ? 'All good, with ' + plural(lk.length, 'thing', 'things') + ' to check.' : 'All good.')
         : fix.length === 1 ? 'Good, with one thing to fix.' : fix.length >= ok.length ? 'Room to improve.' : 'Mostly good, with ' + fix.length + ' things to fix.';
       var out = { verdict: verdict, good: ok.map(function (c) { return c.good; }).filter(Boolean).slice(0, 2) };
       // The thing to do first says what it found, then the step, so it reads on its own.
-      if (fix.length) out.better = { label: fix.length > 1 ? 'Start with' : 'Do better', found: fix[0].finding, text: fix[0].act };
-      else if (lk.length) out.better = { label: 'Check', found: lk[0].finding, text: lk[0].act };
+      if (fix.length) out.better = { label: fix.length > 1 ? 'Start with' : 'Do better', found: fix[0].finding, text: fix[0].act, id: fix[0].id, title: fix[0].title };
+      else if (lk.length) out.better = { label: 'Check', found: lk[0].finding, text: lk[0].act, id: lk[0].id, title: lk[0].title };
       return out;
     }
     var top = cards.filter(function (c) { return c.kind === 'change' && c.story; })[0] || null;

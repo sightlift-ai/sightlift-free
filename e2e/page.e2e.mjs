@@ -267,7 +267,8 @@ test('the report has no Ask tab, and every tab opens', async () => {
   for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
     assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
   }
-  assert.match(await o.f.textContent('#pane-grade'), /Nailing it/);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /Nailing|On track/, 'all-good is a check badge, not words');
+  assert.ok(await o.f.locator('#gradeCards .gr-pill.ok[aria-label="All good"] .gi.badge').count() >= 1, 'an all-good dimension shows a check badge');
   // The tiles wear their state: green when nailing it, red with something to fix (Michael, 2026-12-18).
   const tileBg = (k) => o.f.locator('.gr-over-t.' + k).first().evaluate((e) => getComputedStyle(e).backgroundColor);
   if (await o.f.locator('.gr-over-t.strength').count() && await o.f.locator('.gr-over-t.change').count()) {
@@ -302,6 +303,16 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
   assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
   assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
+  // The order names the check it comes from, a click opens that check, and the box is never green when it holds one.
+  const reuseFrom = o.f.locator('[data-dim="Reuse"] .gr-sum-from');
+  if (await reuseFrom.count()) {
+    const from = (await reuseFrom.locator('b').textContent()).trim();
+    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.src .gr-ct').textContent(), new RegExp(from));
+    assert.equal(await o.f.locator('[data-dim="Reuse"] .gr-sum.strength').count(), 0);
+    await reuseFrom.click();
+    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.open .gr-ct').textContent(), new RegExp(from));
+  }
+  assert.equal(await o.f.locator('#gradeCards .gr-checks-h').count(), 5, 'each list of checks is labelled');
   await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
   await govCard.locator('.gr-check.open .gr-found button.lnk').first().click();
   await o.f.waitForSelector('#drill:not([hidden])');
