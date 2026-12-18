@@ -551,6 +551,12 @@ table.t .sub { display: block; font-size: 12.5px; }
 .metric-row[hidden] { display: none; }
 .metric-k { font-size: 13px; color: var(--muted); }
 .metric-note { font-size: 13px; color: var(--muted); }
+.metric-part { display: inline-flex; align-items: center; gap: 10px; margin-right: 14px; }
+.metric-part[hidden] { display: none; }
+.auto-note { font-size: 14px; color: var(--muted); margin: -4px 0 14px; }
+.auto-note button { font: inherit; color: var(--ink); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+#autoList tr { cursor: pointer; }
+#autoList .auto-kind { display: block; font-size: 12px; color: var(--muted); }
 .toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--panel-2); }
 .toggle button { border: 0; background: none; font: 600 11px var(--sans); padding: 3px 9px; border-radius: 5px; color: var(--muted); cursor: pointer; }
 .toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -1903,9 +1909,16 @@ em.free { font-style: normal; }
     </div>
 
     <div class="pane" id="pane-explore" hidden>
-      <div class="metric-row" id="metricSwitch" hidden><span class="metric-k">Count by</span>
-        <span class="toggle" data-mode="metric"><button type="button" aria-pressed="true" data-v="conversations">Conversations</button><button type="button" aria-pressed="false" data-v="tokens">Tokens</button></span>
+      <div class="metric-row" id="metricSwitch" hidden>
+        <span class="metric-part" id="viewPart" hidden><span class="metric-k">Show</span>
+          <span class="toggle" data-mode="view"><button type="button" aria-pressed="true" data-v="own">Your work</button><button type="button" aria-pressed="false" data-v="auto">Automated</button><button type="button" aria-pressed="false" data-v="both">Both</button></span></span>
+        <span class="metric-part" id="metricPart" hidden><span class="metric-k">Count by</span>
+          <span class="toggle" data-mode="metric"><button type="button" aria-pressed="true" data-v="conversations">Conversations</button><button type="button" aria-pressed="false" data-v="tokens">Tokens</button></span></span>
         <span class="metric-note" id="metricNote" hidden></span></div>
+      <p class="auto-note" id="autoNote" hidden></p>
+      <div class="panel" id="autoPanel" hidden><h2>Your automations<span class="ib" tabindex="0" role="note" aria-label="Work a program started, not you: a scheduled task, or the same message sent on a clock, again and again. It is set apart from your own work, and no skill is drafted from it. Counted from your history." data-tip="Work a program started, not you: a scheduled task, or the same message sent on a clock, again and again. It is set apart from your own work, and no skill is drafted from it. Counted from your history.">i</span></h2>
+        <p class="sub" id="autoSub"></p>
+        <div class="tablewrap"><table class="t"><thead><tr><th>Automation</th><th>When it runs</th><th class="n">Runs</th><th class="n lo">Last 30 days</th><th>Last run</th><th class="n">Spend at list prices</th></tr></thead><tbody id="autoList"></tbody></table></div></div>
       <div class="tiles" id="tiles"></div>
       <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div>
         <div class="reach" id="reach" hidden>
@@ -2616,6 +2629,37 @@ self.onmessage = async function (ev) {
   // A chat has no token count, so the switch shows only when the read has some.
   var metric = 'conversations';
   function byTokens() { return metric === 'tokens'; }
+  // Work a program ran is set apart from the person's own (count.js, automatedOf), and one switch shows their work, the automated work,
+  // or both, on every chart of Your work (Tim's read, 2026-12-18). The grade, the skills and the story are always their own work.
+  var view = 'own', ownTopics = [], autoMade = null, AUTO_TOPIC = 'Automated work', AUTO_COLOR = '#7B8794';
+  function automated() { return (result && result.automated) || { conversations: 0, groups: [], rows: [], byDay: {}, tokensByDay: {} }; }
+  function autoRows() {
+    if (autoMade && autoMade.r === result) return autoMade.rows;
+    var a = automated();
+    var made = list(a.rows).map(function (x, i) {
+      var g = a.groups[x.group] || { name: 'Automation' };
+      return { n: 1e6 + i, title: str(x.title, 120) || str(g.name, 120), source: x.source, first: x.first, last: x.last, steps: x.steps || 0, prompts: x.prompts || 0,
+        whole: false, usd: x.usd || 0, tokens: x.tokens || 0, model: x.model || '', effort: '', tools: [], topic: AUTO_TOPIC, sub: autoName(g),
+        complexity: C.complexityOf(x.prompts || 0, x.steps || 0), output: '', listed: false, counted: false, saved: false, read: false, titleOnly: false, auto: true };
+    });
+    autoMade = { r: result, rows: made };
+    return made;
+  }
+  function autoName(g) {
+    if (g.kind === 'task') return g.name;
+    var t = String(g.name || '').replace(/\s+/g, ' ').trim().replace(/[.…]+$/, '');
+    if (t.length > 60) t = t.slice(0, 60).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '') + '…';
+    return '“' + t + '”';
+  }
+  function autoTopic() {
+    var rs = autoRows(), subs = [];
+    rs.forEach(function (x) { if (subs.indexOf(x.sub) < 0) subs.push(x.sub); });
+    return { label: AUTO_TOPIC, sentence: '', subs: subs, rows: rs, color: AUTO_COLOR };
+  }
+  // The rows and topics the switch shows.
+  function vrows() { return view === 'own' ? rows : view === 'auto' ? autoRows() : rows.concat(autoRows()); }
+  function vtopics() { return view === 'own' ? ownTopics : view === 'auto' ? (autoRows().length ? [autoTopic()] : []) : ownTopics.concat(autoRows().length ? [autoTopic()] : []); }
+  function addDays2(a, b, sign) { var o = Object.assign({}, a); Object.keys(b).forEach(function (k) { o[k] = Math.max(0, (o[k] || 0) + sign * b[k]); }); return o; }
   function weight(x) { return byTokens() ? (x.tokens || 0) : 1; }
   function weigh(items) { return items.reduce(function (t, x) { return t + weight(x); }, 0); }
   function weighBy(items, key) {
@@ -3057,6 +3101,8 @@ self.onmessage = async function (ev) {
     if (r.listed) from.push(plural(r.listed, 'chat', 'chats') + ' Claude found in your account');
     foot.push('Mapped from ' + listWords(from) + '.');
     if (r.listed) foot.push('A chat Claude found in your account counts on the day it was last updated.');
+    var au = r.automated && r.automated.conversations;
+    if (au) foot.push(plural(au, 'run', 'runs') + ' of work your automations started ' + (au === 1 ? 'is' : 'are') + ' set apart from your own, and Your work shows ' + (au === 1 ? 'it' : 'them') + '.');
     $('foot').textContent = foot.join(' ');
     $('privText').textContent = privLine();
   }
@@ -3068,7 +3114,15 @@ self.onmessage = async function (ev) {
     return r.listed ? 'Read by your own Claude, in your account. Your data never leaves Claude.' : 'SightLift Free for Claude runs on your computer. Your data never leaves Claude or your machine.';
   }
   // The days, the phrases, and the longest conversations, by conversations or by tokens.
-  function dayCounts() { return byTokens() ? (result.models && result.models.tokensByDay) || {} : result.byDay || {}; }
+  function dayCounts() {
+    var a = automated();
+    if (byTokens()) {
+      var all = (result.models && result.models.tokensByDay) || {}, at = a.tokensByDay || {};
+      return view === 'own' ? addDays2(all, at, -1) : view === 'auto' ? at : all;
+    }
+    var own = result.byDay || {}, ab = a.byDay || {};
+    return view === 'own' ? own : view === 'auto' ? ab : addDays2(own, ab, 1);
+  }
   function drawDays() {
     var r = result, years = r.span.from.slice(0, 4) !== r.span.to.slice(0, 4);
     renderCalendar(dayCounts(), r.span.to);
@@ -3090,13 +3144,15 @@ self.onmessage = async function (ev) {
   // The switch redraws the whole tab; headings that name the unit change with it.
   function drawWork() {
     drawDays();
-    renderExplore(exploreTopics);
+    renderExplore(ownTopics);
   }
   function metricWords() {
     var on = byTokens();
-    $('metricSwitch').hidden = !rows.some(function (x) { return x.tokens > 0; });
+    $('metricPart').hidden = !vrows().some(function (x) { return x.tokens > 0; });
+    $('viewPart').hidden = !autoRows().length;
+    $('metricSwitch').hidden = $('metricPart').hidden && $('viewPart').hidden;
     document.querySelectorAll('#pane-explore [data-conv]').forEach(function (e) { e.textContent = on ? e.dataset.tok : e.dataset.conv; });
-    if (on && rows.some(function (x) { return x.source === 'chat'; })) $('metricNote').textContent = 'Chats have no token count, so tokens cover Claude Code and Cowork only.';
+    if (on && vrows().some(function (x) { return x.source === 'chat'; })) $('metricNote').textContent = 'Chats have no token count, so tokens cover Claude Code and Cowork only.';
     else $('metricNote').textContent = '';
     $('metricNote').hidden = !$('metricNote').textContent;
   }
@@ -3148,10 +3204,13 @@ self.onmessage = async function (ev) {
       run = (keyDate(keys[i]) - keyDate(keys[i - 1])) / 864e5 < 1.5 ? run + 1 : 1;
       if (run > best) best = run;
     }
-    S.appendChild(el('p', 'cal-h', 'You worked with Claude on ' + num(r.activeDays) + ' of ' + plural(r.span.days, 'day', 'days') + '.'));
+    // The days in view: the person's own, the days their automations ran, or the days with either.
+    var on = view === 'own' ? r.activeDays : keys.length;
+    S.appendChild(el('p', 'cal-h', (view === 'auto' ? 'Your automations ran on ' : 'You worked with Claude on ') + num(on) + ' of ' + plural(r.span.days, 'day', 'days') + '.'));
     var ul = el('ul', 'cal-facts');
     if (hi !== lo) ul.appendChild(el('li', null, 'Busiest on ' + names[hi] + ', quietest on ' + names[lo] + '.'));
-    ul.appendChild(el('li', null, wk ? pct(wk, all) + '% of your ' + (byTokens() ? 'tokens went to' : 'conversations ran on') + ' a weekend.' : 'Weekends off, every one of them.'));
+    ul.appendChild(el('li', null, wk ? pct(wk, all) + '% of ' + (view === 'auto' ? 'their ' : 'your ') + (byTokens() ? 'tokens went to' : view === 'auto' ? 'runs were on' : 'conversations ran on') + ' a weekend.'
+      : 'Weekends off, every one of them.'));
     if (best > 1) ul.appendChild(el('li', null, 'Your longest run: ' + best + ' days in a row.'));
     S.appendChild(ul);
     S.appendChild(el('p', 'cal-hint', 'Click any day to open its conversations.'));
@@ -4108,14 +4167,14 @@ self.onmessage = async function (ev) {
   // so the months before the oldest listed one sat empty on the axis (Jason, 2026-12-10).
   function chartRange() {
     var s = result.span, from = '', to = '';
-    rows.forEach(function (x) {
+    vrows().forEach(function (x) {
       if (!(x.topic || x.output) || !x.last) return;
       if (!from || x.last < from) from = x.last;
       if (!to || x.last > to) to = x.last;
     });
     if (!from) return { from: s.from, to: s.to, cut: false };
     // The list stopped short of the whole history when it holds fewer conversations than the read counted.
-    return { from: from, to: to, cut: rows.length < (result.conversations || 0) };
+    return { from: from, to: to, cut: view !== 'auto' && rows.length < (result.conversations || 0) };
   }
   function buckets() {
     var s = result.span, r = chartRange(), months = (keyDate(r.to) - keyDate(r.from)) / 864e5 > 120, out = [], d;
@@ -4187,7 +4246,7 @@ self.onmessage = async function (ev) {
     });
   }
   function seriesOf(key, pairs, colorOf) {
-    var bks = buckets(), tagged = rows.filter(function (x) { return x[key]; });
+    var bks = buckets(), tagged = vrows().filter(function (x) { return x[key]; });
     var keep = pairs.slice(0, 7).map(function (p) { return p[0]; });
     var series = keep.map(function (k, i) {
       return { label: k, color: colorOf(k, i), values: bks.map(function (b) {
@@ -4209,7 +4268,7 @@ self.onmessage = async function (ev) {
     var tp = seriesOf('topic', exploreTopics.map(function (t) { return [t.label, weigh(t.rows)]; }).sort(function (a, b) { return b[1] - a[1]; }), topicColor);
     area($('topicChart'), tp.series, tp.bks, modes.topics, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('topicLegend'), tp.series.map(function (x) { return [x.label, x.color]; }));
-    var outs = weighBy(rows, 'output'), op = seriesOf('output', outs, outputColor);
+    var outs = weighBy(vrows(), 'output'), op = seriesOf('output', outs, outputColor);
     area($('outputChart'), op.series, op.bks, modes.outputs, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('outputLegend'), op.series.map(function (x) { return [x.label, x.color]; }));
     var part = tp.bks.filter(function (b) { return b.part; }).map(function (b) { return b.label; });
@@ -4223,14 +4282,59 @@ self.onmessage = async function (ev) {
       if (!b) return;
       tg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
       if (tg.dataset.mode === 'metric') { metric = b.dataset.v; drawWork(); return; }
+      if (tg.dataset.mode === 'view') { setView(b.dataset.v); return; }
       modes[tg.dataset.mode] = b.dataset.v;
       drawCharts();
     });
   });
 
-  function renderExplore(topics) {
+  function setView(v) {
+    view = v;
+    document.querySelectorAll('.toggle[data-mode="view"] button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
+    drawWork();
+  }
+  // The automations: each with when it runs, how often, and what it spent, and a line above the charts that says what the switch shows.
+  function renderAutomations() {
+    var a = automated(), gs = list(a.groups), N = $('autoNote');
+    N.textContent = '';
+    N.hidden = !gs.length;
+    $('autoPanel').hidden = !gs.length || view === 'own';
+    if (!gs.length) return;
+    var runs = gs.reduce(function (n, g) { return n + g.runs; }, 0), what = gs.length === 1 ? 'automation' : plural(gs.length, 'automation', 'automations');
+    if (view === 'own') {
+      N.appendChild(document.createTextNode('Your own work only. ' + plural(runs, 'run', 'runs') + ' of your ' + what + ' are set apart. '));
+      var b = el('button', null, 'Show them');
+      b.type = 'button';
+      b.addEventListener('click', function () { setView('auto'); });
+      N.appendChild(b);
+    } else N.textContent = view === 'auto' ? 'Only the work your ' + what + ' ran: ' + plural(runs, 'run', 'runs') + '.'
+      : 'Your own work and ' + plural(runs, 'run', 'runs') + ' of your ' + what + ', together.';
+    var years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4), today = result.span.to;
+    $('autoSub').textContent = 'Work a program started, not you. It is set apart from your own work, and no skill is drafted from it.' +
+      (a.usd ? ' Together they spent ' + usd(a.usd) + ' worth of tokens at API list prices.' : '');
+    var T = $('autoList');
+    T.textContent = '';
+    gs.forEach(function (g) {
+      var tr = el('tr'), td = el('td');
+      td.appendChild(el('span', null, autoName(g)));
+      td.appendChild(el('span', 'auto-kind', g.kind === 'task' ? 'A scheduled task' : 'The same message, on a clock'));
+      tr.appendChild(td);
+      tr.appendChild(el('td', null, g.clock || 'On its schedule'));
+      tr.appendChild(el('td', 'n', num(g.runs)));
+      tr.appendChild(el('td', 'n lo', num(g.last30)));
+      tr.appendChild(el('td', null, g.last ? (g.last === today ? 'Today' : day(g.last, years)) : ''));
+      tr.appendChild(el('td', 'n', g.usd ? usd(g.usd) : ''));
+      tr.tabIndex = 0;
+      tr.addEventListener('click', function () { drill({ topic: AUTO_TOPIC, sub: autoName(g) }); });
+      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') drill({ topic: AUTO_TOPIC, sub: autoName(g) }); });
+      T.appendChild(tr);
+    });
+  }
+  function renderExplore(own) {
     chartExports();
-    exploreTopics = topics;
+    ownTopics = own;
+    var topics = exploreTopics = vtopics(), rows = vrows();
+    renderAutomations();
     // Over the person's topics, the same topics across a team.
     var WT = $('workTeam');
     WT.textContent = '';
@@ -4241,15 +4345,25 @@ self.onmessage = async function (ev) {
     topics.forEach(function (t) { subs += t.subs.length; });
     var TL = $('tiles');
     TL.textContent = '';
-    [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'conversation', 'conversations')] : ['Conversations', num(rows.length), 'Claude tagged'],
+    var gsA = list(automated().groups), usdA = rows.reduce(function (n, x) { return n + (x.usd || 0); }, 0), stepsA = rows.reduce(function (n, x) { return n + (x.steps || 0); }, 0);
+    (view === 'auto' ? [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'run', 'runs')] : ['Runs', num(rows.length), 'Run by your automations'],
+      ['Automations', num(gsA.length), gsA.length === 1 ? (gsA[0].clock || 'On its schedule') : plural(gsA.filter(function (g) { return g.last30; }).length, 'ran', 'ran') + ' in the last 30 days'],
+      ['Steps a run', rows.length ? num(Math.round(stepsA / rows.length)) : '0', plural(stepsA, 'step', 'steps') + ' in all'],
+      ['Spend', usdA ? usd(usdA) : 'None', 'At API list prices']]
+    : [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'conversation', 'conversations')]
+      : ['Conversations', num(rows.length), view === 'own' ? 'Claude tagged' : view === 'auto' ? 'Run by your automations' : 'Yours and your automations'],
       ['Topics', num(topics.length), plural(subs, 'subtopic', 'subtopics')],
       ['Complex or Deep', pct(deep, weigh(rows.filter(function (x) { return x.complexity; }))) + '%', amount(deep)],
       [byTokens() ? 'Most tokens went to' : 'Made most often', outs.length ? outs[0][0] : 'None yet', outs.length ? amount(outs[0][1]) : '']
-    ].forEach(function (t, i) {
+    ]).forEach(function (t, i) {
       var d = el('div', 'tile'), K = el('div', 'k');
       K.appendChild(el('span', null, t[0]));
       // Each figure says how it was reached, in its info bubble (Michael, 2026-12-18).
-      var tip = [byTokens() ? 'Tokens Claude read and wrote, across the conversations that record them.' : 'Every conversation Claude tagged by topic, size and what it made.',
+      var tip = view === 'auto' ? [byTokens() ? 'Tokens Claude read and wrote in the runs of your automations.' : 'Every run of your automations: each time a program started Claude.',
+        'Scheduled tasks, and the same message a program sent on a clock, again and again.',
+        'The tool steps Claude took in a run of your automations, on average.',
+        'What your automations spent, valued at API list prices, not what your plan bills.'][i]
+        : [byTokens() ? 'Tokens Claude read and wrote, across the conversations that record them.' : 'Every conversation Claude tagged by topic, size and what it made.',
         'Claude grouped your conversations into topics, and each topic into subtopics.',
         'Conversations Claude sized as Complex or Deep: many turns, real judgment, or a long working session.',
         byTokens() ? 'The kind of work that used the most tokens, from Claude’s tags.' : 'The kind of work Claude made for you most, from its tags.'][i];
@@ -4282,8 +4396,11 @@ self.onmessage = async function (ev) {
     var wd = [0, 0, 0, 0, 0, 0, 0], perDay = dayCounts();
     Object.keys(perDay).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += perDay[k]; });
     bars($('byWeekday'), WEEKDAYS.map(function (d, i) { return [d, wd[i]]; }), null, null, figure);
-    bars($('bySource'), Object.keys(result.sources).map(function (k) {
-      return [NAMES[k].replace(/^chat$/, 'Chat'), byTokens() ? weigh(rows.filter(function (x) { return x.source === k; })) : result.sources[k]]; }), null, null, figure);
+    var srcs = Object.keys(result.sources);
+    rows.forEach(function (x) { if (x.source && srcs.indexOf(x.source) < 0) srcs.push(x.source); });
+    bars($('bySource'), srcs.map(function (k) {
+      var own = view === 'auto' ? 0 : result.sources[k] || 0, ran = view === 'own' ? 0 : autoRows().filter(function (x) { return x.source === k; }).length;
+      return [NAMES[k].replace(/^chat$/, 'Chat'), byTokens() ? weigh(rows.filter(function (x) { return x.source === k; })) : own + ran]; }).filter(function (p) { return p[1] > 0; }), null, null, figure);
     metricWords();
   }
   function addWorkRow(T, label, items, total, pick, sub, color) {
@@ -4311,7 +4428,7 @@ self.onmessage = async function (ev) {
   // Every figure opens the conversations behind it.
   function drill(f) {
     drillPick = f;
-    var match = rows.filter(function (x) {
+    var match = vrows().filter(function (x) {
       return (!f.topic || x.topic === f.topic) && (!f.sub || x.sub === f.sub) && (!f.complexity || x.complexity === f.complexity) &&
         (!f.output || x.output === f.output) && (!f.day || (x.first <= f.day && x.last >= f.day)) &&
         (!f.from || (x.last >= f.from && x.last <= f.to)) && (!f.ns || f.ns.indexOf(x.n) >= 0);
@@ -4615,27 +4732,27 @@ self.onmessage = async function (ev) {
   function weekOf(k) { var d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d.toISOString().slice(0, 10); }
   function byWeek(key) {
     var m = {};
-    rows.forEach(function (x) { var v = x[key]; if (!v || !x.last) return; var k = weekOf(x.last) + '\u0000' + v; m[k] = (m[k] || 0) + 1; });
+    vrows().forEach(function (x) { var v = x[key]; if (!v || !x.last) return; var k = weekOf(x.last) + '\u0000' + v; m[k] = (m[k] || 0) + 1; });
     return Object.keys(m).sort().map(function (k) { var p = k.split('\u0000'); return [p[0], p[1], m[k]]; });
   }
   var WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   var CHART_CSV = {
-    cal: ['your days with AI', function () { var d = result.byDay || {}; return [['Day', 'Conversations']].concat(Object.keys(d).sort().map(function (k) { return [k, d[k]]; })); }],
+    cal: ['your days with AI', function () { var d = byTokens() ? {} : dayCounts(); return [['Day', 'Conversations']].concat(Object.keys(d).sort().map(function (k) { return [k, d[k]]; })); }],
     topicChart: ['topics over time', function () { return [['Week of', 'Topic', 'Conversations']].concat(byWeek('topic')); }],
     outputChart: ['output types over time', function () { return [['Week of', 'Output type', 'Conversations']].concat(byWeek('output')); }],
     work: ['work by topic', function () {
       var m = {}, out = [['Topic', 'Subtopic', 'Conversations'].concat(C.COMPLEXITY)];
-      rows.forEach(function (x) { if (!x.topic) return; var k = x.topic + '\u0000' + (x.sub && x.sub !== x.topic ? x.sub : ''); (m[k] = m[k] || []).push(x); });
+      vrows().forEach(function (x) { if (!x.topic) return; var k = x.topic + '\u0000' + (x.sub && x.sub !== x.topic ? x.sub : ''); (m[k] = m[k] || []).push(x); });
       Object.keys(m).sort(function (a, b) { return m[b].length - m[a].length; }).forEach(function (k) {
         var p = k.split('\u0000');
         out.push([p[0], p[1], m[k].length].concat(C.COMPLEXITY.map(function (c) { return m[k].filter(function (x) { return x.complexity === c; }).length; })));
       });
       return out;
     }],
-    byComplexity: ['work by complexity', function () { return [['Complexity', 'Conversations']].concat(C.COMPLEXITY.map(function (c) { return [c, rows.filter(function (x) { return x.complexity === c; }).length]; })); }],
-    byOutput: ['output types', function () { return [['Output type', 'Conversations']].concat(countBy(rows.filter(function (x) { return x.output; }), 'output')); }],
+    byComplexity: ['work by complexity', function () { return [['Complexity', 'Conversations']].concat(C.COMPLEXITY.map(function (c) { return [c, vrows().filter(function (x) { return x.complexity === c; }).length]; })); }],
+    byOutput: ['output types', function () { return [['Output type', 'Conversations']].concat(countBy(vrows().filter(function (x) { return x.output; }), 'output')); }],
     byWeekday: ['conversations by weekday', function () {
-      var n = [0, 0, 0, 0, 0, 0, 0], d = result.byDay || {};
+      var n = [0, 0, 0, 0, 0, 0, 0], d = byTokens() ? {} : dayCounts();
       Object.keys(d).forEach(function (k) { n[(new Date(k + 'T12:00:00').getDay() + 6) % 7] += d[k]; });
       return [['Weekday', 'Conversations']].concat(WD.map(function (w, i) { return [w, n[i]]; }));
     }],
@@ -6772,6 +6889,10 @@ self.onmessage = async function (ev) {
       return;
     }
     result = r;
+    // A new read opens on the person's own work.
+    view = 'own';
+    autoMade = null;
+    document.querySelectorAll('.toggle[data-mode="view"] button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.v === 'own')); });
     document.querySelector('main').classList.add('wide');
     renderOverview(r);
     renderShipped(r);

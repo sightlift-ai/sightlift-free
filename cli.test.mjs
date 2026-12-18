@@ -234,7 +234,9 @@ test('a retyped request reaches Claude whole and the page by its start alone', (
   fs.mkdirSync(proj, { recursive: true });
   const ask = 'Turn this sales call transcript into CRM notes with the next steps, the owner of each, and the date we agreed, ' +
     'then flag anything the customer said about renewal timing';
-  for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(proj, 'c' + i + '.jsonl'), human(ask, at(1 + i * 5)) + '\n' + tool(at(1 + i * 5)) + '\n');
+  // A person retypes it at a different minute each time; the same minute each time would be a program's clock.
+  const when = (i) => new Date(Date.parse(at(1 + i * 5)) - ((i * 37) % 11) * 6 * 60e3).toISOString();
+  for (let i = 0; i < 6; i++) fs.writeFileSync(path.join(proj, 'c' + i + '.jsonl'), human(ask, when(i)) + '\n' + tool(when(i)) + '\n');
   assert.equal(run(['count', '--dir', 'out', 'projects'], root).status, 0);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), read = JSON.parse(saved).read;
   assert.equal(read.retyped[0].conversations, 6);

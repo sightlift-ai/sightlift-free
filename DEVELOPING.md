@@ -43,6 +43,14 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 - A prompt keeps the person's own words: the blocks the app wraps around them (a reminder, the artifact in view, a paste) are taken out.
 - A message the person did not type is not a prompt: the brief another session started a session with, a message between sessions, or one a script sent through the Agent SDK.
   A session with no prompt of the person's is no conversation, but its tokens count toward spend.
+- Work a program runs is set apart from the person's own: a run of a scheduled task the app marks, and a message a program sends as if the person typed it.
+  The second is spotted by its pattern: at least 6 sessions open with the same message, once numbers, dates and links are taken out, at 6 or more different times, most with no second message, and 60% of them on a clock.
+  A clock is a minute of the hour, within 6 minutes (4:05 each day, or every hour at :30), or a steady gap between runs of up to 12 hours (every 5 minutes).
+  A person who types the same request often starts it at a different minute each time, or keeps talking in it, so it stays theirs.
+  The bot Tim built (2026-12-18) started Claude Code from outside the app, so nothing marked its runs, and they were 22% of his conversations.
+  Runs of work a program started are no conversation: they leave the topics, days, grade, skills and phrases, and Claude never reads or tags them.
+  Their spend counts toward spend, and an automation counts toward Reuse in the grade.
+  The page's Your work tab shows the person's own work, the automated work, or both, and lists each automation with when it runs, its runs and its spend.
 - A brief the person passes on is a prompt, but not their words: a message that opens with a markdown heading and runs three lines or more, or a short line that only points Claude at a `.md` or `.txt` file ("Read ~/.claude/briefs/x.md and do it").
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages, and a chat Claude listed is never one of them.

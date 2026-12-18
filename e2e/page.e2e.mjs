@@ -330,6 +330,40 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.close();
 });
 
+test('Your work shows the person\'s own work, the automated work, or both, and lists each automation', async () => {
+  // The example has one automation: a pipeline digest a program sends on weekday mornings (Tim's read, 2026-12-18).
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  const tile = () => o.f.locator('#tiles .tile .v').first().textContent();
+  const days = () => o.f.locator('#cal .d[data-day]').count();
+  assert.equal(await o.f.isVisible('#viewPart'), true);
+  assert.match(await o.f.textContent('#autoNote'), /^Your own work only\. 49 runs of your automation are set apart\./);
+  assert.equal(await o.f.isHidden('#autoPanel'), true, 'the list shows with the automated work');
+  const own = await tile(), ownDays = await days();
+  assert.equal(own, '42');
+  await o.f.click('#autoNote button');
+  assert.equal(await o.f.getAttribute('.toggle[data-mode="view"] [data-v="auto"]', 'aria-pressed'), 'true');
+  assert.equal(await tile(), '49');
+  assert.equal(await o.f.isVisible('#autoPanel'), true);
+  assert.match(await o.f.textContent('#autoList'), /Pull this week’s open deals|Pull this week's open deals/);
+  assert.match(await o.f.textContent('#autoList'), /Around 8:00 am on weekdays/);
+  assert.equal(await o.f.locator('#topicLegend').textContent(), 'Automated work');
+  await o.f.locator('#autoList tr').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('#drill'), /Pipeline digest for/);
+  await o.f.click('#drillClear');
+  await o.f.click('.toggle[data-mode="view"] [data-v="both"]');
+  assert.equal(await tile(), '91');
+  assert.ok(await days() > ownDays, 'the days hold both');
+  assert.match(await o.f.locator('#topicLegend').textContent(), /Automated work/);
+  // The grade and the skills stay the person's own work.
+  await o.f.click('.toggle[data-mode="view"] [data-v="own"]');
+  assert.equal(await tile(), own);
+  assert.equal(await days(), ownDays);
+  clean(o);
+  await o.close();
+});
+
 test('with nothing to change, the grade\'s tab says to keep going, not to fix', async () => {
   const o = await open(dist('web.html'));
   await o.f.evaluate(() => {
