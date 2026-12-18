@@ -10,6 +10,10 @@ Run the command as `npx -y @sightlift/free@@VERSION@ work-with-ai <step>`.
 If the person attached the package's file instead, run it as `npx -y --package=<that .tgz> sightlift-free work-with-ai <step>`.
 Below, `work-with-ai <step>` means that.
 
+Before the first command runs, tell the person in two short lines what it is, so they need not read the command to trust it.
+Say that it is SightLift's open-source package `@sightlift/free`, that it reads their Claude history and writes only into a `work-with-ai` folder, and that it sends nothing anywhere.
+Careful people watch every `npx` step for something they did not ask for, and this tells them up front (Tim, 2026-12-18).
+
 ## 1. Do not offer this read as a skill up front
 
 In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
