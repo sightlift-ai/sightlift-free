@@ -371,6 +371,12 @@ test('the story plays every screen, and its one thing to change names its source
   assert.match(cta, /five dimensions: efficiency, sophistication, reuse, adoption and governance/);
   assert.match(cta, /Book a demo/);
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
+  // Alex (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
+  const at = seen.findIndex((s) => /^How you stack up/.test(s));
+  assert.ok(at > 0 && at < seen.indexOf(grade), 'How you stack up comes before the one change');
+  assert.match(seen[at], /spot on|for \d\.|Easy wins/, 'it says how the person stacks up in one line');
+  assert.equal(await o.f.locator('#stBody .st-dims').count(), 0, 'the tiles leave with their screen');
+  assert.ok(!seen.some((s) => /^(What you made most|Shipped)/.test(s)), 'the made and commits screens stay in the report');
   // A change is the person's to act on, not to post.
   await o.f.press('#story', 'Escape');
   await o.f.waitForSelector('#story', { state: 'hidden' });
@@ -383,6 +389,7 @@ test('the story plays every screen, and its one thing to change names its source
     if (i < total - 1) await o.f.click('#picker [aria-label="Next"]');
   }
   assert.ok(!names.some((x) => /One thing to change/.test(x)), 'Share offers no change: ' + names.join(', '));
+  assert.equal(names.filter((x) => /How you stack up/.test(x)).length, 1, 'Share offers How you stack up once: ' + names.join(', '));
   clean(o);
   await o.close();
 });

@@ -873,6 +873,11 @@ tr.pick td { background: var(--track); }
 .st-big { font-size: clamp(32px, 6.4vw, 72px); font-weight: 800; letter-spacing: -.025em; line-height: 1.06; overflow-wrap: anywhere; }
 .st-big.long { font-size: clamp(26px, 4.4vw, 50px); line-height: 1.12; }
 .st-big { white-space: pre-line; }
+.st-dims { --panel: #FFFFFF; --border: transparent; margin-top: 26px; }
+.st-dims .gr-over { padding: 12px; border-radius: 20px; box-shadow: 0 18px 34px -26px rgba(43,39,34,.45); }
+.st-dims .gr-over-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.st-dims .gr-over-t { pointer-events: none; }
+@media (max-width: 640px) { .st-dims .gr-over-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-line { font-size: clamp(15px, 2vw, 20px); margin-top: 18px; opacity: .92; text-wrap: balance; }
 .st-art { margin-top: 24px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 8px; }
 .st-art small { font-size: 14px; font-weight: 700; color: var(--kick); opacity: .9; }
@@ -5044,7 +5049,7 @@ self.onmessage = async function (ev) {
     slideCache = {};
     if (!snapBroken) {
       (storyOpen ? story : storySlides()).forEach(function (x, i) {
-        if (!x.end && !x.pitch && !x.private) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
+        if (!x.end && !x.pitch && !x.private && !x.stack) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
       });
     } else {
       cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
@@ -5481,7 +5486,8 @@ self.onmessage = async function (ev) {
       big: plural(r.conversations, 'conversation', 'conversations') + '', line: 'Mapped since ' + day(s.from, years) + '. Here are the moments.' });
     // Then the detail of the work: what the person works on most, each topic with its kinds of task,
     // and what they made most, each kind of output with the titles of the conversations that made it.
-    var detail = workSlides();
+    // Alex (2026-12-17) is "not such a numbers person": the story keeps one figure about the work, and What you made stays in the report.
+    var detail = workSlides().filter(function (d) { return d.id !== 'made'; });
     detail.forEach(function (d) { out.push(d); });
     // A short story, from what people said they valued in the beta: the work, what it made, the commits when Claude Code is in the read,
     // the one moment that made people laugh, the one change that cuts spend, and the skill to make.
@@ -5495,8 +5501,11 @@ self.onmessage = async function (ev) {
         card: { kind: 'moment', m: m, tone: toneAt(at) } });
       at += 1;
     }
-    moment('shipped');
+    // One moment, the one that made people laugh; commits and the other counts stay in the report (Alex, 2026-12-17).
     moment('thanks');
+    // Then the grade, the perspective Alex asked for: how the person stacks up on the five dimensions, in one line and five tiles.
+    var st = stackSlide();
+    if (st) out.push(st);
     // The one change the grade puts first, or where the person is ahead, from "Get more from Claude"; the old spend screen when the grade has neither.
     var gs = gradeSlide() || costSlide();
     if (gs) out.push(gs);
@@ -5541,10 +5550,10 @@ self.onmessage = async function (ev) {
   // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
   function storyText() {
     var L = storySlides().filter(function (x) { return !x.end && !x.pitch && !x.private; }).map(function (x) {
-      var t = (x.hero ? x.hero + ' ' : '') + x.big.replace(/[.]$/, '');
+      var t = (x.hero ? x.hero + ' ' : '') + (x.stack ? overLine(x.dims, true) : x.big).replace(/[.]$/, '');
       // A period goes inside a closing quotation mark.
       t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
-      return (x.id === 'intro' ? 'My work with AI' : x.kicker) + ': ' + t;
+      return (x.id === 'intro' ? 'My work with AI' : x.id === 'stack' ? 'How I stack up' : x.kicker) + ': ' + t;
     });
     return L.concat(['', 'From SightLift Free, which read my own Claude history in my own account: ' + C.SITE]).join('\n');
   }
@@ -5583,6 +5592,12 @@ self.onmessage = async function (ev) {
     if (!c) return null;
     return { kicker: change ? 'One thing to change' : 'Where you are ahead', hero: c.story.hero, big: c.story.big, line: c.story.line,
       art: c.story.art, tone: change ? 2 : 5, id: 'grade', private: change };
+  }
+  // Its picture is Share's own How you stack up card, so the screen itself stays out of Share.
+  function stackSlide() {
+    var dims = C.grade(result, answer, connectorMarks).dims || [];
+    if (!dims.length) return null;
+    return { kicker: 'How you stack up', big: overLine(dims), dims: dims, tone: 3, id: 'stack', stack: true };
   }
   function costSlide() {
     var w = saverWords();
@@ -5669,6 +5684,14 @@ self.onmessage = async function (ev) {
       } else B.appendChild(el('div', 'st-line', x.line));
     }
     if (x.art) B.appendChild(storyArt(x.art));
+    // The five tiles from How you stack up, to look at, not to click.
+    if (x.dims) {
+      var SD = el('div', 'st-dims'), OV = dimOverview(x.dims);
+      OV.querySelectorAll('.gr-over-line').forEach(function (n) { n.remove(); });
+      OV.querySelectorAll('button').forEach(function (b) { b.tabIndex = -1; });
+      SD.appendChild(OV);
+      B.appendChild(SD);
+    }
     if (x.list) {
       var Ls = el('div', 'st-list');
       x.list.forEach(function (it, q) {
@@ -5865,6 +5888,7 @@ self.onmessage = async function (ev) {
     topic: 'M12 3a9 9 0 1 0 .01 0z M12 8a4 4 0 1 0 .01 0z M12 11.5v1',
     questions: 'M12 3a9 9 0 1 0 .01 0z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14 M12 17h.01',
     about: 'M12 3a9 9 0 1 0 9 9 M12 8a4 4 0 1 0 4 4',
+    stack: 'M4 20V13 M10 20V8 M16 20V11 M22 20H2 M3 9l6-4 6 3 6-5',
     claude: 'M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'
   };
   function sticker(id) {
