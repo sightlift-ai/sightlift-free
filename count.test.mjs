@@ -773,10 +773,10 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   const r = gradeRead(), out = C.grade(r, { tags: [] });
   const ids = out.cards.map((c) => c.id);
   assert.deepEqual(ids.slice().sort(), ['current', 'efficiency', 'features', 'model', 'prompting', 'retyped', 'risky', 'sensitive'].sort());
-  // Every check says what it counts in plain words, and every one on track says why, against a published figure or its own counts (Michael, 2026-12-18).
+  // Every check says what it counts in one short line, and a benchmark, where there is one, in one more (Michael, 2026-12-18: fewer words).
   out.cards.forEach((c) => {
-    assert.ok(c.what && c.what.length > 40, c.title + ' says what it counts');
-    if (c.kind === 'strength') assert.ok(c.why, c.title + ' says why it is on track');
+    assert.ok(c.what && c.what.length >= 15 && c.what.length <= 70, c.title + ' says what it counts in one short line: ' + c.what);
+    assert.ok(!c.why || c.why.length <= 90, c.title + ' keeps its benchmark short: ' + c.why);
     assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
   });
   const scores = out.cards.map((c) => c.score);
@@ -796,7 +796,7 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   assert.match(out.cards.find((c) => c.id === 'current').next.text, /^Switch to Opus 5\.5\./);
   const burn = out.cards.find((c) => c.id === 'efficiency');
   assert.equal(burn.name, 'Token burn');
-  assert.match(burn.hero.label, /of everything Claude read went to re-reading long sessions/);
+  assert.match(burn.hero.label, /of Claude’s reading was re-reading/);
   assert.equal(burn.chart.type, 'meter');
 });
 

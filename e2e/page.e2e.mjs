@@ -262,7 +262,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.equal(await o.f.locator('#gradeCards .gr-check.open').count(), 0, 'every check starts closed');
   assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
   assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
-  assert.match(await o.f.textContent('#gradeCards .gr-over'), /How you’re doing/);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
   for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
     assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
@@ -281,7 +281,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   const adoption = o.f.locator('[data-dim="Adoption"]');
   await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
-  assert.match(await adoption.locator('.gr-check.open').textContent(), /Benchmark[\s\S]*Gallup/);
+  assert.match(await adoption.locator('.gr-check.open').textContent(), /Gallup/);
   const reuse = o.f.locator('[data-dim="Reuse"]');
   await reuse.locator('.gr-ctop', { hasText: 'Saved skills in use' }).click();
   assert.match(await reuse.locator('.gr-check.open').textContent(), /Saved skills in use/);
@@ -295,7 +295,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
   await govCard.locator('.gr-ctop', { hasText: 'Connectors Claude used' }).click();
   const gov = govCard.locator('.gr-check.open');
-  assert.match(await gov.textContent(), /not yet marked safe or unsafe/);
+  assert.match(await gov.textContent(), /not marked safe or unsafe/);
   const rows = gov.locator('.gr-conn');
   for (let i = 0; i < await rows.count(); i++) await govCard.locator('.gr-check.open .gr-conn').nth(i).locator('button', { hasText: /^Safe$/ }).click();
   await govCard.locator('.gr-check.open .gr-conn').first().locator('button', { hasText: 'Unsafe' }).click();

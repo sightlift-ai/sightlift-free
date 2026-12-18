@@ -1278,6 +1278,9 @@ tr.pick td { background: var(--track); }
 .rail-head { padding: 4px 8px 14px; }
 .rail-head b { display: flex; align-items: center; gap: 7px; font-size: 16px; letter-spacing: -.01em; }
 .rail-head .mk { width: 22px; height: 22px; }
+/* The wordmark's Free wears a rainbow (Michael, 2026-12-18). */
+em.free { font-style: normal; font-weight: 900; background: linear-gradient(90deg, #E8403C, #F08A24, #E9B824, #3FB872, #3D8FD9, #8A5CD6);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
 .rail-head span { margin-top: 2px; font-weight: 600; }
 .rail .nav { --c: var(--accent); gap: 11px; padding: 6px 10px 6px 6px; border-radius: 12px; color: var(--text); font: 600 14px var(--sans);
   transition: background .15s, transform .15s, box-shadow .15s; }
@@ -1354,9 +1357,6 @@ tr.pick td { background: var(--track); }
   background: radial-gradient(40% 120% at 0% 0%, rgba(253,227,198,.7), transparent 70%), radial-gradient(40% 120% at 100% 100%, rgba(207,239,233,.7), transparent 70%),
     radial-gradient(rgba(43,39,34,.11) 1px, transparent 1.4px) 0 0 / 18px 18px; }
 :root[data-theme="dark"] .gr-over::before { opacity: .25; }
-.gr-over-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.gr-over-h b { font-size: 18px; font-weight: 800; }
-.gr-over-h span { font-size: 13px; font-weight: 700; color: var(--muted); }
 .gr-over-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .gr-over-t { --acc: #F08A24; --tint: #FDE3C6; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 14px; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit;
   background: color-mix(in srgb, var(--tint) 55%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); transition: transform .15s, box-shadow .15s; }
@@ -1815,14 +1815,14 @@ tr.pick td { background: var(--track); }
    <div class="app" id="app">
     <div class="railcol">
     <nav class="rail" id="rail" aria-label="Your work with AI">
-      <div class="rail-head"><b><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift</b><span>Your work with AI</span></div>
+      <div class="rail-head"><b><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift <em class="free">Free</em></b><span>Your work with AI</span></div>
       <button type="button" class="nav" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>At a glance</span></button>
       <button type="button" class="nav" data-tab="explore" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>What you work on</span></button>
       <button type="button" class="nav" data-tab="grade" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg><span>How you stack up</span></button>
       <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills to make</span></button>
       <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Show your team</span></button>
       <div class="rail-foot">
-        <button type="button" class="nav small" id="railStory"><span>Your story</span></button>
+        <button type="button" class="nav small" id="railStory"><span>Replay your story</span></button>
         <button type="button" class="nav small" data-act="more"><span>Add more history</span></button>
         <button type="button" class="nav small" id="again"><span>Start over</span></button>
         <div class="more-ex" id="moreEx" role="status" hidden>
@@ -1838,7 +1838,7 @@ tr.pick td { background: var(--track); }
     </div>
     </div>
     <div class="appbody">
-    <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift</b></div>
+    <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift <em class="free">Free</em></b></div>
     <div class="top"><h1 id="ptitle">At a glance</h1><div class="top-r">
       <span class="pill" id="span"></span>
       <button type="button" class="talk-pill" id="talkPill" data-go="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>Talk to SightLift</button>
@@ -3396,8 +3396,6 @@ self.onmessage = async function (ev) {
   // ---- Get more from Claude ----
   // Five parts of how the person works with Claude, from count.js's grade: each a chart, a finding, one next step, and the page it is judged by.
   // The grade's scores only order the cards, the biggest change first; no score shows.
-  var GR_COVER = { measured: 'Counted from your history', judged: 'Claude tagged these, and can get them wrong',
-    both: 'Counted, and tagged by Claude', session: 'From the Claude that ran this read', none: 'Not in this read', self: 'You mark these, and they stay on this page' };
   // The person's own marks on each connector, safe or unsafe: kept while the page is open, never saved or sent.
   var connectorMarks = {}, connectorsOpen = false;
   // Which check is open in each dimension's card: its biggest change at first, then whichever the person opens.
@@ -3437,7 +3435,8 @@ self.onmessage = async function (ev) {
     // The tab is how the person stacks up, whatever it finds (Michael, 2026-12-18).
     var strong = !g.cards.some(function (c) { return c.kind === 'change'; });
     $('gradeNote').textContent = chatOnly ? 'Chat history does not record models or tokens. Run this in Claude Code to measure model choice and token burn.'
-      : strong ? 'Everything we checked is working.' : 'One card for each dimension. Open a check to see its numbers.';
+      : strong ? 'Everything we checked is working.' : '';
+    $('gradeNote').hidden = !$('gradeNote').textContent;
     railShow('grade', g.cards.length > 0);
   }
   function checkKey(c) { return c.id + '|' + c.title; }
@@ -3465,9 +3464,6 @@ self.onmessage = async function (ev) {
   function dimOverview(dims) {
     var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
     O.setAttribute('aria-label', 'Your five dimensions');
-    var H = el('div', 'gr-over-h');
-    H.appendChild(el('b', null, 'How you’re doing'));
-    O.appendChild(H);
     dims.forEach(function (d) {
       var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
       var T = el('button', 'gr-over-t ' + look[0] + ' ' + kind);
@@ -3574,7 +3570,8 @@ self.onmessage = async function (ev) {
     A.appendChild(N);
     // What the check counts, in plain words, before any chart.
     if (c.what) A.appendChild(el('p', 'gr-what', c.what));
-    if (c.chart) A.appendChild(gradeChart(c.chart));
+    // A single meter only restates the number above it, so it is left out (Michael, 2026-12-18).
+    if (c.chart && c.chart.type !== 'meter') A.appendChild(gradeChart(c.chart));
     // Where it was found: each conversation by name, which opens it (Michael, 2026-12-18: find the one with the key in it).
     if (c.found && c.found.length) {
       var FD = el('div', 'gr-found');
@@ -3634,7 +3631,6 @@ self.onmessage = async function (ev) {
       b.addEventListener('click', function () { drill({ ns: c.titles, label: c.name }); });
       Ft.appendChild(b);
     }
-    Ft.appendChild(el('span', null, GR_COVER[c.coverage] || ''));
     A.appendChild(Ft);
     return A;
   }
