@@ -1370,7 +1370,9 @@
         'Write each from its examples: the steps the person asks for, what they correct in their next message, and what they expect back. ' +
         'Draft one only for real work the person hands Claude again and again. Leave out a request that only steers a conversation, ' +
         'such as approving, continuing, committing, or asking for a retry, and anything another program wrote. Each has:',
-      '- "retyped": the number of the request it comes from in the list of requests that start conversations, or 0.',
+      // A read with no request retyped has no such list, so the field is 0 (a read in Claude Code, 2026-12-18).
+      retyped.length ? '- "retyped": the number of the request it comes from in the list of requests that start conversations, or 0.'
+        : '- "retyped": 0, since this read found no request the person retypes.',
       '- "task": the number of the task it comes from in the list of tasks asked for again, or 0.',
       '- "conversations": the numbers of the conversations where the person asked for it.',
       '- "name": two to four lowercase words joined by hyphens.',
@@ -1398,7 +1400,7 @@
           'what it hands back, and when to stop and ask, with placeholders as a skill\'s instructions have them.',
         'If no such work repeats in three conversations, give an empty list.');
     }
-    if (used.length) {
+    if (used.length && retyped.length) {
       L.push('', '"covered": when a skill the person already runs, listed at the end, does the same task as a request they retype, ' +
         'draft no skill for that request, and add {"retyped": its number, "skill": the skill\'s name} here instead.');
     }
@@ -1436,7 +1438,7 @@
       '{"summary":"","topics":[{"label":"","sentence":"","subtopics":[{"label":"","titles":[1]}]}],' +
         '"tags":[{"n":1,"complexity":"Medium","output":"Code"}],"wins":[{"head":"","sentence":""}],' +
         '"skills":[{"retyped":1,"task":0,"conversations":[1],"name":"","say":"","description":"","instructions":""}],' +
-        (used.length ? '"covered":[{"retyped":1,"skill":""}],' : '') +
+        (used.length && retyped.length ? '"covered":[{"retyped":1,"skill":""}],' : '') +
         (r.sources.code ? '"agents":[{"conversations":[1],"name":"","say":"","description":"","problem":"","steps":[""],' +
           '"tools":["Read"],"risks":"","success":[""],"instructions":""}],' : '') +
         '"moments":[{"kicker":"","hero":"","big":"","line":"","say":""}],"questions":["",""]}',

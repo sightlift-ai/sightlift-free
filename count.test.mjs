@@ -731,5 +731,9 @@ test('an earlier run of this read is left out, however its request goes on, and 
   assert.equal(r.retyped.length, 0, 'runs of this read are not a request the person retypes');
   assert.equal(r.listed, 2);
   assert.deepEqual(r.listedOut, { empty: 1, runs: 12 });
-  assert.ok(!/read this one whole/.test(C.promptFor(r)));
+  const ask = C.promptFor(r);
+  assert.ok(!/read this one whole/.test(ask));
+  // No request is retyped, so the prompt points at no list of them.
+  assert.ok(!/list of requests that start conversations/.test(ask) && !/"covered"/.test(ask));
+  assert.match(ask, /"retyped": 0, since this read found no request the person retypes\./);
 });
