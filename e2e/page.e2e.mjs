@@ -236,7 +236,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   const firstN = () => o.f.locator('#work td.n').first().textContent();
   const byConv = await firstN();
   await o.f.click('#metricSwitch button[data-v="tokens"]');
-  assert.equal(await o.f.textContent('#tiles .tile .k >> nth=0'), 'Tokens');
+  assert.equal(await o.f.textContent('#tiles .tile .k span:not(.ib) >> nth=0'), 'Tokens');
   assert.match(await o.f.textContent('#pane-explore'), /Tokens by weekday/);
   assert.match(await firstN(), /^[\d.]+[KMB]$/, 'the work table counts tokens');
   assert.match(await o.f.locator('#cal .legend').textContent(), /Fewer tokens/);
@@ -255,6 +255,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // Get more from Claude: one chart card for each part of the grade the read can see, and no score anywhere (Michael, 2026-12-17).
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  assert.match(await o.f.getAttribute('#ptip', 'data-tip'), /benchmark/, 'each tab title has its info bubble');
   // One card for each dimension of the AI-Use Score, each holding its checks with the biggest change open (Michael, 2026-12-18).
   assert.deepEqual(await o.f.locator('#gradeCards .gr-dname').allTextContents(), ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']);
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /score|grade|\/100|spend/i);
@@ -263,7 +264,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
   assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
-  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /of five spot on|five for five|Easy wins/i, 'one line sums up all five');
+  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /^\d of \d spot on\. Fix .+ for a perfect \d\.$|^\d for \d\.|Easy wins/, 'one line sums up all five');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
   for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
     assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');

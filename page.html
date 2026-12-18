@@ -466,6 +466,7 @@ td .mwrap span { font-variant-numeric: tabular-nums; }
 .sk-small b { font-weight: 700; }
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
 .top h1 { font-size: 22px; margin: 0; }
+.top-l { display: flex; align-items: center; }
 .summary { font-size: 14px; color: var(--text); max-width: 76ch; margin: 6px 0 0; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin: 16px 0 20px; overflow-x: auto; scrollbar-width: none; }
 .tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 14px; font: 600 13px var(--sans);
@@ -1847,7 +1848,7 @@ em.free { font-style: normal; }
     </div>
     <div class="appbody">
     <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift <em class="free">Free</em></b></div>
-    <div class="top"><h1 id="ptitle">At a glance</h1><div class="top-r">
+    <div class="top"><div class="top-l"><h1 id="ptitle">At a glance</h1><span class="ib" id="ptip" tabindex="0" role="note" aria-label="Counted from your Claude history, on your computer. Nothing is sent to SightLift." data-tip="Counted from your Claude history, on your computer. Nothing is sent to SightLift.">i</span></div><div class="top-r">
       <span class="pill" id="span"></span>
       <button type="button" class="talk-pill" id="talkPill" data-go="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>Talk to SightLift</button>
     </div></div>
@@ -1951,10 +1952,9 @@ em.free { font-style: normal; }
     </div>
     <div class="pane" id="pane-skills" hidden>
       <div class="panel" id="skillPanel" hidden>
-        <h2>Skill opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
         <p class="sub" id="skillSub"></p>
         <div class="sk-intro" id="skillIntro" hidden>
-          <p class="sk-lede">Save it once. Claude does it your way every time.</p>
+          <p class="sk-lede">We learned how you work with Claude, and found where skills make you faster.</p>
           <ol class="sk-flow" id="skillSteps">
             <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></i><span>Copy</span></li>
             <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span>Paste into Claude</span></li>
@@ -2904,6 +2904,14 @@ self.onmessage = async function (ev) {
 
   // Four places in the rail and Talk to SightLift at the top right; the page names itself once, in its title.
   var PANES = ['overview', 'explore', 'grade', 'skills', 'share', 'talk'];
+  var TAB_TIPS = {
+    overview: 'Counted from your Claude history, on your computer. Nothing is sent to SightLift.',
+    explore: 'Claude sorted your conversations into topics, and it can get some wrong.',
+    grade: 'Five dimensions of how you use Claude, each against a published benchmark where there is one.',
+    skills: 'Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.',
+    share: 'Pictures and text to share. Each says what of yours is on it.',
+    talk: 'How SightLift helps a whole team use AI.'
+  };
   function showTab(name) {
     var label = '';
     document.querySelectorAll('.rail [data-tab]').forEach(function (t) {
@@ -2918,6 +2926,11 @@ self.onmessage = async function (ev) {
     PANES.forEach(function (p) { $('pane-' + p).hidden = p !== name; });
     if (name === 'grade') requestAnimationFrame(evenDimCards);
     $('ptitle').textContent = label;
+    // Every tab's title carries one info bubble on how to read the tab (Michael, 2026-12-18).
+    var tip = TAB_TIPS[name] || '';
+    $('ptip').hidden = !tip;
+    $('ptip').dataset.tip = tip;
+    $('ptip').setAttribute('aria-label', tip);
     openRail(false);
     window.scrollTo(0, 0);
     if (name === 'share') drawShare();
@@ -3468,16 +3481,16 @@ self.onmessage = async function (ev) {
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
   // One line on all five, a little cheeky, counted by the dimensions with nothing to fix (Michael, 2026-12-18).
-  function overLine(dims) {
-    var good = dims.filter(function (d) { return !d.fix; }).length, n = dims.length, fixes = dims.reduce(function (t, d) { return t + d.fix; }, 0);
-    var W = ['None', 'One', 'Two', 'Three', 'Four', 'Five'], w = function (k) { return W[k] || String(k); };
-    var fx = fixes === 1 ? 'One quick fix' : w(fixes).replace(/^\w/, function (c) { return c; }) + ' quick fixes';
-    if (good === n) return w(n) + ' for ' + w(n).toLowerCase() + '. Claude should be taking notes from you.';
-    if (good === n - 1) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on. ' + fx + ' from a clean sweep.';
-    if (good >= Math.ceil(n / 2)) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on. ' + fx + ' from Claude whisperer status.';
-    if (good) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on, and easy wins in the rest.';
+  function overLine(dims, me) {
+    var good = dims.filter(function (d) { return !d.fix; }).length, n = dims.length;
+    var left = listWords(dims.filter(function (d) { return d.fix; }).map(function (d) { return d.name; }));
+    if (good === n) return n + ' for ' + n + '. Claude should be taking notes from ' + (me ? 'me.' : 'you.');
+    if (good >= Math.ceil(n / 2)) return good + ' of ' + n + ' spot on. Fix ' + left + ' for a perfect ' + n + '.';
+    if (good) return good + ' of ' + n + ' spot on. Easy wins waiting in ' + left + '.';
     return 'Easy wins everywhere. Start with the first one below.';
   }
+
+
   // All five dimensions in one full-width card: each one's state, its checks as a strip of marks, and a click to its card (Michael, 2026-12-18).
   function dimOverview(dims) {
     var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
@@ -4206,8 +4219,20 @@ self.onmessage = async function (ev) {
       ['Complex or Deep', pct(deep, weigh(rows.filter(function (x) { return x.complexity; }))) + '%', amount(deep)],
       [byTokens() ? 'Most tokens went to' : 'Made most often', outs.length ? outs[0][0] : 'None yet', outs.length ? amount(outs[0][1]) : '']
     ].forEach(function (t, i) {
-      var d = el('div', 'tile');
-      d.appendChild(el('div', 'k', t[0]));
+      var d = el('div', 'tile'), K = el('div', 'k');
+      K.appendChild(el('span', null, t[0]));
+      // Each figure says how it was reached, in its info bubble (Michael, 2026-12-18).
+      var tip = [byTokens() ? 'Tokens Claude read and wrote, across the conversations that record them.' : 'Every conversation Claude tagged by topic, size and what it made.',
+        'Claude grouped your conversations into topics, and each topic into subtopics.',
+        'Conversations Claude sized as Complex or Deep: many turns, real judgment, or a long working session.',
+        byTokens() ? 'The kind of work that used the most tokens, from Claude’s tags.' : 'The kind of work Claude made for you most, from its tags.'][i];
+      var ib = el('span', 'ib', 'i');
+      ib.tabIndex = 0;
+      ib.setAttribute('role', 'note');
+      ib.setAttribute('aria-label', tip);
+      ib.dataset.tip = tip;
+      K.appendChild(ib);
+      d.appendChild(K);
       d.appendChild(el('div', i === 3 ? 'v word' : 'v', t[1]));
       d.appendChild(el('div', 'mline', t[2]));
       TL.appendChild(d);
@@ -4881,9 +4906,62 @@ self.onmessage = async function (ev) {
     c.fillStyle = tone[2];
     c.fillText(SITE, W - 72 - siteW, Hh - 48);
   }
+  // How you stack up as a picture for LinkedIn: the one line, and the five dimensions as tiles in their state's colour (Michael, 2026-12-18).
+  var ST_COL = { strength: ['#E2F1E7', '#9CCDAF', '#23784A'], change: ['#F9DFDB', '#E6A39A', '#C0392F'], look: ['#F7ECD6', '#E2C48A', '#A86F12'] };
+  function drawBadge(c, x, y, r, kind) {
+    c.fillStyle = (ST_COL[kind] || ST_COL.strength)[2];
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = r * 0.24; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath();
+    if (kind === 'strength') { c.moveTo(x - r * 0.42, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.36); c.lineTo(x + r * 0.45, y - r * 0.32); }
+    else { c.moveTo(x, y - r * 0.45); c.lineTo(x, y + r * 0.1); c.moveTo(x, y + r * 0.42); c.lineTo(x, y + r * 0.44); }
+    c.stroke();
+  }
+  function drawStack(c, card) {
+    var dims = card.dims, X = 84, Wd = K.w - 168, gap = 16, tw = (Wd - gap * (dims.length - 1)) / dims.length, ty = 262, th = 214;
+    cardFrame(c, (example ? 'Example · ' : '') + 'How I stack up with Claude', card);
+    c.fillStyle = K.text;
+    var f = fitText(c, overLine(dims, true), 800, [46, 42, 38, 34], Wd, 2);
+    f.lines.forEach(function (t, i) { c.fillText(t, X, 172 + i * f.px * 1.15); });
+    dims.forEach(function (d, i) {
+      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', col = ST_COL[kind], x = X + i * (tw + gap);
+      c.fillStyle = col[0]; rrect(c, x, ty, tw, th, 20); c.fill();
+      c.strokeStyle = col[1]; c.lineWidth = 2; c.stroke();
+      // The dimension's sticker, in the one periwinkle every dimension wears.
+      c.fillStyle = '#B7C1EE'; rrect(c, x + 18, ty + 18, 54, 54, 16); c.fill();
+      c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke();
+      var look = DIM_LOOK[d.name];
+      if (look && window.Path2D) {
+        c.save(); c.translate(x + 30, ty + 30); c.scale(30 / 24, 30 / 24);
+        c.strokeStyle = '#2B2722'; c.lineWidth = 1.9; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.stroke(new Path2D(look[1])); c.restore();
+      }
+      c.fillStyle = K.text;
+      var nf = fitText(c, d.name, 800, [26, 23, 20, 18], tw - 36, 1);
+      c.fillText(nf.lines[0], x + 18, ty + 112);
+      drawBadge(c, x + 32, ty + 146, 14, kind);
+      if (d.fix || d.look) {
+        c.fillStyle = col[2]; kfont(c, 700, 21);
+        c.fillText(d.fix ? d.fix + ' to fix' : d.look + ' to check', x + 54, ty + 153);
+      }
+      // One bar for each check, in its own state's colour.
+      var n = d.checks.length, bw = (tw - 36 - 6 * (n - 1)) / Math.max(1, n);
+      d.checks.forEach(function (ch, k) {
+        c.fillStyle = ch.kind === 'change' ? '#E07A3A' : ch.kind === 'look' ? '#D9A441' : ch.kind === 'strength' ? '#3E9E66' : '#C9C2B6';
+        rrect(c, x + 18 + k * (bw + 6), ty + th - 30, bw, 8, 4); c.fill();
+      });
+    });
+  }
+  function stackText(card) {
+    return 'How I stack up with Claude: ' + overLine(card.dims, true) + ' ' + card.dims.map(function (d) {
+      return d.name + (d.fix ? ' ' + d.fix + ' to fix' : d.look ? ' ' + d.look + ' to check' : ' ✓');
+    }).join(', ') + '. ' + C.wayIn(result, card) + ': ' + SITE;
+  }
   function drawCard(c, card) {
     var lead = example ? 'Example · ' : '', r = result;
-    if (card.kind === 'moment') {
+    if (card.kind === 'stack') {
+      drawStack(c, card);
+    } else if (card.kind === 'moment') {
       drawMoment(c, card, lead + card.m.kicker);
     } else if (card.kind === 'phrase') {
       drawQuote(c, lead + (card.typed ? 'What I type to Claude most' : 'What I say to Claude most'), card.phrase,
@@ -4950,6 +5028,8 @@ self.onmessage = async function (ev) {
       cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
       cards.push({ kind: 'summary', name: 'Your days with AI' });
     }
+    var gd = C.grade(r, answer, connectorMarks).dims;
+    if (gd.length) cards.push({ kind: 'stack', key: 'stack', name: 'How you stack up', dims: gd });
     if (d) cards.push({ kind: 'skill', name: sk ? 'Your skill, for a teammate' : 'Your agent, for a teammate', words: true });
     drawShare();
   }
@@ -4995,7 +5075,7 @@ self.onmessage = async function (ev) {
   function drawShare() {
     var card = cardNow();
     if (!card || !result) return;
-    var text = card.kind === 'skill' ? teamMessage(draft.d, draft.kind)
+    var text = card.kind === 'skill' ? teamMessage(draft.d, draft.kind) : card.kind === 'stack' ? stackText(card)
       : card.kind === 'slide' ? (card.card ? C.shareText(result, forText(card.card)) : [card.x.kicker, card.x.hero, card.x.big, card.x.line].filter(Boolean).join('. '))
       : C.shareText(result, forText(card));
     // One card at a time, with arrows, instead of a row of every choice.
@@ -5033,7 +5113,9 @@ self.onmessage = async function (ev) {
       : card.kind === 'summary' && chosen().length
       ? 'This card shows ' + HOLDS() + ', with the topics you added. Nothing else from your conversations is on it.'
       : card.kind === 'summary' ? 'This card shows ' + HOLDS() + '. Nothing from your conversations is on it.'
-      : card.kind === 'moment' ? MOMENT_NOTES[card.m.from] : CARD_NOTES[card.typed ? 'typed' : card.kind];
+      : card.kind === 'moment' ? MOMENT_NOTES[card.m.from]
+      : card.kind === 'stack' ? 'This picture shows how you stack up on five dimensions, from counts in your history. Nothing you wrote is on it.'
+      : CARD_NOTES[card.typed ? 'typed' : card.kind];
     say('shareStatus', '');
     var T = $('topicChips');
     T.textContent = '';
