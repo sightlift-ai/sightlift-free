@@ -528,8 +528,13 @@ table.t .sub { display: block; font-size: 12.5px; }
 #pane-explore { --tab: #F08A24; --tab-w: rgba(240,138,36,.10); --tab-bg: #FDEEDF; }
 #pane-skills { --tab: #2F9E5E; --tab-w: rgba(47,158,94,.09); --tab-bg: #E6F3EA; }
 #shippedPart { --tab: #6E7FD0; --tab-w: rgba(110,127,208,.11); --tab-bg: #E9ECF9; }
-:is(#pane-explore, #pane-skills, #shippedPart) .panel { border-radius: 14px;
-  background-image: radial-gradient(circle at calc(100% + 30px) -50px, var(--tab-w) 0 120px, transparent 121px); }
+:is(#pane-explore, #pane-skills, #shippedPart) .panel { border-radius: 14px; }
+/* A panel's name sits small, and what it found leads, in a sentence (Tim and Alex, 2026-12-17 and 18). */
+#pane-explore .panel > h2, #pane-explore .panel > .headrow h2 { font-size: 13.5px; color: var(--muted); font-weight: 700; }
+.panel > .find { font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.015em; color: var(--text); margin: 2px 0 12px; max-width: 60ch; }
+.toggles { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+/* With its finding above it, a panel's plain subtitle only repeats its info bubble. */
+#pane-explore .panel > .find:not([hidden]) + .sub:not([id]) { display: none; }
 :is(#pane-explore, #pane-skills, #shippedPart) .panel h2::before { content: ""; display: inline-block; width: 4px; height: .85em; margin-right: 9px;
   border-radius: 2px; background: var(--tab); vertical-align: -1px; }
 #pane-explore .tile { border: 0; border-left: 6px solid var(--tab); border-radius: 12px; background: var(--tab-bg); }
@@ -1921,29 +1926,28 @@ em.free { font-style: normal; }
             <button type="button" class="btn secondary" data-act="more" id="reachMore" hidden>Add more history</button></div>
         </div></div>
       <p class="sub" id="exploreEmpty" hidden></p>
-      <div class="grid2" id="charts">
-        <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic. The left edge says what it counts. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic. The left edge says what it counts. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
-          <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
-          <div id="topicChart"></div><div class="legend" id="topicLegend"></div></div>
-        <div class="panel"><div class="headrow"><h2>Output types over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
-          <span class="toggle" data-mode="outputs"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
-          <div id="outputChart"></div><div class="legend" id="outputLegend"></div></div>
-      </div>
+      <!-- Topics and outputs over time share one wide panel, so the chart is big enough to read (Tim, 2026-12-18). -->
+      <div class="panel" id="timePanel"><div class="headrow"><h2>Over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
+          <span class="toggles"><span class="toggle" data-mode="timeby"><button type="button" aria-pressed="true" data-v="topics">Topics</button><button type="button" aria-pressed="false" data-v="outputs">Outputs</button></span>
+          <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></span></div>
+          <div id="topicChart"></div><div class="legend" id="topicLegend"></div>
+          <div id="outputChart" hidden></div><div class="legend" id="outputLegend" hidden></div></div>
       <p class="note" id="partNote" hidden></p>
       <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2></div>
         <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n"><span data-conv="Conversations" data-tok="Tokens">Conversations</span><span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
           <th>Complexity mix<span class="ib" tabindex="0" role="note" aria-label="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them." data-tip="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them.">i</span></th><th>Top output<span class="ib" tabindex="0" role="note" aria-label="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic." data-tip="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic.">i</span></th></tr></thead><tbody id="work"></tbody></table></div></div>
       <div id="workTeam"></div>
-      <div class="grid2">
-        <div class="panel"><h2>Work by complexity<span class="ib" tabindex="0" role="note" aria-label="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools." data-tip="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.">i</span></h2><p class="sub">How much back and forth each conversation took.</p><div class="bars" id="byComplexity"></div></div>
-        <div class="panel"><h2>Output types<span class="ib" tabindex="0" role="note" aria-label="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong." data-tip="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong.">i</span></h2><p class="sub">What each conversation produced.</p><div class="bars" id="byOutput"></div></div>
-      </div>
-      <div class="panel"><h2><span data-conv="Conversations by weekday" data-tok="Tokens by weekday">Conversations by weekday</span><span class="ib" tabindex="0" role="note" aria-label="Every conversation since your first, counted on the day it happened." data-tip="Every conversation since your first, counted on the day it happened.">i</span></h2><p class="sub">Since your first conversation.</p><div class="bars" id="byWeekday"></div></div>
+      <!-- The phrases the person repeats come first of the smaller panels: Tim (2026-12-18) called them the best part. -->
       <div class="grid2">
         <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history." data-tip="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
         <div class="panel"><h2><span data-conv="Your longest conversations" data-tok="Conversations that used the most tokens">Your longest conversations</span><span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div>
           <div class="grp"><div class="grplabel">Where you worked</div><div class="bars" id="bySource"></div></div></div>
       </div>
+      <div class="grid2">
+        <div class="panel"><h2>Work by complexity<span class="ib" tabindex="0" role="note" aria-label="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools." data-tip="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.">i</span></h2><p class="sub">How much back and forth each conversation took.</p><div class="bars" id="byComplexity"></div></div>
+        <div class="panel"><h2>Output types<span class="ib" tabindex="0" role="note" aria-label="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong." data-tip="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong.">i</span></h2><p class="sub">What each conversation produced.</p><div class="bars" id="byOutput"></div></div>
+      </div>
+      <div class="panel"><h2><span data-conv="Conversations by weekday" data-tok="Tokens by weekday">Conversations by weekday</span><span class="ib" tabindex="0" role="note" aria-label="Every conversation since your first, counted on the day it happened." data-tip="Every conversation since your first, counted on the day it happened.">i</span></h2><p class="sub">Since your first conversation.</p><div class="bars" id="byWeekday"></div></div>
       <!-- What you delivered, once its own tab, now the end of Your work (Michael, 2026-12-17). -->
       <div id="shippedPart" hidden>
       <section class="ov ov3" id="delivTop" hidden></section>
@@ -2618,7 +2622,7 @@ self.onmessage = async function (ev) {
   }
 
   // ---- The read, in seven places ----
-  var answer = null, rows = [], drillPick = null, modes = { topics: 'volume', outputs: 'volume' };
+  var answer = null, rows = [], drillPick = null, modes = { topics: 'volume', timeby: 'topics' };
   // What you work on counts by conversations or by tokens, and one switch changes every chart on it (Michael, 2026-12-17).
   // A chat has no token count, so the switch shows only when the read has some.
   var metric = 'conversations';
@@ -4197,7 +4201,9 @@ self.onmessage = async function (ev) {
   }
   function area(target, series, bks, mode, onPick) {
     target.textContent = '';
-    var W = 560, H = 220, L = 44, B = 22, T = 8, w = W - L - 6, h = H - B - T;
+    // Drawn at the width it has, so its words keep their size on a phone and on a wide screen alike.
+    var W = Math.max(320, Math.min(900, target.clientWidth || (window.innerWidth < 900 ? window.innerWidth - 70 : 860))), H = W < 600 ? 230 : 260,
+      L = 44, B = 22, T = 8, w = W - L - 6, h = H - B - T;
     var s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img' }, target);
     // The axis says what it counts, and over what: Tim (2026-12-18) asked of this chart "What is this saying actually?"
     var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
@@ -4236,9 +4242,10 @@ self.onmessage = async function (ev) {
       svg('title', {}, p).textContent = sr.label;
       base = top;
     });
-    var every = Math.ceil(bks.length / 8);
+    var every = Math.ceil(bks.length / (W < 600 ? 4 : 8));
     bks.forEach(function (b, i) {
-      if (i % every === 0 || i === bks.length - 1) svg('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === bks.length - 1 ? 'end' : 'middle' }, s).textContent = b.label;
+      // The last period always gets its label, so the label before it gives way when the two would touch.
+      if ((i % every === 0 && bks.length - 1 - i >= Math.ceil(every / 2)) || i === bks.length - 1) svg('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === bks.length - 1 ? 'end' : 'middle' }, s).textContent = b.label;
       var half = bks.length > 1 ? w / (bks.length - 1) / 2 : 20;
       var col = svg('rect', { class: 'col', x: x(i) - half, y: T, width: 2 * half, height: h }, s);
       col.dataset.opens = b.label + (b.part ? ', only partly in your history' : '') + ': ' + amount(totals[i]);
@@ -4269,11 +4276,15 @@ self.onmessage = async function (ev) {
     area($('topicChart'), tp.series, tp.bks, modes.topics, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('topicLegend'), tp.series.map(function (x) { return [x.label, x.color]; }));
     var outs = weighBy(vrows(), 'output'), op = seriesOf('output', outs, outputColor);
-    area($('outputChart'), op.series, op.bks, modes.outputs, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
+    area($('outputChart'), op.series, op.bks, modes.topics, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('outputLegend'), op.series.map(function (x) { return [x.label, x.color]; }));
+    var byOut = modes.timeby === 'outputs';
+    $('topicChart').hidden = $('topicLegend').hidden = byOut;
+    $('outputChart').hidden = $('outputLegend').hidden = !byOut;
+    setFind('topicChart', trendWords(byOut ? op : tp));
     var part = tp.bks.filter(function (b) { return b.part; }).map(function (b) { return b.label; });
     $('partNote').textContent = part.length && tp.bks.length > 1
-      ? listWords(part) + (part.length > 1 ? ' are' : ' is') + ' only partly in your history, so ' + (part.length > 1 ? 'they sit' : 'it sits') + ' lower on both charts.' : '';
+      ? listWords(part) + (part.length > 1 ? ' are' : ' is') + ' only partly in your history, so ' + (part.length > 1 ? 'they sit' : 'it sits') + ' lower on the chart.' : '';
     $('partNote').hidden = !$('partNote').textContent;
   }
   document.querySelectorAll('.toggle').forEach(function (tg) {
@@ -4392,6 +4403,7 @@ self.onmessage = async function (ev) {
         if (sr.length && !(t.subs.length === 1 && sl === t.label)) addWorkRow(Wk, sl, sr, total, { topic: t.label, sub: sl }, true);
       });
     });
+    findings(topics, rows, outs);
     bars($('byComplexity'), C.COMPLEXITY.map(function (k) { return [k, weigh(rows.filter(function (x) { return x.complexity === k; }))]; }),
       function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; }, figure);
     bars($('byOutput'), outs.slice(0, 10), function (k) { drill({ output: k }); }, outputColor, figure);
@@ -4404,6 +4416,51 @@ self.onmessage = async function (ev) {
       var own = view === 'auto' ? 0 : result.sources[k] || 0, ran = view === 'own' ? 0 : autoRows().filter(function (x) { return x.source === k; }).length;
       return [NAMES[k].replace(/^chat$/, 'Chat'), byTokens() ? weigh(rows.filter(function (x) { return x.source === k; })) : own + ran]; }).filter(function (p) { return p[1] > 0; }), null, null, figure);
     metricWords();
+  }
+  // Each panel leads with what it found, in a sentence, and its name sits small above it (Tim, 2026-12-18: "My brain is having a hard time orienting").
+  function setFind(boxId, text) {
+    var P = $(boxId) && $(boxId).closest('.panel');
+    if (!P) return;
+    var f = P.querySelector(':scope > .find');
+    if (!f) {
+      f = el('p', 'find');
+      var h = P.querySelector(':scope > .headrow') || P.querySelector(':scope > h2');
+      h.insertAdjacentElement('afterend', f);
+    }
+    f.textContent = text || '';
+    f.hidden = !text;
+  }
+  function unitWords() { return byTokens() ? 'tokens' : view === 'auto' ? 'runs' : view === 'both' ? 'conversations and runs' : 'conversations'; }
+  var CX_WORDS = { Simple: 'one ask and an answer', Medium: 'a few turns each', Complex: 'many turns or files', Deep: 'long sessions with many steps' };
+  function findings(topics, rows, outs) {
+    var total = weigh(rows.filter(function (x) { return x.topic; }));
+    var t0 = topics.filter(function (t) { return !isOther(t.label); }).sort(function (a, b) { return weigh(b.rows) - weigh(a.rows); })[0];
+    setFind('work', t0 && total ? t0.label + ' leads, with ' + pct(weigh(t0.rows), total) + '% of your ' + unitWords() + '.' : '');
+    var cx = C.COMPLEXITY.map(function (k) { return [k, weigh(rows.filter(function (x) { return x.complexity === k; }))]; }).sort(function (a, b) { return b[1] - a[1]; })[0];
+    setFind('byComplexity', cx && cx[1] ? 'Most often ' + cx[0] + ': ' + CX_WORDS[cx[0]] + '.' : '');
+    setFind('byOutput', outs.length ? outs[0][0] + ' is what ' + (view === 'auto' ? 'your automations make' : 'you make') + ' most.' : '');
+    var wd = [0, 0, 0, 0, 0, 0, 0], perDay = dayCounts(), top = 0;
+    Object.keys(perDay).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += perDay[k]; });
+    top = Math.max.apply(null, wd);
+    var busy = WEEKDAYS.filter(function (d, i) { return top && wd[i] === top; }).map(function (d) { return d + 's'; });
+    setFind('byWeekday', busy.length && busy.length < 4 ? 'Busiest on ' + listWords(busy) + '.' : '');
+    var ph = (result.phrases || [])[0];
+    setFind('phrases', ph && view !== 'auto' ? 'You typed “' + ph.shown + '” in ' + plural(ph.conversations, 'conversation', 'conversations') + '.' : '');
+  }
+  // What the chart over time says: the last four periods against the four before, and the part that leads lately.
+  function trendWords(sr) {
+    var bks = sr.bks, keep = bks.map(function (b, i) { return b.part ? -1 : i; }).filter(function (i) { return i >= 0; });
+    var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
+    var sum = function (ix) { return ix.reduce(function (n, i) { return n + sr.series.reduce(function (m, x) { return m + x.values[i]; }, 0); }, 0); };
+    var recent = keep.slice(-4), before = keep.slice(-8, -4);
+    if (!recent.length) return '';
+    var lead = sr.series.slice().filter(function (x) { return x.label !== 'Everything else'; }).sort(function (a, b) {
+      return recent.reduce(function (n, i) { return n + b.values[i]; }, 0) - recent.reduce(function (n, i) { return n + a.values[i]; }, 0); })[0];
+    var led = lead ? ', and ' + lead.label + ' led them' : '';
+    if (before.length < 4 || !sum(before)) return 'The last ' + recent.length + ' ' + unit + 's held ' + amount(sum(recent)) + led + '.';
+    var ch = Math.round(100 * (sum(recent) - sum(before)) / sum(before));
+    var dir = Math.abs(ch) < 10 ? 'About the same' : ch > 0 ? 'Up ' + ch + '%' : 'Down ' + -ch + '%';
+    return dir + ' in the last 4 ' + unit + 's against the 4 before' + led + '.';
   }
   function addWorkRow(T, label, items, total, pick, sub, color) {
     var tr = el('tr', sub ? 'subrow' : ''), td1 = el('td'), td2 = el('td', 'n'), td3 = el('td', 'n'), td4 = el('td'), td5 = el('td');
@@ -4740,8 +4797,8 @@ self.onmessage = async function (ev) {
   var WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   var CHART_CSV = {
     cal: ['your days with AI', function () { var d = byTokens() ? {} : dayCounts(); return [['Day', 'Conversations']].concat(Object.keys(d).sort().map(function (k) { return [k, d[k]]; })); }],
-    topicChart: ['topics over time', function () { return [['Week of', 'Topic', 'Conversations']].concat(byWeek('topic')); }],
-    outputChart: ['output types over time', function () { return [['Week of', 'Output type', 'Conversations']].concat(byWeek('output')); }],
+    topicChart: ['work over time', function () { return modes.timeby === 'outputs' ? [['Week of', 'Output type', 'Conversations']].concat(byWeek('output'))
+      : [['Week of', 'Topic', 'Conversations']].concat(byWeek('topic')); }],
     work: ['work by topic', function () {
       var m = {}, out = [['Topic', 'Subtopic', 'Conversations'].concat(C.COMPLEXITY)];
       vrows().forEach(function (x) { if (!x.topic) return; var k = x.topic + '\u0000' + (x.sub && x.sub !== x.topic ? x.sub : ''); (m[k] = m[k] || []).push(x); });
