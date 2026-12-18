@@ -4319,7 +4319,7 @@ self.onmessage = async function (ev) {
       td.appendChild(el('span', null, autoName(g)));
       td.appendChild(el('span', 'auto-kind', g.kind === 'task' ? 'A scheduled task' : 'The same message, on a clock'));
       tr.appendChild(td);
-      tr.appendChild(el('td', null, g.clock || 'On its schedule'));
+      tr.appendChild(el('td', null, g.clock || 'Too few runs to tell'));
       tr.appendChild(el('td', 'n', num(g.runs)));
       tr.appendChild(el('td', 'n lo', num(g.last30)));
       tr.appendChild(el('td', null, g.last ? (g.last === today ? 'Today' : day(g.last, years)) : ''));
@@ -4347,7 +4347,7 @@ self.onmessage = async function (ev) {
     TL.textContent = '';
     var gsA = list(automated().groups), usdA = rows.reduce(function (n, x) { return n + (x.usd || 0); }, 0), stepsA = rows.reduce(function (n, x) { return n + (x.steps || 0); }, 0);
     (view === 'auto' ? [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'run', 'runs')] : ['Runs', num(rows.length), 'Run by your automations'],
-      ['Automations', num(gsA.length), gsA.length === 1 ? (gsA[0].clock || 'On its schedule') : plural(gsA.filter(function (g) { return g.last30; }).length, 'ran', 'ran') + ' in the last 30 days'],
+      ['Automations', num(gsA.length), gsA.length === 1 ? (gsA[0].clock || 'Too few runs to tell') : plural(gsA.filter(function (g) { return g.last30; }).length, 'ran', 'ran') + ' in the last 30 days'],
       ['Steps a run', rows.length ? num(Math.round(stepsA / rows.length)) : '0', plural(stepsA, 'step', 'steps') + ' in all'],
       ['Spend', usdA ? usd(usdA) : 'None', 'At API list prices']]
     : [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'conversation', 'conversations')]

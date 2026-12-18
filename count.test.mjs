@@ -1075,3 +1075,26 @@ test('a person who starts the same request at the same minute but keeps talking 
   assert.equal(r.conversations, 8);
   assert.equal(r.automated.groups.length, 0);
 });
+
+test('a scheduled task says when it runs from its newest runs, late runs and all, as Michael\'s tasks did (2026-12-18)', () => {
+  const C2 = C;
+  const words = (ts) => C2.clockWords(C2.clockOf(ts.map((x) => Date.parse(x)), 0.4));
+  const on = (dows, n, h, m, late = () => 0) => {
+    const out = [];
+    for (let k = 1; out.length < n; k++) {
+      const d = new Date(NOW - k * 864e5);
+      if (!dows.includes(d.getDay())) continue;
+      d.setHours(h, m + late(out.length), 20, 0);
+      out.push(d.toISOString());
+    }
+    return out;
+  };
+  // Twice on weekdays, with the app's fixed jitter: 12:00 and 6:00 run at :13.
+  assert.equal(words([...on([1, 2, 3, 4, 5], 10, 12, 13), ...on([1, 2, 3, 4, 5], 10, 18, 13)]), 'Around 12:13 pm and 6:13 pm on weekdays');
+  // Mondays on time, Thursdays mostly late because the Mac slept.
+  assert.equal(words([...on([1], 10, 8, 7), ...on([4], 8, 9, 0, (i) => (i * 47) % 300)]), 'Around 8:07 am on Mondays and Thursdays');
+  // Fridays at noon, one run by hand on a Wednesday afternoon.
+  assert.equal(words([...on([5], 9, 12, 5), '2026-11-18T21:13:00.000Z']), 'Around 12:05 pm on Fridays');
+  // Every day, a few runs late.
+  assert.equal(words(on([0, 1, 2, 3, 4, 5, 6], 20, 7, 4, (i) => (i % 5 === 0 ? 14 : 0))), 'Around 7:04 am');
+});

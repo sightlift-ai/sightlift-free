@@ -1575,6 +1575,8 @@
   var AUTO_ON_CLOCK = 0.6;    // the share of runs that keep the clock
   var AUTO_SLOT = 6;          // minutes: a job set for 4:05 starts within this window of it, whatever Claude takes to start
   var AUTO_KEY_LEN = 160;
+  var AUTO_TASK_RUNS = 20;    // a scheduled task's clock is read from its newest runs
+  var AUTO_TASK_CLOCK = 0.4;  // and needs this share of them, since the app marked it already
   var CALENDAR_WORDS = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|(mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|today|tomorrow|yesterday|am|pm|utc|[ecmp][sd]t)\b/g;
   function templateOf(text) {
     return String(text || '').toLowerCase()
@@ -1586,9 +1588,13 @@
       .replace(/#( #)+/g, '#')
       .replace(/\s+/g, ' ').trim().slice(0, AUTO_KEY_LEN);
   }
-  // The clock a set of runs keeps, or null: a minute of the hour (4:05 each day, or every hour at :30),
-  // or a steady gap between runs (every 5 minutes).
-  function clockOf(starts) {
+  // The clock a set of runs keeps, or null: a time of day (4:05 each day, or 12:13 and 6:13), on one weekday or every day,
+  // a minute of the hour (every hour at :30), or a steady gap between runs (every 5 minutes).
+  // `need` is the share of runs that must keep it: AUTO_ON_CLOCK to tell a program from a person,
+  // less to say when a task the app marked runs, since a Mac asleep at the hour runs it late (Michael's tasks, 2026-12-18).
+  var RUN_DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+  function clockOf(starts, need) {
+    need = need || AUTO_ON_CLOCK;
     var n = starts.length, mins = starts.map(function (t) { var d = new Date(t); return d.getMinutes() + d.getSeconds() / 60; });
     var best = -1, bestN = 0;
     for (var m = 0; m < 60; m++) {
@@ -1596,15 +1602,22 @@
       mins.forEach(function (x) { if ((x - m + 60) % 60 < AUTO_SLOT) k += 1; });
       if (k > bestN) { bestN = k; best = m; }
     }
-    if (bestN >= AUTO_ON_CLOCK * n) {
+    if (bestN >= need * n) {
       var inSlot = [], offs = [];
       starts.forEach(function (t, i) { var o = (mins[i] - best + 60) % 60; if (o < AUTO_SLOT) { inSlot.push(t); offs.push(o); } });
-      var minute = Math.floor(median(offs) + best) % 60;
-      var hours = {};
+      var minute = Math.floor(median(offs) + best) % 60, hours = {}, days = [0, 0, 0, 0, 0, 0, 0];
       inSlot.forEach(function (t) { var h = new Date(t).getHours(); hours[h] = (hours[h] || 0) + 1; });
-      var topH = Object.keys(hours).sort(function (a, b) { return hours[b] - hours[a]; })[0];
-      var weekend = starts.some(function (t) { var g = new Date(t).getDay(); return g === 0 || g === 6; });
-      if (hours[topH] >= AUTO_ON_CLOCK * n) return { kind: 'daily', hour: Number(topH), minute: minute, weekdays: !weekend && n >= 10 };
+      // The hours it keeps: each holds a fair share of the runs, so a run made by hand at another hour is no time of its own.
+      var main = Object.keys(hours).filter(function (h) { return hours[h] >= Math.max(2, 0.2 * inSlot.length); }).map(Number).sort(function (a, b) { return a - b; });
+      var kept = main.reduce(function (t, h) { return t + hours[h]; }, 0);
+      // The days it runs, from every run: a run late on its day is still a run on that day
+      // (Michael's blog nudge, set for Mondays and Thursdays at 8, mostly ran late on Thursdays).
+      starts.forEach(function (t) { days[new Date(t).getDay()] += 1; });
+      var runDays = [1, 2, 3, 4, 5, 6, 0].filter(function (d) { return days[d] >= Math.max(2, 0.1 * n); });
+      var held = runDays.reduce(function (t, d) { return t + days[d]; }, 0), weekend = days[0] + days[6];
+      var on = !weekend && runDays.length >= 4 && n >= 10 ? { weekdays: true }
+        : runDays.length && runDays.length <= 3 && held >= 0.9 * n && n >= 4 ? { days: runDays } : {};
+      if (main.length >= 1 && main.length <= 3 && kept >= need * n) return Object.assign({ kind: 'daily', hours: main, minute: minute }, on);
       return { kind: 'minute', minute: minute, hours: Object.keys(hours).length };
     }
     var sorted = starts.slice().sort(function (a, b) { return a - b; }), gaps = [];
@@ -1614,7 +1627,7 @@
     if (!(g >= 60e3 && g <= 12 * 36e5)) return null;
     var slack = Math.min(Math.max(0.2 * g, 30e3), 180e3);
     var steady = gaps.filter(function (x) { return Math.abs(x - g) <= slack; }).length;
-    return steady >= AUTO_ON_CLOCK * gaps.length ? { kind: 'every', minutes: Math.round(g / 60e3) } : null;
+    return steady >= need * gaps.length ? { kind: 'every', minutes: Math.round(g / 60e3) } : null;
   }
   function automatedOf(convs) {
     var by = new Map(), of = new Set(), groups = [];
@@ -1647,12 +1660,11 @@
     if (!k) return '';
     var mm = String(k.minute).padStart(2, '0');
     if (k.kind === 'daily') {
-      var h = k.hour % 12 || 12;
-      return 'Around ' + h + ':' + mm + (k.hour < 12 ? ' am' : ' pm') + (k.weekdays ? ' on weekdays' : '');
+      var at = k.hours.map(function (h) { return (h % 12 || 12) + ':' + mm + (h < 12 ? ' am' : ' pm'); });
+      return 'Around ' + listWords(at) + (k.days ? ' on ' + listWords(k.days.map(function (d) { return RUN_DAYS[d]; })) : k.weekdays ? ' on weekdays' : '');
     }
     if (k.kind === 'minute') return k.hours >= 12 ? 'Every hour at :' + mm : 'At :' + mm + ' past the hour, ' + plural(k.hours, 'time', 'times') + ' a day';
     var m = k.minutes;
-    if (m % 1440 === 0 || Math.abs(m - 1440) <= 30) return 'Once a day';
     if (m >= 90) return 'Every ' + Math.round(m / 60) + ' hours';
     if (m >= 55 && m <= 65) return 'Every hour';
     return 'Every ' + m + ' minutes';
@@ -1684,13 +1696,18 @@
     });
     scheduled.filter(function (t) { return t.runs > 0; }).forEach(function (t) {
       var i = out.length, x = { name: taskName(t.name), kind: 'task', clock: '', runs: t.runs, last30: t.last30, prior30: t.prior30, steps: t.steps,
-        usd: t.usd, tokens: 0, days: new Set(), first: t.first, last: t.last };
+        usd: t.usd, tokens: 0, days: new Set(), first: t.first, last: t.last }, ats = [];
       taskRuns.forEach(function (c) {
         if (c.scheduled.toLowerCase() !== t.name.toLowerCase()) return;
         var k = addRun(c, c.runAt, i, taskName(t.name));
         x.tokens += k.tokens || 0;
         x.days.add(dayKey(c.runAt));
+        ats.push(c.runAt);
       });
+      // A task's own runs say when it runs, the same way a bot's do: its newest runs, since a schedule can change.
+      // A task run fewer times than a pattern needs keeps no clock yet.
+      ats.sort(function (a, b) { return a - b; });
+      if (ats.length >= AUTO_MIN_RUNS) x.clock = clockWords(clockOf(ats.slice(-AUTO_TASK_RUNS), AUTO_TASK_CLOCK));
       out.push(x);
     });
     out.forEach(function (x) { x.days = x.days.size; x.usd = Math.round(x.usd * 100) / 100; });

@@ -46,6 +46,8 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 - Work a program runs is set apart from the person's own: a run of a scheduled task the app marks, and a message a program sends as if the person typed it.
   The second is spotted by its pattern: at least 6 sessions open with the same message, once numbers, dates and links are taken out, at 6 or more different times, most with no second message, and 60% of them on a clock.
   A clock is a minute of the hour, within 6 minutes (4:05 each day, or every hour at :30), or a steady gap between runs of up to 12 hours (every 5 minutes).
+  A scheduled task says when it runs from its newest 20 runs, of which 40% must keep the clock: the app adds a fixed jitter, a Mac asleep at the hour runs it late, and a schedule can change.
+  Its days come from every run, late or not (Michael's tasks, 2026-12-18: "Around 12:13 pm and 6:13 pm on weekdays" for a task set for 12 and 6, and "on Mondays and Thursdays" for one whose Thursday runs were mostly late).
   A person who types the same request often starts it at a different minute each time, or keeps talking in it, so it stays theirs.
   The bot Tim built (2026-12-18) started Claude Code from outside the app, so nothing marked its runs, and they were 22% of his conversations.
   Runs of work a program started are no conversation: they leave the topics, days, grade, skills and phrases, and Claude never reads or tags them.
