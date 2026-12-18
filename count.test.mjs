@@ -54,7 +54,8 @@ test('a conversation read whole keeps each turn with the end of its reply', () =
 
 // Michael (2026-12-17): read whole only the conversations for a skill, and give every other one a line.
 test('with no work the person repeats, no conversation is read whole and every one has a line', () => {
-  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  // A person starts at a different minute each day; the same minute each day is a program's clock.
+  const day = (n) => new Date(NOW - n * 864e5 - ((n * 37) % 11) * 6 * 60e3).toISOString();
   const r = C.finish(storeOf([
     session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'), human('shorter', day(1)), said(day(1))]),
     ...Array.from({ length: 12 }, (_, i) => session('old' + i, [human('ask ' + i + ' ' + 'y'.repeat(1400), day(10 + i)),
@@ -389,7 +390,7 @@ test('the one change that cuts spend most is named, with its basis, and a small 
   assert.deepEqual(one.saver, { kind: 'model', usd: 8, conversations: 1, spent: 16, model: 'claude-opus-5-5', to: 'claude-sonnet-5-5' });
   // A hundred million cache reads at 5% of $4 is $20 of re-reading, more than the $8 the model would save.
   const both = C.finish(storeOf([quick('q'), deep]), NOW);
-  assert.deepEqual(both.saver, { kind: 'long', usd: 20, conversations: 1 });
+  assert.deepEqual(both.saver, { kind: 'long', usd: 20, conversations: 1, share: 0.96 });
   const small = C.finish(storeOf([session('s', [human('rename the file'), reply('msg_s', 'claude-opus-5-5', { input_tokens: 1000000, output_tokens: 0 })])]), NOW);
   assert.equal(small.saver, null, 'a $2 saving is under the $5 floor');
   const sonnet = C.finish(storeOf([session('t', [human('rename the file'), reply('msg_t', 'claude-sonnet-5-5', { input_tokens: 9000000, output_tokens: 0 })])]), NOW);
@@ -583,9 +584,10 @@ test('a message another session or a script sent is not the person\'s, so it sta
   const u = { input_tokens: 1000, output_tokens: 1000 };
   const sent = [
     { turnOrigin: 'host_synthetic' }, { turnOrigin: 'sdk' }, { entrypoint: 'sdk-cli' }, { turnOrigin: 'host_synthetic' },
-    { turnOrigin: 'sdk' }, { entrypoint: 'sdk-ts' }, { turnOrigin: 'host_synthetic' },
+    { turnOrigin: 'sdk' }, { entrypoint: 'sdk-ts' }, { turnOrigin: 'host_synthetic' }, { turnOrigin: 'peer' },
   ].map((extra, i) => session('w' + i, [human(brief, day(i + 1), extra), reply('msg_w' + i, 'claude-opus-5-5', u, day(i + 1))]));
-  // One of them the person then typed in, so it is a conversation, with no first message of theirs.
+  // A session another session or a workflow started is the person's only once they type in it (Michael, 2026-12-18):
+  // one they ignore, or a workflow's dozens of agents, stay out. One of them the person then typed in, so it is a conversation, with no first message of theirs.
   const steered = session('steer', [human(brief, day(9), { turnOrigin: 'host_synthetic' }),
     human('Background (from the session that started this one): more of the plan', day(9)),
     human('yes, go ahead and build the export button', day(9))]);
@@ -594,14 +596,15 @@ test('a message another session or a script sent is not the person\'s, so it sta
   assert.equal(r.prompts, 1, 'only the message the person typed counts');
   assert.equal(r.retyped.length, 0);
   assert.equal(r.titles[0].title, 'yes, go ahead and build the export button');
-  assert.equal(r.models.list[0].replies, 7, 'the sessions the person never typed in still count toward spend');
+  assert.equal(r.models.list[0].replies, 8, 'the sessions the person never typed in still count toward spend');
   assert.ok(!C.promptFor(r).includes('S14g'));
 });
 
 // Jason's read (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
 // and showed as requests he retypes. The person passed them on; they are not their words.
 test('a brief the person pastes, or a line that only points Claude at one, is no request they retype', () => {
-  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  // A person starts at a different minute each day; the same minute each day is a program's clock.
+  const day = (n) => new Date(NOW - n * 864e5 - ((n * 37) % 11) * 6 * 60e3).toISOString();
   const brief = (i) => '# Brief: PLAN-DEPARTMENT-TREE, wave 4, step 9' + 'abcdefg'[i] + '\n\nYou are one step of a wave.\n' +
     'Read AGENTS.md and the plan, build the step, and report back to the coordinator with your record.\n';
   const pointer = (i) => 'Read ~/.claude/briefs/dead-code-4781/route-' + i + '.md and do it';
@@ -640,7 +643,8 @@ test('a task asked for again reaches Claude with the request, the end of the rep
 });
 
 test('once Claude has answered, the greatest hit shows only for a request Claude made a skill of or found a skill for', () => {
-  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  // A person starts at a different minute each day; the same minute each day is a program's clock.
+  const day = (n) => new Date(NOW - n * 864e5 - ((n * 37) % 11) * 6 * 60e3).toISOString();
   const r = C.finish(storeOf(Array.from({ length: 6 }, (_, i) => session('g' + i, [
     human('Summarize this sales call transcript into CRM notes with next steps', day(i * 3 + 1))]))), NOW);
   const hit = (a) => C.moments(r, a, {}).some((m) => m.id === 'typed');
@@ -767,6 +771,24 @@ test('the grade sizes each conversation against its model, prices re-reading in 
   assert.equal(g.current.shout, 1);
   assert.equal(g.current.think, 1);
   assert.doesNotMatch(JSON.stringify(g), /think hard|IMPORTANT|rename/, 'the grade keeps which conversations hold a habit, never the words');
+});
+
+// Michael (2026-12-18): "Act as…" and "You are…" are no fault, since Anthropic still lists a role as a technique, but worth a tip.
+test('a role at the start of an ask is a tip on the prompting check, never a fault, and never in the score', () => {
+  const asks = ['Act as a senior marketer and draft the launch email', 'You are an expert copy editor. Tighten this paragraph',
+    "you're a world-class product strategist. Critique the plan", 'You are right, rename it', "you're a lifesaver, now do the next one",
+    'Please act as my tax advisor and list what I can deduct'];
+  const sessions = asks.concat(Array.from({ length: 8 }, (_, i) => 'rename the file ' + i))
+    .map((t, i) => session('r' + i, [human(t), reply('msg_r' + i, 'claude-sonnet-5-5', { input_tokens: 100, output_tokens: 100 })]));
+  const r = C.finish(storeOf(sessions), NOW);
+  assert.equal(r.grade.current.role, 4, 'four open with a role; "You are right" and "a lifesaver" are not roles');
+  const out = C.grade(r, { tags: [] }), p = out.cards.find((c) => c.id === 'prompting');
+  assert.equal(p.kind, 'strength', 'a role is no prompting habit to fix');
+  assert.equal(p.hero.value, '0');
+  assert.match(p.tip.text, /^You opened 4 conversations with “Act as…” or “You are…”\. A role still works\./);
+  assert.doesNotMatch(p.tip.text + p.tip.short, /\u2014/);
+  assert.equal(out.dims.find((d) => d.name === 'Sophistication').tip, p.tip);
+  assert.doesNotMatch(JSON.stringify(r.grade), /marketer|copy editor|tax advisor/, 'the read keeps which conversations, never the words');
 });
 
 test('the grade orders its cards by a score it never shows, cites an Anthropic page on each, and puts the biggest change in the story', () => {
@@ -999,4 +1021,131 @@ test('Adoption compares the last 30 days with the 30 before and counts the kinds
   assert.ok(soph.checks.length >= 2);
   assert.equal(by.habits.chart.type, 'scale', 'one-shot orders draw the person on the published marks');
   assert.deepEqual(by.habits.chart.marks.map((m) => m.n), [32, 44]);
+});
+
+// Work a program runs (Tim's read, 2026-12-18): a bot that starts Claude Code from cron sends its message as if the person typed it.
+// Times are built in local time, since a clock is read the way the person's computer keeps it.
+const localAt = (daysAgo, h, m, s = 0) => { const d = new Date(NOW - daysAgo * 864e5); d.setHours(h, m, s, 0); return d.toISOString(); };
+const weekdaysBack = (n) => { const out = []; for (let k = 1; out.length < n; k++) { const g = new Date(NOW - k * 864e5).getDay(); if (g && g !== 6) out.push(k); } return out; };
+
+test('a bot that sends the same message on a clock is automated work, kept apart from the person\'s own', () => {
+  const bot = weekdaysBack(14).map((k, i) => session('bot' + i, [
+    human('Run the late-day stock check for AAPL, MSFT and NVDA on ' + new Date(NOW - k * 864e5).toDateString() + '. Flag moves over ' + (2 + i % 3) + '%.',
+      localAt(k, 15, 55, 3 + i)),
+    tool(localAt(k, 15, 56)), said(localAt(k, 15, 57), 'No moves over the line.')]));
+  const mine = Array.from({ length: 5 }, (_, i) => session('me' + i, [human('help me plan the roadmap review number ' + i, localAt(i + 1, 9 + i, 7 * i)),
+    said(localAt(i + 1, 10 + i, 0)), human('shorter', localAt(i + 1, 10 + i, 5))]));
+  const r = C.finish(storeOf([...bot, ...mine]), NOW);
+  assert.equal(r.conversations, 5, 'only the person\'s own conversations count');
+  assert.equal(r.titles.length, 5, 'and only they go to Claude');
+  assert.equal(Object.values(r.byDay).reduce((a, b) => a + b, 0), 5, 'the days hold the person\'s own work');
+  assert.equal(r.retyped.length, 0, 'a bot\'s message is no request the person retypes');
+  const a = r.automated;
+  assert.equal(a.conversations, 14);
+  assert.equal(a.groups.length, 1);
+  assert.equal(a.groups[0].kind, 'pattern');
+  assert.equal(a.groups[0].runs, 14);
+  assert.equal(a.groups[0].clock, 'Around 3:55 pm on weekdays');
+  assert.match(a.groups[0].name, /^Run the late-day stock check/);
+  assert.equal(a.rows.length, 14);
+  assert.ok(a.rows.every((x) => x.group === 0 && x.first === x.last));
+  assert.equal(Object.values(a.byDay).reduce((x, y) => x + y, 0), 14);
+  assert.equal(r.grade.features.scheduled, 1, 'a bot on a clock counts as reuse in the grade');
+  assert.ok(C.moments(r, null, {}).some((m) => m.id === 'scheduled' && m.hero === '14'));
+});
+
+test('a job every five minutes is automated, and a person who retypes a request at their own times is not', () => {
+  const start = Date.parse(localAt(2, 10, 0, 4));
+  const poll = Array.from({ length: 20 }, (_, i) => session('poll' + i, [human('Check the deploy queue and post anything stuck to #ops', new Date(start + i * 5 * 60e3).toISOString())]));
+  const ask = 'Turn this sales call transcript into CRM notes with the next steps and the owner of each';
+  const person = Array.from({ length: 8 }, (_, i) => session('p' + i, [human(ask, localAt(i * 2 + 3, 9 + (i * 5) % 8, (i * 23) % 60))]));
+  const r = C.finish(storeOf([...poll, ...person]), NOW);
+  assert.equal(r.conversations, 8);
+  assert.equal(r.retyped[0].conversations, 8, 'the person\'s request is still theirs to make a skill of');
+  assert.equal(r.automated.groups.length, 1);
+  assert.equal(r.automated.groups[0].clock, 'Every 5 minutes');
+  assert.equal(r.automated.groups[0].runs, 20);
+});
+
+test('a scheduled task Claude marks is automated work under its own name, beside the ones spotted by their clock', async () => {
+  const store = C.newStore(), dec = new TextDecoder();
+  const run = (ts) => human('<scheduled-task name="post-call-loop" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
+    { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
+  await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
+  await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD)]) }, dec);
+  await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
+  const r = C.finish(store, NOW);
+  assert.equal(r.conversations, 1);
+  assert.deepEqual(r.automated.groups.map((g) => [g.name, g.kind, g.runs]), [['Post call loop', 'task', 2]]);
+  assert.equal(r.automated.rows.length, 2);
+  assert.equal(r.automated.spotted, 0);
+});
+
+test('a first message is compared with its numbers, dates and links taken out', () => {
+  assert.equal(C.templateOf('Run the check for Monday, Dec 18 2026 at 3:55 PM: https://x.io/a?b=1'), C.templateOf('Run the check for Tuesday, Jan 2 2027 at 3:55 pm: https://x.io/c'));
+  assert.notEqual(C.templateOf('Run the check for AAPL'), C.templateOf('Draft the board memo'));
+  assert.equal(C.clockOf([0, 1, 2, 3, 4, 5].map((i) => Date.parse(localAt(i + 1, 9 + i, (i * 17) % 60)))), null, 'a person keeps no clock');
+});
+
+test('a person who starts the same request at the same minute but keeps talking in it is no automation', () => {
+  const mine = Array.from({ length: 8 }, (_, i) => session('w' + i, [human('write the weekly update for the team', localAt(1 + i * 3, 9, 0)),
+    said(localAt(1 + i * 3, 9, 1)), human('fix the flaky export test ' + i, localAt(1 + i * 3, 9, 4))]));
+  const r = C.finish(storeOf(mine), NOW);
+  assert.equal(r.conversations, 8);
+  assert.equal(r.automated.groups.length, 0);
+});
+
+test('a scheduled task says when it runs from its newest runs, late runs and all, as Michael\'s tasks did (2026-12-18)', () => {
+  const C2 = C;
+  const words = (ts) => C2.clockWords(C2.clockOf(ts.map((x) => Date.parse(x)), 0.4));
+  const on = (dows, n, h, m, late = () => 0) => {
+    const out = [];
+    for (let k = 1; out.length < n; k++) {
+      const d = new Date(NOW - k * 864e5);
+      if (!dows.includes(d.getDay())) continue;
+      d.setHours(h, m + late(out.length), 20, 0);
+      out.push(d.toISOString());
+    }
+    return out;
+  };
+  // Twice on weekdays, with the app's fixed jitter: 12:00 and 6:00 run at :13.
+  assert.equal(words([...on([1, 2, 3, 4, 5], 10, 12, 13), ...on([1, 2, 3, 4, 5], 10, 18, 13)]), 'Around 12:13 pm and 6:13 pm on weekdays');
+  // Mondays on time, Thursdays mostly late because the Mac slept.
+  assert.equal(words([...on([1], 10, 8, 7), ...on([4], 8, 9, 0, (i) => (i * 47) % 300)]), 'Around 8:07 am on Mondays and Thursdays');
+  // Fridays at noon, one run by hand on a Wednesday afternoon.
+  assert.equal(words([...on([5], 9, 12, 5), '2026-11-18T21:13:00.000Z']), 'Around 12:05 pm on Fridays');
+  // Every day, a few runs late.
+  assert.equal(words(on([0, 1, 2, 3, 4, 5, 6], 20, 7, 4, (i) => (i % 5 === 0 ? 14 : 0))), 'Around 7:04 am');
+});
+
+test('each automation says what to check: a stop, a folder the person left, or its share of the spend, and never the same advice twice', () => {
+  const store = C.newStore();
+  const day = 864e5;
+  const run = (id, name, at, cwd, model, tokens) => {
+    const s = { ...C.newSession(id, 'code'), scheduled: name, runAt: at, cwd };
+    s.usage.set('m' + id, { model, ts: at, input: tokens, output: tokens / 10, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0, cacheWrite5m: 0 });
+    store.sessions.set(id, s);
+  };
+  // A task in a folder the person left in September, on Opus, taking most of the spend.
+  for (let i = 0; i < 20; i++) run('a' + i, 'stock-check', NOW - i * day - 3600e3, 'stocks', 'claude-opus-5-5', 400000);
+  // A task that stopped in August.
+  for (let i = 0; i < 6; i++) run('b' + i, 'old-digest', NOW - (120 + i) * day, 'work', 'claude-sonnet-5', 20000);
+  // A cheap one in the folder the person still works in, on Opus too.
+  for (let i = 0; i < 20; i++) run('c' + i, 'inbox-sort', NOW - i * day - 7200e3, 'work', 'claude-opus-5-5', 30000);
+  // The person's own work: in work this week, and in stocks last on Sep 1.
+  const own = (id, at, cwd) => {
+    const s = { ...C.newSession(id, 'code'), cwd };
+    s.prompts.push({ text: 'Look over this and tell me what you think of it ' + id, ts: at, words: 10 });
+    store.sessions.set(id, s);
+  };
+  own('o1', NOW - 2 * day, 'work');
+  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'stocks');
+  const r = C.finish(store, NOW);
+  const by = Object.fromEntries(r.automated.groups.map((g) => [g.name, g.checks]));
+  const stock = by['Stock check'].map((c) => c.kind);
+  assert.deepEqual(stock, ['left', 'model'], 'the stock check runs where the person left, and takes most of the spend on Opus');
+  assert.match(by['Stock check'][0].say, /still runs in stocks, where your own last work was on Sep 1/);
+  assert.match(by['Stock check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
+  assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
+  assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
 });

@@ -10,6 +10,10 @@ Run the command as `npx -y @sightlift/free@@VERSION@ work-with-ai <step>`.
 If the person attached the package's file instead, run it as `npx -y --package=<that .tgz> sightlift-free work-with-ai <step>`.
 Below, `work-with-ai <step>` means that.
 
+Before the first command runs, tell the person in two short lines what it is, so they need not read the command to trust it.
+Say that it is SightLift's open-source package `@sightlift/free`, that it reads their Claude history and writes only into a `work-with-ai` folder, and that it sends nothing anywhere.
+Careful people watch every `npx` step for something they did not ask for, and this tells them up front (Tim, 2026-12-18).
+
 ## 1. Do not offer this read as a skill up front
 
 In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
@@ -67,6 +71,9 @@ work-with-ai count --dir work-with-ai --chats work-with-ai/chats.json PATH...
 
 It writes `work-with-ai/read.json`, `work-with-ai/ask-claude.txt`, and `work-with-ai/saved-read.json`.
 If it reports a problem, tell the person in plain words and help them fix it.
+Once it has run, tell the person in one line what it counted, from its first line of output: how many conversations, and since when.
+Then say that the rest can take up to five minutes, while you read them, and longer the more they use Claude, since there is more to read and more to find.
+A big history leaves the person minutes with nothing to look at otherwise (Tim, 2026-12-18).
 
 ## 4. Write the read's words
 

@@ -43,6 +43,22 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 - A prompt keeps the person's own words: the blocks the app wraps around them (a reminder, the artifact in view, a paste) are taken out.
 - A message the person did not type is not a prompt: the brief another session started a session with, a message between sessions, or one a script sent through the Agent SDK.
   A session with no prompt of the person's is no conversation, but its tokens count toward spend.
+- Work a program runs is set apart from the person's own: a run of a scheduled task the app marks, and a message a program sends as if the person typed it.
+  The second is spotted by its pattern: at least 6 sessions open with the same message, once numbers, dates and links are taken out, at 6 or more different times, most with no second message, and 60% of them on a clock.
+  A clock is a minute of the hour, within 6 minutes (4:05 each day, or every hour at :30), or a steady gap between runs of up to 12 hours (every 5 minutes).
+  A scheduled task says when it runs from its newest 20 runs, of which 40% must keep the clock: the app adds a fixed jitter, a Mac asleep at the hour runs it late, and a schedule can change.
+  Its days come from every run, late or not (Michael's tasks, 2026-12-18: "Around 12:13 pm and 6:13 pm on weekdays" for a task set for 12 and 6, and "on Mondays and Thursdays" for one whose Thursday runs were mostly late).
+  Each automation carries up to two `checks`, each a `kind` and one sentence (`checksOf` in `count.js`):
+  - `stopped`: it ran 3 or more times and not in 21 days, so delete it if it is done.
+  - `left`: most of its runs are in a folder where the person did none of their own work in 30 days, so turn it off if they have moved on.
+  - `model` or `costly`: it took 25% or more of what the automations spent (and at least $5), with its model when it runs on Opus.
+  A count that grew is no check, since a daily task in its first month always looks like it doubled, and only the costly ones name their model, so the same advice is never said five times (Michael's read, 2026-12-18).
+  Each session keeps the last name of the folder it ran in (`cwd`), for `left`; the page shows the checks under the automation's name, and Claude never sees them.
+  A person who types the same request often starts it at a different minute each time, or keeps talking in it, so it stays theirs.
+  The bot Tim built (2026-12-18) started Claude Code from outside the app, so nothing marked its runs, and they were 22% of his conversations.
+  Runs of work a program started are no conversation: they leave the topics, days, grade, skills and phrases, and Claude never reads or tags them.
+  Their spend counts toward spend, and an automation counts toward Reuse in the grade.
+  The page's Your work tab shows the person's own work, the automated work, or both, and lists each automation with when it runs, its runs and its spend.
 - A brief the person passes on is a prompt, but not their words: a message that opens with a markdown heading and runs three lines or more, or a short line that only points Claude at a `.md` or `.txt` file ("Read ~/.claude/briefs/x.md and do it").
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages, and a chat Claude listed is never one of them.
