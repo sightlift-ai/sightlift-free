@@ -746,6 +746,7 @@ tr.pick td { background: var(--track); }
 .cal-hint { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); }
 @media (max-width: 980px) { .cal-wrap { grid-template-columns: minmax(0, 1fr); } }
 .chart text.part { font-size: 9.5px; font-weight: 700; fill: #8A8175; }
+.chart text.axis-t { font-size: 10.5px; font-weight: 700; fill: var(--muted); }
 .opens-tip { position: fixed; z-index: 80; pointer-events: none; max-width: 260px; padding: 8px 11px; border-radius: 10px; background: #2B2722;
   color: #FFFFFF; font-size: 12.5px; line-height: 1.35; box-shadow: 0 10px 24px -12px rgba(0,0,0,.6); }
 .opens-tip b { display: block; font-weight: 700; }
@@ -1921,10 +1922,10 @@ em.free { font-style: normal; }
         </div></div>
       <p class="sub" id="exploreEmpty" hidden></p>
       <div class="grid2" id="charts">
-        <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, colored by topic. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
+        <div class="panel"><div class="headrow"><h2>Topics over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic. The left edge says what it counts. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic. The left edge says what it counts. Volume shows how many; Share shows each topic's part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
           <div id="topicChart"></div><div class="legend" id="topicLegend"></div></div>
-        <div class="panel"><div class="headrow"><h2>Output types over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
+        <div class="panel"><div class="headrow"><h2>Output types over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by what they produced: an email, meeting notes, code, and so on. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggle" data-mode="outputs"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></div>
           <div id="outputChart"></div><div class="legend" id="outputLegend"></div></div>
       </div>
@@ -4196,8 +4197,14 @@ self.onmessage = async function (ev) {
   }
   function area(target, series, bks, mode, onPick) {
     target.textContent = '';
-    var W = 560, H = 220, L = 30, B = 22, T = 8, w = W - L - 6, h = H - B - T;
+    var W = 560, H = 220, L = 44, B = 22, T = 8, w = W - L - 6, h = H - B - T;
     var s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img' }, target);
+    // The axis says what it counts, and over what: Tim (2026-12-18) asked of this chart "What is this saying actually?"
+    var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
+    var what = byTokens() ? 'Tokens' : view === 'auto' ? 'Runs' : view === 'both' ? 'Conversations and runs' : 'Conversations';
+    var ax = mode === 'share' ? 'Share of each ' + unit : what + ' a ' + unit;
+    svg('text', { class: 'axis-t', x: 0, y: 0, 'text-anchor': 'middle', transform: 'translate(10 ' + (T + h / 2) + ') rotate(-90)' }, s).textContent = ax;
+    s.setAttribute('aria-label', ax + ', by ' + (target.id === 'outputChart' ? 'output type' : 'topic'));
     var totals = bks.map(function (_, i) { return series.reduce(function (n, x) { return n + x.values[i]; }, 0); });
     var max = mode === 'share' ? 100 : Math.max.apply(null, totals.concat([1]));
     var x = function (i) { return L + (bks.length > 1 ? w * i / (bks.length - 1) : w / 2); };
