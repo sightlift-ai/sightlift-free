@@ -134,7 +134,10 @@ async function reportOpens(f) {
   assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
   await f.click('#stSkip');
   await f.waitForSelector('#story', { state: 'hidden' });
-  assert.equal(await f.isVisible('#pane-overview'), true, 'Skip lands on the Overview');
+  // The report opens on How you stack up when it has findings, else on At a glance (Alex, 2026-12-17).
+  const graded = await f.$eval('.rail [data-tab="grade"]', (b) => !b.hidden);
+  assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-overview'), true, 'Skip lands on the first tab');
+  if (graded) await f.$eval('.rail [data-tab="overview"]', (b) => b.click());
   return f.textContent('#span');
 }
 async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }

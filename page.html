@@ -1831,9 +1831,9 @@ em.free { font-style: normal; }
     <div class="railcol">
     <nav class="rail" id="rail" aria-label="Your work with AI">
       <div class="rail-head"><b><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift <em class="free">Free</em></b><span>Your work with AI</span></div>
+      <button type="button" class="nav" data-tab="grade" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg><span>How you stack up</span></button>
       <button type="button" class="nav" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>At a glance</span></button>
       <button type="button" class="nav" data-tab="explore" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>What you work on</span></button>
-      <button type="button" class="nav" data-tab="grade" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg><span>How you stack up</span></button>
       <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills to make</span></button>
       <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Show your team</span></button>
       <div class="rail-foot">
@@ -2918,6 +2918,8 @@ self.onmessage = async function (ev) {
     share: 'Pictures and text to share. Each says what of yours is on it.',
     talk: 'How SightLift helps a whole team use AI.'
   };
+  // The report opens on its findings, How you stack up, and on At a glance only when there are none (Alex, 2026-12-17: "not a lot of perspective").
+  function firstTab() { return document.querySelector('.rail [data-tab="grade"]').hidden ? 'overview' : 'grade'; }
   function showTab(name) {
     var label = '';
     document.querySelectorAll('.rail [data-tab]').forEach(function (t) {
@@ -5591,7 +5593,7 @@ self.onmessage = async function (ev) {
     story = storySlides();
     // Played again from a place in the read, the story returns there when it ends.
     var here = document.querySelector('.rail [data-tab][aria-current="page"]');
-    if (!storyOpen) storyBack = $('read').hidden || !here ? 'overview' : here.dataset.tab;
+    if (!storyOpen) storyBack = $('read').hidden || !here ? firstTab() : here.dataset.tab;
     storyOpen = true;
     storyPaused = false;
     $('story').hidden = false;
@@ -6751,7 +6753,7 @@ self.onmessage = async function (ev) {
     renderShipped(r);
     renderNext();
     renderAnswer(null);
-    showTab('overview');
+    showTab(firstTab());
     var missing = ['code', 'cowork'].filter(function (k) { return !r.sources[k]; });
     var src = Object.keys(r.sources).map(function (k) { return NAMES[k]; });
     $('moreText').textContent = 'This report has ' + listWords(src) + '.' +
