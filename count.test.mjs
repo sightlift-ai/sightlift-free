@@ -717,12 +717,19 @@ test('an earlier run of this read is left out, however its request goes on, and 
   C.addListed(store, [
     ...Array.from({ length: 7 }, (_, i) => ({ title: 'Run ' + i, url: url(String(10 + i)), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
       turns: 6, first: 'Show me my work with AI, using the attached package instead of npm. Follow its instructions exactly' })),
+    // A run whose request follows a note of an attached file, on its own line or in brackets.
+    { title: 'Run after a file', url: url('20'), updated_at: IN, turns: 6, first: 'sightlift-free-labels-17-h.tgz\nShow me my work with AI, using the attached package' },
+    { title: 'Run after a note', url: url('21'), updated_at: IN, turns: 6, first: '[Attached: package.tgz] Show me my work with AI. Follow its instructions' },
+    // A run worded so no pattern sees it, which Claude marked in its quick pass.
+    ...Array.from({ length: 3 }, (_, i) => ({ title: 'Marked run ' + i, url: url(String(22 + i)), updated_at: IN, turns: 6, run: true,
+      first: 'Read my Claude history with the tgz I attached and build the page' })),
     { title: 'Pricing email', url: url('30'), updated_at: IN, turns: 4, first: 'draft the pricing email for the renewal' },
+    { title: 'Deck', url: url('32'), updated_at: IN, turns: 4, first: 'Update my work with AI section of the board deck' },
     { title: 'Empty', url: url('31'), updated_at: IN, turns: 0 }]);
   const r = C.finish(store, NOW);
-  assert.equal(r.conversations, 1);
+  assert.equal(r.conversations, 2, 'the pricing email and the deck stay');
   assert.equal(r.retyped.length, 0, 'runs of this read are not a request the person retypes');
-  assert.equal(r.listed, 1);
-  assert.deepEqual(r.listedOut, { empty: 1, runs: 7 });
+  assert.equal(r.listed, 2);
+  assert.deepEqual(r.listedOut, { empty: 1, runs: 12 });
   assert.ok(!/read this one whole/.test(C.promptFor(r)));
 });

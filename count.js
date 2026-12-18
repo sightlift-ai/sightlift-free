@@ -65,7 +65,7 @@
   // A run of this read: its command, its page's line, or a request for it that ends there or goes on after a comma or a stop,
   // but not "Update my work with AI section of the deck".
   // ("Show me my work with AI, using the attached package..." ran as a test and was taken for a request the person retypes, 2026-12-17).
-  var LAUNCH = /work-with-ai(@[\w.-]+)? instructions|sightlift\.ai\/free\b|@sightlift\/free\b|^\s*(please\s+)?(show|update|refresh|see|run)( me)? my work with ai\s*([.!,;:]|$)/i;
+  var LAUNCH = /work-with-ai(@[\w.-]+)? instructions|sightlift\.ai\/free\b|@sightlift\/free\b|(^|\])\s*(please\s+)?(show|update|refresh|see|run)( me)? my work with ai\s*([.!,;:]|$)/im;
 
   // Words a phrase never starts or ends with, so "make sure the" and "the plan and" never show.
   var STOP = words('a an the and or but so if then than that this these those there here ' +
@@ -200,6 +200,8 @@
       // The chat then counts as the person's messages, its first one in their words; the others are counted, not read.
       // None has a time of its own, only the chat's last update, so none counts toward the hours a person works.
       var first = typeof row.first === 'string' ? row.first.replace(/^\s*Human:\s*/, '').trim() : '';
+      // Claude marks a chat that ran this read, however it was worded, so the count leaves it out.
+      if (row.run === true) s.launch = true;
       if (turns > 0 && turns <= 100000) {
         s.counted = true;
         for (var k = 0; k < Math.ceil(turns / 2); k++) {

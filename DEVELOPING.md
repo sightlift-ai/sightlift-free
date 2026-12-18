@@ -50,6 +50,7 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   Claude's quick pass counts the newest 150: their first turn and their count of turns, which alternate between the person and Claude, at about a second a chat (a test in Claude chat, 2026-12-17).
   A counted chat has the person's messages as half its turns, rounded up, and its first message in their words, so the requests they retype are found across chats too.
   None of its messages has an hour of its own, so none counts toward the hours a person works.
+  Claude marks a chat that ran this read with `run`, however it was worded, and the count leaves it out: a test's own runs were the only request it found retyped, since a note of an attached file came before the request and older runs were worded otherwise (a timing test, 2026-12-17).
   Claude then reads whole only the chats behind the work the person repeats, and counts each one's messages and tool steps in its answer's `read`.
   Every other chat has no tool steps: reading Claude's replies to count them would add 200,000 characters or more to a read of 150 chats, and half the replies need a second call (a test in Claude chat, 2026-12-17).
   Claude tags a one-message chat Simple or Medium from its first message.

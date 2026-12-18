@@ -33,10 +33,12 @@ What you can reach depends on where you are running.
   2. Leave out this conversation.
   3. Count the newest 150 of them: read each with your tool for reading a past conversation, asking for its first turn only (`max_turns` 1).
      Ask for 40 of them at once, then the next 40, so it takes a minute or two.
-     From each, keep its total number of turns and the first 100 characters of its first turn, without the `Human:` label.
+     From each, keep its total number of turns and the first 100 characters of its first turn, without the `Human:` label or any note of an attached file before the person's words.
+     Note too whether it was an earlier run of this read: its first turn asks to see, read, or update the person's work with AI, or runs this package, `work-with-ai`, or sightlift.ai/free, however it is worded.
      Do not read them further here: step 4 says which to read whole.
   4. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the listing tool gave them.
      For each one you counted, add `"turns"`: its total number of turns, and `"first"`: the start of its first turn.
+     For an earlier run of this read, add `"run": true`, so the count leaves it out.
   Chats inside a Claude project may not come through these tools when this conversation is outside that project.
   If the listing tool can list or search a project's chats, list those too, in the same file; if it cannot, say in one line, after the page, that chats inside projects are not in this read.
   If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
