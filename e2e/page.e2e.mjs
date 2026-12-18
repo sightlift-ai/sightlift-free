@@ -228,6 +228,8 @@ test('the report has no Ask tab, and every tab opens', async () => {
   for (const t of tabs) {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
     assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
+    // The report pitches in four places: the rail, Talk to SightLift, Show your team, and the story's last screen (Michael, 2026-12-18).
+    if (t !== 'share' && t !== 'talk') assert.doesNotMatch(await o.f.textContent('#pane-' + t), /Book a call|Get a demo/, t + ' has no pitch of its own');
   }
   await o.f.click('.rail .nav[data-tab="explore"]');
   await o.f.locator('#work button.lnk.bold').first().click();
@@ -283,7 +285,8 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // Every dimension card starts at one height.
   const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
   assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
-  assert.match(await o.f.textContent('#gradeCards .gr-cta'), /See how your team stacks up/, 'the sixth card is the team offer');
+  // The report pitches in the rail and at the top right, not among the person's own findings (Michael, 2026-12-18).
+  assert.doesNotMatch(await o.f.textContent('#gradeCards'), /Book a call|your team/i, 'no team offer among the grade\'s cards');
   const adoption = o.f.locator('[data-dim="Adoption"]');
   await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
@@ -570,10 +573,8 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   await o.f.click('.rail .nav[data-tab="skills"]');
   const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
   assert.equal(await typed.count(), 1, 'the retyped request has its card');
-  // The team offer is a green bar after the second skill, and the intro is icons, not paragraphs (Michael, 2026-12-18).
-  assert.equal(await o.f.locator('#skills .sk-bar').count(), 1);
-  assert.equal(await o.f.locator('#skills > :nth-child(3)').getAttribute('class'), 'sk-bar');
-  assert.equal(await o.f.locator('#skillIntro .sk-team-go').count(), 0, 'no call to action in the intro');
+  // The skills are the person's own: no team offer sits between them, and none in the intro (Michael, 2026-12-18).
+  assert.doesNotMatch(await o.f.textContent('#pane-skills'), /Book a call|Get a demo/, 'no pitch among the skills');
   for (const card of await o.f.locator('#skills .sk').all()) {
     assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
   }

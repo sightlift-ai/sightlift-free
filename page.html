@@ -696,15 +696,6 @@ tr.pick td { background: var(--track); }
 .sk-flow li:last-child svg { stroke: #FFFFFF; stroke-width: 2.6; }
 @media (max-width: 760px) { .sk-flow li { width: 70px; } }
 /* The team offer, as a green bar between the skill cards. */
-.sk-bar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: #2E6E66; color: #FFFFFF; }
-.sk-bar p { margin: 0; flex: 1 1 260px; font-size: 15.5px; font-weight: 700; line-height: 1.35; }
-.sk-bar .sk-team-ico { background: rgba(255,255,255,.16); }
-.sk-bar .sk-team-go { background: #FFFFFF; color: #2E6E66; }
-.sk-bar .sk-team-go:hover { background: #E9F4F1; }
-.sk-team-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; background: #2E6E66; display: grid; place-items: center; }
-.sk-team-ico svg { width: 22px; height: 22px; fill: none; stroke: #FFFFFF; stroke-width: 1.8; stroke-linecap: round; }
-.sk-team-go { flex: none; background: #2E6E66; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
-.sk-team-go:hover { background: #24584F; }
 .sk-exk { margin-top: 10px; }
 .ov-sub-d { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: #4A443B; max-width: 62ch; }
 .ov-sub-k { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6B6357; margin: 2px 0 4px; }
@@ -1072,10 +1063,6 @@ tr.pick td { background: var(--track); }
   .st-hint kbd { animation: none !important; }
 }
 .stepper { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; max-width: 760px; }
-.sk-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 0 20px; padding: 12px 16px; border-radius: 12px;
-  background: #2E6E66; color: #FFFFFF; font-size: 14px; }
-.sk-team p { margin: 0; flex: 1 1 320px; }
-.sk-team .lnk { color: #FFFFFF; font-weight: 700; white-space: nowrap; }
 .tk-thanks, .tk-co { position: relative; overflow: hidden; border-radius: 16px; padding: 30px 32px; margin-bottom: 16px; }
 .tk-thanks > *, .tk-co > * { position: relative; }
 .tk-deco { position: absolute !important; border-radius: 50%; pointer-events: none; width: 420px; height: 420px; right: -110px; bottom: -260px; opacity: .1; }
@@ -1279,18 +1266,9 @@ tr.pick td { background: var(--track); }
 /* The rail's pitch for SightLift, under the tabs, in view on every page of the report. */
 .rail-cta { position: relative; overflow: hidden; padding: 0 0 14px; border-radius: 14px; background: #2E6E66; color: #FCF8F1; display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
 .rail-cta .rail-cta-img { display: block; height: 96px; margin-bottom: 8px; }
-.rail-cta .rail-cta-img, .pitch-toast-img { background: #F3E7D3 url("@CLAY_CHEER@") 30% 30% / cover no-repeat; }
+.rail-cta .rail-cta-img { background: #F3E7D3 url("@CLAY_CHEER@") 30% 30% / cover no-repeat; }
 /* The pitch after the person's first copy, where the rail's is out of sight: once a visit, in the corner, until they close it. It moves only to arrive. */
-.pitch-toast { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: min(400px, calc(100vw - 32px)); display: grid; grid-template-columns: 92px minmax(0, 1fr);
-  border-radius: 16px; overflow: hidden; background: #2E6E66; color: #FFFFFF; box-shadow: 0 22px 50px -18px rgba(0,0,0,.55); animation: toast-in .5s cubic-bezier(.2,.8,.2,1.2); }
-.pitch-toast-img { display: block; background-position: 86% 30% !important; }
-.pitch-toast-t { display: grid; gap: 12px; justify-items: start; padding: 16px 40px 16px 16px; }
-.pitch-toast-t b { font-size: 18px; line-height: 1.2; letter-spacing: -.015em; }
-.pitch-toast-t b em { font-style: normal; color: #FFC94D; }
-.pitch-toast .pitch-go { font-size: 15px; padding: 10px 18px; box-shadow: 0 4px 0 #C47A1C; }
-.pitch-toast-x { position: absolute; top: 8px; right: 10px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #FFFFFF; font: 700 17px var(--sans); cursor: pointer; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(18px) scale(.96); } }
-@media (prefers-reduced-motion: reduce) { .pitch-toast { animation: none; } }
 .rail-cta > b, .rail-cta > a { margin-left: 14px; margin-right: 14px; }
 /* The rail, livelier (Michael, 2026-12-17): a warm ground, each place in its own color with its icon on a tinted chip,
    the open place raised on white, and the story as the one filled button. */
@@ -1382,12 +1360,6 @@ em.free { font-style: normal; }
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
-.gr-card.gr-cta { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 24px; border: 0; border-radius: 18px;
-  background: #2E6E66; color: #FFFFFF; box-shadow: 0 18px 34px -26px rgba(43,39,34,.45); }
-.gr-cta .sk-team-ico { width: 46px; height: 46px; background: rgba(255,255,255,.16); } .gr-cta .sk-team-ico svg { width: 26px; height: 26px; }
-.gr-cta-h { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: #FFFFFF; }
-.gr-cta-p { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.88); }
-.gr-cta .sk-team-go { background: #FFFFFF; color: #2E6E66; } .gr-cta .sk-team-go:hover { background: #E9F4F1; }
 .gr-over-line { margin: 0 0 12px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
 .gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
@@ -1883,15 +1855,7 @@ em.free { font-style: normal; }
         <p class="sub" id="heroStatus" role="status" hidden></p>
         <p class="ov-gap" id="ovGap" hidden></p>
       </section>
-      <section class="pitch">
-        <div class="pitch-text">
-          <div class="pitch-k">SightLift for your team</div>
-          <h2 class="pitch-h">We find your team’s repeat work and <em>automate it with agents.</em></h2>
-          <p>This report was one person. SightLift reads how your whole team uses AI, then builds, runs, and maintains the agents that take that work off their plate.</p>
-          <a class="pitch-go" href="https://sightlift.ai/?src=work-with-ai#demo" target="_blank" rel="noopener noreferrer">Book a call today →</a>
-        </div>
-        <div class="pitch-img team" role="img" aria-label="A team of clay figures cheering at their desks, linked by green lines"><span class="burst"><span>Book a call<br>today!</span></span></div>
-      </section>
+      <!-- One quiet pitch in the rail and at the top right, and one loud one on the story's last screen and in Show your team (Michael, 2026-12-18). -->
       <section class="ov ov3" id="ovGrow" hidden></section>
       <nav class="ov-next" id="ovNext" hidden></nav>
       <div hidden><div class="figs" id="strip"></div><p id="summaryBox"><span id="summary"></span></p>
@@ -1938,7 +1902,6 @@ em.free { font-style: normal; }
       <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2></div>
         <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n"><span data-conv="Conversations" data-tok="Tokens">Conversations</span><span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
           <th>Complexity mix<span class="ib" tabindex="0" role="note" aria-label="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them." data-tip="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them.">i</span></th><th>Top output<span class="ib" tabindex="0" role="note" aria-label="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic." data-tip="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic.">i</span></th></tr></thead><tbody id="work"></tbody></table></div></div>
-      <div id="workTeam"></div>
       <!-- The phrases the person repeats come first of the smaller panels: Tim (2026-12-18) called them the best part. -->
       <div class="grid2">
         <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history." data-tip="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
@@ -1955,7 +1918,6 @@ em.free { font-style: normal; }
       <section class="ov ov3" id="delivTop" hidden></section>
       <div class="panel" id="delivPanel" hidden><h2>What you delivered<span class="ib" tabindex="0" role="note" aria-label="Each conversation counts once, by what it produced, as Claude tagged it. Claude can get these wrong." data-tip="Each conversation counts once, by what it produced, as Claude tagged it. Claude can get these wrong.">i</span></h2>
         <p class="sub">What your conversations with Claude produced, and what they were about.</p><div class="deliv" id="deliv"></div></div>
-      <div id="delivTeam"></div>
       <div class="strip" id="shipStrip"></div>
       <div class="narr" id="shipLine" hidden><span class="narr-ico" aria-hidden="true">✦</span><p id="shipText"></p></div>
       <div class="grid2">
@@ -2002,7 +1964,6 @@ em.free { font-style: normal; }
         <p class="sub">The scheduled tasks Claude ran for you, most runs first. Open one to see when it ran.</p>
         <div class="used-grid" id="sched"></div>
       </div>
-      <div id="usedTeam"></div>
       <div class="panel" id="usedBox" hidden>
         <h2>Skills you already use</h2>
         <p class="sub">The skills Claude ran for you, most used first. Open one to see where it ran.</p>
@@ -3362,44 +3323,11 @@ self.onmessage = async function (ev) {
         '',
         'The skill drafts and hands its work back to me. It never sends anything for me.']).join('\n');
   }
-  // After the person's first copy of a skill or an agent, the pitch once, in the corner: SightLift builds and runs these for a team.
-  // Only where the rail's pitch is out of sight, as on a narrow screen, where the rail folds into the menu:
-  // beside the rail's own, a second would be too much (Michael, 2026-12-14).
-  // It waits a moment, so the copy's own confirmation reads first, and stays until it is closed.
-  var pitched = false;
-  function railPitchInView() {
-    var r = document.querySelector('.rail-cta');
-    var b = r && r.getBoundingClientRect();
-    return !!(b && b.width && b.height && b.bottom > 0 && b.top < window.innerHeight);
-  }
-  function pitchAfterCopy() {
-    if (pitched || railPitchInView()) return;
-    pitched = true;
-    setTimeout(function () {
-      var T = el('div', 'pitch-toast'), tx = el('div', 'pitch-toast-t'), b = el('b', null, 'Nice. We build and run these for '),
-        a = el('a', 'pitch-go', 'Book a call today →'), x = el('button', 'pitch-toast-x', '×');
-      T.setAttribute('role', 'status');
-      T.appendChild(el('i', 'pitch-toast-img'));
-      b.appendChild(el('em', null, 'whole teams.'));
-      tx.appendChild(b);
-      a.href = 'https://sightlift.ai/?src=work-with-ai#demo';
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      tx.appendChild(a);
-      T.appendChild(tx);
-      x.type = 'button';
-      x.setAttribute('aria-label', 'Close');
-      x.addEventListener('click', function () { T.remove(); });
-      T.appendChild(x);
-      document.body.appendChild(T);
-    }, 1200);
-  }
   function askButton(t) {
     var label = 'Build it in your Claude', b = el('button', 'btn', label);
     b.type = 'button';
     b.addEventListener('click', function () {
       copyOut(skillAsk(t), function (ok) {
-        if (ok) pitchAfterCopy();
         b.textContent = ok ? '✓ Copied. Now paste it into Claude' : 'Copy failed. Try again';
         setTimeout(function () { b.textContent = label; }, 5000);
       });
@@ -3523,8 +3451,6 @@ self.onmessage = async function (ev) {
     // One card for each dimension of SightLift's AI-Use Score, holding its checks (Michael, 2026-12-18).
     if (g.dims.length) B.appendChild(dimOverview(g.dims));
     g.dims.forEach(function (d) { B.appendChild(dimCard(d)); });
-    // The sixth card: the same five dimensions, for the person's whole team (Michael, 2026-12-18).
-    if (g.dims.length) B.appendChild(teamStackCard());
     requestAnimationFrame(evenDimCards);
     var chatOnly = result && !result.sources.code && !result.sources.cowork;
     // The tab is how the person stacks up, whatever it finds (Michael, 2026-12-18).
@@ -3535,21 +3461,9 @@ self.onmessage = async function (ev) {
     railShow('grade', g.cards.length > 0);
   }
   function checkKey(c) { return c.id + '|' + c.title; }
-  function teamStackCard() {
-    var A = el('article', 'gr-card gr-cta');
-    A.insertAdjacentHTML('beforeend', '<span class="sk-team-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c.5-.1 1-.2 1.5-.2 2.6 0 4.5 1.8 4.5 4.6"/></svg></span>');
-    A.appendChild(el('h3', 'gr-cta-h', 'See how your team stacks up.'));
-    A.appendChild(el('p', 'gr-cta-p', 'SightLift shows every team on these same five dimensions, and what would lift each one.'));
-    var go = el('a', 'sk-team-go', 'Book a call today →');
-    go.href = 'https://sightlift.ai/?src=work-with-ai#demo';
-    go.target = '_blank';
-    go.rel = 'noopener noreferrer';
-    A.appendChild(go);
-    return A;
-  }
   // Every dimension card starts at the height of the tallest closed one; an opened check grows its own card alone (Michael, 2026-12-18).
   function evenDimCards() {
-    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc, #gradeCards .gr-cta'));
+    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc'));
     cs.forEach(function (c) { c.style.minHeight = ''; });
     var max = 0;
     cs.forEach(function (c) {
@@ -3875,17 +3789,6 @@ self.onmessage = async function (ev) {
     }
     return W;
   }
-  function skillBar() {
-    var B = el('div', 'sk-bar');
-    B.insertAdjacentHTML('beforeend', '<span class="sk-team-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c.5-.1 1-.2 1.5-.2 2.6 0 4.5 1.8 4.5 4.6"/></svg></span>');
-    B.appendChild(el('p', null, 'We build and run skills like these for your whole team.'));
-    var A = el('a', 'sk-team-go', 'Book a call today →');
-    A.href = 'https://sightlift.ai/?src=work-with-ai#demo';
-    A.target = '_blank';
-    A.rel = 'noopener noreferrer';
-    B.appendChild(A);
-    return B;
-  }
   function renderSkills(a) {
     var R = list(result.retyped), drafts = skillsOf(a), used = list(result.skillsUsed), S = $('skills'), byK = {}, cov = {};
     drafts.forEach(function (d) { if (d.k && !byK[d.k]) byK[d.k] = d; });
@@ -3900,8 +3803,6 @@ self.onmessage = async function (ev) {
     var tasks = repeatedTasks().slice(0, Math.max(0, 3 - drafts.length));
     tasks.forEach(function (t) { S.appendChild(taskCard(t)); });
     $('skillIntro').hidden = !S.childNodes.length;
-    // The team offer sits as a green bar after the second skill, or after the last when there are fewer (Michael, 2026-12-18).
-    if (S.childNodes.length) S.insertBefore(skillBar(), S.childNodes[2] || null);
     // The copy-and-paste steps sit above the cards whenever one of them builds from a copied ask.
     $('skillSteps').hidden = !tasks.length && !R.some(function (re, i) { return !byK[i + 1] && !cov[i + 1]; });
     var U = $('used'), years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
@@ -3916,9 +3817,6 @@ self.onmessage = async function (ev) {
     var idle = list(result.savedSkills).filter(function (s) { return !s.plugin && !ran[String(s.name).toLowerCase()]; });
     $('savedNote').textContent = idle.length ? 'Also saved, with no runs here: ' + idle.map(function (s) { return C.taskName(s.name) + ' (' + fileOf(s.name) + ')'; }).join(', ') + '.' : '';
     $('usedBox').hidden = !used.length && !idle.length;
-    // Above the skills the person runs, the same step to a team: which skills each team runs, and what they deliver.
-    $('usedTeam').textContent = '';
-    if (!$('usedBox').hidden) $('usedTeam').appendChild(teamNote('Your teammates run skills of their own. SightLift shows which ones every team uses, and what they deliver.'));
     var sched = list(result.scheduled), SC = $('sched');
     SC.textContent = '';
     sched.forEach(function (t) { SC.appendChild(schedCard(t, years)); });
@@ -3928,17 +3826,6 @@ self.onmessage = async function (ev) {
     $('skillHow').textContent = drafts.length && filledPage ? 'Claude also offers these in the conversation where you ran this. Nothing is saved until you say so.' : '';
   }
 
-  // The step from one person to a team, set where the person is looking at their own work: one line and the demo link.
-  function teamNote(text) {
-    var tm = el('div', 'sk-team');
-    tm.appendChild(el('p', null, text));
-    var tl = el('a', 'lnk', 'Get a demo for your company →');
-    tl.href = 'https://sightlift.ai/?src=work-with-ai#demo';
-    tl.target = '_blank';
-    tl.rel = 'noopener noreferrer';
-    tm.appendChild(tl);
-    return tm;
-  }
   function taskCard(t) {
     var box = el('div', 'sk'), now = el('div', 'sk-side'), then = el('div', 'sk-side sk-then');
     now.appendChild(el('div', 'sk-k', 'Your repeated work'));
@@ -4351,10 +4238,6 @@ self.onmessage = async function (ev) {
     ownTopics = own;
     var topics = exploreTopics = vtopics(), rows = vrows();
     renderAutomations();
-    // Over the person's topics, the same topics across a team.
-    var WT = $('workTeam');
-    WT.textContent = '';
-    if (topics.length) WT.appendChild(teamNote('Your teammates work on these same topics with AI, each their own way. SightLift shows how every team does it, and which way works best.'));
     var tagged = rows.filter(function (x) { return x.topic; }), outs = weighBy(rows, 'output');
     var deep = weigh(rows.filter(function (x) { return x.complexity === 'Complex' || x.complexity === 'Deep'; }));
     var subs = 0;
@@ -6602,10 +6485,8 @@ self.onmessage = async function (ev) {
     G.hidden = !G.childNodes.length;
   }
   function renderDelivered(list2) {
-    var D = $('deliv'), DT = $('delivTeam');
+    var D = $('deliv');
     D.textContent = '';
-    DT.textContent = '';
-    if (list2.length) DT.appendChild(teamNote('Your team makes these too. SightLift finds the best way to make each one with AI and gives it to everyone.'));
     list2.forEach(function (o) {
       var b = el('button', 'deliv-i');
       b.type = 'button';
@@ -6811,7 +6692,6 @@ self.onmessage = async function (ev) {
     then.appendChild(pre);
     make.addEventListener('click', function () {
       copyOut(buildAsk(d, kind), function (ok) {
-        if (ok) pitchAfterCopy();
         status.hidden = false;
         status.classList.toggle('plain', !ok);
         status.textContent = !ok ? 'Copy failed. Try again.'
