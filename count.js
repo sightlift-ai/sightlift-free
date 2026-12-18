@@ -930,6 +930,19 @@
     return { code: code.size, pages: pages.size, docs: docs.size, emails: mail };
   }
 
+  // The commits Claude made in Claude Code sessions the person did not start: one another app started through the Agent SDK,
+  // one another session briefed, a scheduled task, or a bot. They are no work of the person's typing, so they are not in the count,
+  // and the page says how many there were (Tim, 2026-12-18: "I know I've made a lot more than 901 commits").
+  function commitsIn(sessions) {
+    var n = 0, sess = 0;
+    sessions.forEach(function (c) {
+      if (c.source !== 'code') return;
+      var k = 0;
+      c.tools.forEach(function (t) { if (t.command && SHIPPED[0][1].test(t.command)) k += 1; });
+      if (k) { n += k; sess += 1; }
+    });
+    return { commits: n, sessions: sess };
+  }
   function shippedOf(convs, numberOf) {
     var out = { conversations: 0, files: 0, commit: 0, push: 0, prOpened: 0, prMerged: 0, tests: 0, withCommit: [], withPR: [], byDay: {},
       made: { emails: 0, docs: 0, decks: 0, sheets: 0 }, madeIn: { emails: [], docs: [], decks: [], sheets: [] } };
@@ -1542,7 +1555,7 @@
       // Requests the person typed to start several conversations, and the skills they ran.
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
       skillsUsed: skillsUsed,
-      shipped: shippedOf(convs, numberOf),
+      shipped: Object.assign(shippedOf(convs, numberOf), { elsewhere: commitsIn(sent.concat(runs, autoRuns)) }),
       models: models,
       // The one change that would cut spend most, or null.
       saver: saverOf(convs, models.usd),

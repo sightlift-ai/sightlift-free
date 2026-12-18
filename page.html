@@ -6637,8 +6637,12 @@ self.onmessage = async function (ev) {
       if (x.withCommit.length) t.appendChild(seeThem(x.withCommit, 'conversations that made a commit'));
       $('shipLine').hidden = !x.convsWithCommit;
       weekCols($('commitChart'), weekly(x.byDay, 12, r.span.to), function (v) { return plural(v, 'commit', 'commits'); });
-      $('commitNote').textContent = r.span.days > 84 ? num(weekly(x.byDay, 12, r.span.to).reduce(function (a, b) { return a + b; }, 0)) + ' in the last 12 weeks.'
-        : plural(x.commit, 'commit', 'commits') + ' since ' + day(r.span.from, years) + '.';
+      // What the count covers, said under the chart, since a developer who commits by hand or through other tools will find it low (Tim, 2026-12-18).
+      var ew = x.elsewhere || { commits: 0 };
+      $('commitNote').textContent = (r.span.days > 84 ? num(weekly(x.byDay, 12, r.span.to).reduce(function (a, b) { return a + b; }, 0)) + ' in the last 12 weeks.'
+        : plural(x.commit, 'commit', 'commits') + ' since ' + day(r.span.from, years) + '.') +
+        ' Only commits Claude made in Claude Code conversations you started on this computer. Commits you made yourself, or in other tools, are not here' +
+        (ew.commits ? ', nor the ' + num(ew.commits) + ' made in sessions an app, a schedule or another session started.' : '.');
     }
     $('commitChart').parentNode.hidden = !x;
     $('shipLine').hidden = !x || !x.convsWithCommit;
