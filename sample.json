@@ -92,31 +92,36 @@
     "text": "call transcript into crm notes",
     "conversations": 7,
     "prompts": 7,
-    "shown": "call transcript into CRM notes"
+    "shown": "call transcript into CRM notes",
+    "tokens": 4252000
    },
    {
     "text": "crm notes with next steps",
     "conversations": 7,
     "prompts": 7,
-    "shown": "CRM notes with next steps"
+    "shown": "CRM notes with next steps",
+    "tokens": 13464667
    },
    {
     "text": "make the next steps shorter",
     "conversations": 7,
     "prompts": 7,
-    "shown": "make the next steps shorter"
+    "shown": "make the next steps shorter",
+    "tokens": 7795333
    },
    {
     "text": "sales call transcript into crm",
     "conversations": 7,
     "prompts": 7,
-    "shown": "sales call transcript into CRM"
+    "shown": "sales call transcript into CRM",
+    "tokens": 5669333
    },
    {
     "text": "turn this sales call transcript",
     "conversations": 7,
     "prompts": 7,
-    "shown": "Turn this sales call transcript"
+    "shown": "Turn this sales call transcript",
+    "tokens": 9921333
    }
   ],
   "retyped": [
@@ -337,7 +342,39 @@
     "2026-11-27": 0.16
    },
    "usd": 16.87,
-   "unpriced": 0
+   "unpriced": 0,
+   "tokensByDay": {
+    "2026-12-03": 4086106,
+    "2026-12-02": 2282430,
+    "2026-12-01": 1425127,
+    "2026-11-29": 857303,
+    "2026-11-27": 567824,
+    "2026-11-25": 3518282,
+    "2026-11-23": 823902,
+    "2026-11-21": 1425127,
+    "2026-11-20": 567824,
+    "2026-11-17": 3518282,
+    "2026-11-15": 567824,
+    "2026-11-14": 823902,
+    "2026-11-13": 857303,
+    "2026-11-09": 4653930,
+    "2026-11-05": 1681205,
+    "2026-11-03": 567824,
+    "2026-11-01": 3518282,
+    "2026-10-29": 567824,
+    "2026-10-28": 857303,
+    "2026-10-27": 823902,
+    "2026-10-24": 857303,
+    "2026-10-20": 857303,
+    "2026-10-18": 823902,
+    "2026-10-16": 857303,
+    "2026-10-12": 857303,
+    "2026-10-09": 823902,
+    "2026-10-08": 857303,
+    "2026-10-04": 857303,
+    "2026-09-30": 857303,
+    "2026-09-26": 879571
+   }
   },
   "saver": {
    "kind": "model",
@@ -363,7 +400,8 @@
     "whole": true,
     "usd": 1.03,
     "model": "claude-opus-5-5",
-    "effort": "high"
+    "effort": "high",
+    "tokens": 2660979
    },
    {
     "title": "Pricing page copy",
@@ -377,7 +415,8 @@
     "last": "2026-12-03",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Exec AI update, Q3",
@@ -391,7 +430,8 @@
     "last": "2026-12-03",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "CRM notes: Northwind call",
@@ -405,7 +445,8 @@
     "last": "2026-12-02",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Follow-ups",
@@ -419,7 +460,8 @@
     "last": "2026-12-02",
     "whole": true,
     "usd": 0.57,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 1458528
    },
    {
     "title": "Call prep: Acme",
@@ -433,7 +475,8 @@
     "last": "2026-12-01",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Exec update with skill",
@@ -447,7 +490,8 @@
     "last": "2026-12-01",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Fix the build",
@@ -462,7 +506,8 @@
     "whole": true,
     "usd": 0.34,
     "model": "claude-sonnet-5-5",
-    "effort": "low"
+    "effort": "low",
+    "tokens": 857303
    },
    {
     "title": "Exec AI update, Oct",
@@ -476,7 +521,8 @@
     "last": "2026-11-27",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Fix the flaky export test",
@@ -493,7 +539,8 @@
     "whole": true,
     "usd": 1.03,
     "model": "claude-opus-5-5",
-    "effort": "xhigh"
+    "effort": "xhigh",
+    "tokens": 2660979
    },
    {
     "title": "Board memo, December",
@@ -507,7 +554,8 @@
     "last": "2026-11-25",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "CRM notes: Contoso call",
@@ -521,7 +569,8 @@
     "last": "2026-11-23",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Hiring plan, sales",
@@ -535,7 +584,8 @@
     "last": "2026-11-21",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Exec AI update, Nov",
@@ -549,7 +599,8 @@
     "last": "2026-11-21",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Call prep: Initech",
@@ -563,7 +614,8 @@
     "last": "2026-11-20",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Fix the date picker crash",
@@ -580,7 +632,8 @@
     "whole": true,
     "usd": 1.03,
     "model": "claude-opus-5-5",
-    "effort": "high"
+    "effort": "high",
+    "tokens": 2660979
    },
    {
     "title": "Churn analysis, Q3",
@@ -594,7 +647,8 @@
     "last": "2026-11-17",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Exec AI update, week 46",
@@ -608,7 +662,8 @@
     "last": "2026-11-15",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "CRM notes: Fabrikam call",
@@ -622,7 +677,8 @@
     "last": "2026-11-14",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Onboarding doc, week one",
@@ -636,7 +692,8 @@
     "last": "2026-11-13",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Exec AI update, week 47",
@@ -650,7 +707,8 @@
     "last": "2026-11-09",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Call prep: Stark",
@@ -664,7 +722,8 @@
     "last": "2026-11-09",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Fix the billing webhook",
@@ -681,7 +740,8 @@
     "whole": true,
     "usd": 1.03,
     "model": "claude-opus-5-5",
-    "effort": "max"
+    "effort": "max",
+    "tokens": 2660979
    },
    {
     "title": "Pricing page FAQ",
@@ -695,7 +755,8 @@
     "last": "2026-11-09",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Fix the CI cache",
@@ -710,7 +771,8 @@
     "whole": true,
     "usd": 0.34,
     "model": "claude-sonnet-5-5",
-    "effort": "medium"
+    "effort": "medium",
+    "tokens": 857303
    },
    {
     "title": "CRM notes: Initech call",
@@ -724,7 +786,8 @@
     "last": "2026-11-05",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Exec AI update, week 48",
@@ -738,7 +801,8 @@
     "last": "2026-11-03",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Fix the search ranking",
@@ -755,7 +819,8 @@
     "whole": true,
     "usd": 1.03,
     "model": "claude-opus-5-5",
-    "effort": "high"
+    "effort": "high",
+    "tokens": 2660979
    },
    {
     "title": "Board memo, Q4 plan",
@@ -769,7 +834,8 @@
     "last": "2026-11-01",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Call prep: Wayne",
@@ -783,7 +849,8 @@
     "last": "2026-10-29",
     "whole": true,
     "usd": 0.23,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 567824
    },
    {
     "title": "Hiring plan, support",
@@ -797,7 +864,8 @@
     "last": "2026-10-28",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "CRM notes: Globex call",
@@ -811,7 +879,8 @@
     "last": "2026-10-27",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Churn analysis by plan",
@@ -825,7 +894,8 @@
     "last": "2026-10-24",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Onboarding doc for sales",
@@ -839,7 +909,8 @@
     "last": "2026-10-20",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "CRM notes: Umbrella call",
@@ -853,7 +924,8 @@
     "last": "2026-10-18",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Pricing page, enterprise tier",
@@ -867,7 +939,8 @@
     "last": "2026-10-16",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Fix the lint step",
@@ -882,7 +955,8 @@
     "whole": true,
     "usd": 0.34,
     "model": "claude-sonnet-5-5",
-    "effort": "low"
+    "effort": "low",
+    "tokens": 857303
    },
    {
     "title": "CRM notes: Hooli call",
@@ -896,7 +970,8 @@
     "last": "2026-10-09",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-haiku-4-5-20251001"
+    "model": "claude-haiku-4-5-20251001",
+    "tokens": 823902
    },
    {
     "title": "Board memo, hiring section",
@@ -910,7 +985,8 @@
     "last": "2026-10-08",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Hiring plan, 2027 budget",
@@ -924,7 +1000,8 @@
     "last": "2026-10-04",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Churn cohort sheet",
@@ -938,7 +1015,8 @@
     "last": "2026-09-30",
     "whole": true,
     "usd": 0.34,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 857303
    },
    {
     "title": "Onboarding checklist",
@@ -952,7 +1030,8 @@
     "last": "2026-09-26",
     "whole": true,
     "usd": 0.35,
-    "model": "claude-sonnet-5-5"
+    "model": "claude-sonnet-5-5",
+    "tokens": 879571
    }
   ],
   "listed": 0,
@@ -967,6 +1046,496 @@
    "one": {
     "word": "shorter",
     "times": 9
+   }
+  },
+  "grade": {
+   "model": {
+    "measured": 42,
+    "tiers": {
+     "Simple": {
+      "right": 30,
+      "big": 5,
+      "small": 0
+     },
+     "Medium": {
+      "right": 7,
+      "big": 0,
+      "small": 0
+     },
+     "Complex": {
+      "right": 0,
+      "big": 0,
+      "small": 0
+     },
+     "Deep": {
+      "right": 0,
+      "big": 0,
+      "small": 0
+     }
+    },
+    "big": 5,
+    "small": 0,
+    "bigTitles": [
+     1,
+     10,
+     16,
+     23,
+     28
+    ],
+    "smallTitles": [],
+    "bigModel": "claude-opus-5-5",
+    "each": [
+     [
+      1,
+      3,
+      0
+     ],
+     [
+      2,
+      2,
+      0
+     ],
+     [
+      3,
+      1,
+      0
+     ],
+     [
+      4,
+      1,
+      1
+     ],
+     [
+      5,
+      2,
+      0
+     ],
+     [
+      6,
+      1,
+      0
+     ],
+     [
+      7,
+      2,
+      0
+     ],
+     [
+      8,
+      2,
+      0
+     ],
+     [
+      9,
+      1,
+      0
+     ],
+     [
+      10,
+      3,
+      0
+     ],
+     [
+      11,
+      2,
+      0
+     ],
+     [
+      12,
+      1,
+      1
+     ],
+     [
+      13,
+      2,
+      0
+     ],
+     [
+      14,
+      1,
+      0
+     ],
+     [
+      15,
+      1,
+      0
+     ],
+     [
+      16,
+      3,
+      0
+     ],
+     [
+      17,
+      2,
+      0
+     ],
+     [
+      18,
+      1,
+      0
+     ],
+     [
+      19,
+      1,
+      1
+     ],
+     [
+      20,
+      2,
+      0
+     ],
+     [
+      21,
+      1,
+      0
+     ],
+     [
+      22,
+      1,
+      0
+     ],
+     [
+      23,
+      3,
+      0
+     ],
+     [
+      24,
+      2,
+      0
+     ],
+     [
+      25,
+      2,
+      0
+     ],
+     [
+      26,
+      1,
+      1
+     ],
+     [
+      27,
+      1,
+      0
+     ],
+     [
+      28,
+      3,
+      0
+     ],
+     [
+      29,
+      2,
+      0
+     ],
+     [
+      30,
+      1,
+      0
+     ],
+     [
+      31,
+      2,
+      0
+     ],
+     [
+      32,
+      1,
+      1
+     ],
+     [
+      33,
+      2,
+      0
+     ],
+     [
+      34,
+      2,
+      0
+     ],
+     [
+      35,
+      1,
+      1
+     ],
+     [
+      36,
+      2,
+      0
+     ],
+     [
+      37,
+      2,
+      0
+     ],
+     [
+      38,
+      1,
+      1
+     ],
+     [
+      39,
+      2,
+      0
+     ],
+     [
+      40,
+      2,
+      0
+     ],
+     [
+      41,
+      2,
+      0
+     ],
+     [
+      42,
+      2,
+      0
+     ]
+    ],
+    "bigUsd": 5.15,
+    "cheaperUsd": 2.06
+   },
+   "efficiency": {
+    "usd": 16.87,
+    "longUncompacted": 2,
+    "longCompacted": 3,
+    "rereadUsd": 1.18,
+    "tokens": 42520000,
+    "rereadTokens": 5102400,
+    "titles": [
+     8,
+     21
+    ],
+    "chats": 0,
+    "chatLengths": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "longChats": 0,
+    "longChatTitles": []
+   },
+   "current": {
+    "recent": [
+     {
+      "model": "claude-opus-5-5",
+      "replies": 14,
+      "status": "current",
+      "to": ""
+     },
+     {
+      "model": "claude-sonnet-5-5",
+      "replies": 8,
+      "status": "current",
+      "to": ""
+     },
+     {
+      "model": "claude-haiku-4-5-20251001",
+      "replies": 6,
+      "status": "current",
+      "to": ""
+     }
+    ],
+    "checked": 42,
+    "shout": 2,
+    "think": 1,
+    "nudge": 0,
+    "shoutTitles": [
+     4,
+     22
+    ],
+    "thinkTitles": [
+     13
+    ],
+    "nudgeTitles": []
+   },
+   "habits": {
+    "conversations": 42,
+    "multi": 31,
+    "coding": 8,
+    "untested": 2,
+    "untestedTitles": [
+     5,
+     26
+    ],
+    "complex": 5,
+    "short": 1,
+    "shortTitles": [
+     30
+    ]
+   },
+   "features": {
+    "skillsUsed": 2,
+    "savedSkills": 2,
+    "scheduled": 0,
+    "connectors": 2,
+    "mail": false,
+    "weekly": [
+     {
+      "shown": "the weekly exec AI update",
+      "weekday": "Monday",
+      "times": 9,
+      "titles": [
+       3,
+       11,
+       19,
+       27,
+       35
+      ]
+     }
+    ],
+    "kinds": [
+     "calendar",
+     "docs"
+    ],
+    "planUsed": 1,
+    "bigCoding": 3,
+    "unplanned": 2,
+    "unplannedTitles": [
+     5,
+     26
+    ],
+    "browser": 2,
+    "webConvs": 2,
+    "webChecked": 1,
+    "uncheckedTitles": [
+     26
+    ]
+   },
+   "thinking": {
+    "measured": 30,
+    "over": 2,
+    "under": 0,
+    "overTitles": [
+     7,
+     14
+    ],
+    "underTitles": []
+   },
+   "start": {
+    "app": "cowork",
+    "sessions": 30,
+    "median": 38000,
+    "light": 31000
+   },
+   "permissions": {
+    "sessions": 2,
+    "calls": 3,
+    "titles": [
+     5,
+     8
+    ],
+    "top": [
+     {
+      "tool": "Bash",
+      "calls": 2
+     },
+     {
+      "tool": "Write",
+      "calls": 1
+     }
+    ]
+   },
+   "savedSkills": {
+    "saved": 2,
+    "idle": 0,
+    "idleNames": [],
+    "read": true,
+    "list": [
+     {
+      "name": "follow-up-email",
+      "runs": 4
+     },
+     {
+      "name": "exec-ai-update",
+      "runs": 2
+     }
+    ]
+   },
+   "sensitive": {
+    "typed": 42,
+    "secret": 1,
+    "id": 0,
+    "card": 0,
+    "contact": 9,
+    "secretTitles": [
+     17
+    ],
+    "idTitles": [],
+    "cardTitles": [],
+    "titles": [
+     17
+    ]
+   },
+   "risky": {
+    "code": 14,
+    "any": 1,
+    "destructive": 1,
+    "destructiveTitles": [
+     5
+    ],
+    "files": 0,
+    "fileTitles": [],
+    "top": [
+     {
+      "label": "Hard reset",
+      "n": 1
+     }
+    ],
+    "titles": [
+     5
+    ]
+   },
+   "governance": {
+    "connectors": [
+     {
+      "name": "Gmail",
+      "kind": "email",
+      "convs": 12,
+      "reads": 30,
+      "writes": 6
+     },
+     {
+      "name": "HubSpot",
+      "kind": "CRM",
+      "convs": 9,
+      "reads": 41,
+      "writes": 11
+     },
+     {
+      "name": "Google Calendar",
+      "kind": "calendar",
+      "convs": 8,
+      "reads": 14,
+      "writes": 0
+     },
+     {
+      "name": "Granola",
+      "kind": "meetings",
+      "convs": 6,
+      "reads": 18,
+      "writes": 0
+     },
+     {
+      "name": "Slack",
+      "kind": "chat",
+      "convs": 4,
+      "reads": 9,
+      "writes": 2
+     },
+     {
+      "name": "Google Drive",
+      "kind": "docs",
+      "convs": 3,
+      "reads": 7,
+      "writes": 0
+     }
+    ]
    }
   }
  },
@@ -1105,212 +1674,296 @@
    {
     "n": 1,
     "complexity": "Complex",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 2,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 3,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 4,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Learning",
+    "sensitive": "None"
    },
    {
     "n": 5,
     "complexity": "Simple",
-    "output": "Email"
+    "output": "Email",
+    "pattern": "Directive",
+    "sensitive": "None"
    },
    {
     "n": 6,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "HR"
    },
    {
     "n": 7,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 8,
     "complexity": "Simple",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 9,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "Finance"
    },
    {
     "n": 10,
     "complexity": "Complex",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 11,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Learning",
+    "sensitive": "None"
    },
    {
     "n": 12,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Directive",
+    "sensitive": "None"
    },
    {
     "n": 13,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 14,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 15,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 16,
     "complexity": "Complex",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 17,
     "complexity": "Medium",
-    "output": "Analysis / chart"
+    "output": "Analysis / chart",
+    "pattern": "Validation",
+    "sensitive": "HR"
    },
    {
     "n": 18,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Learning",
+    "sensitive": "None"
    },
    {
     "n": 19,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Directive",
+    "sensitive": "None"
    },
    {
     "n": 20,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 21,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 22,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "Finance"
    },
    {
     "n": 23,
     "complexity": "Complex",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 24,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 25,
     "complexity": "Simple",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Learning",
+    "sensitive": "None"
    },
    {
     "n": 26,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Directive",
+    "sensitive": "None"
    },
    {
     "n": 27,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 28,
     "complexity": "Complex",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "HR"
    },
    {
     "n": 29,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 30,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 31,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 32,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Learning",
+    "sensitive": "None"
    },
    {
     "n": 33,
     "complexity": "Medium",
-    "output": "Analysis / chart"
+    "output": "Analysis / chart",
+    "pattern": "Validation",
+    "sensitive": "None"
    },
    {
     "n": 34,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 35,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Directive",
+    "sensitive": "Finance"
    },
    {
     "n": 36,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 37,
     "complexity": "Simple",
-    "output": "Code"
+    "output": "Code",
+    "pattern": "Feedback loop",
+    "sensitive": "None"
    },
    {
     "n": 38,
     "complexity": "Medium",
-    "output": "Meeting notes"
+    "output": "Meeting notes",
+    "pattern": "Directive",
+    "sensitive": "None"
    },
    {
     "n": 39,
     "complexity": "Medium",
-    "output": "Memo / report"
+    "output": "Memo / report",
+    "pattern": "Learning",
+    "sensitive": "HR"
    },
    {
     "n": 40,
     "complexity": "Medium",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    },
    {
     "n": 41,
     "complexity": "Medium",
-    "output": "Analysis / chart"
+    "output": "Analysis / chart",
+    "pattern": "Validation",
+    "sensitive": "None"
    },
    {
     "n": 42,
     "complexity": "Simple",
-    "output": "Documentation"
+    "output": "Documentation",
+    "pattern": "Task iteration",
+    "sensitive": "None"
    }
   ],
   "wins": [

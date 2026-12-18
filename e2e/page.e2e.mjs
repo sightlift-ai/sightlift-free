@@ -231,14 +231,81 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.ok(await o.f.locator('#drill th.c-steps').count() > 0, 'a read of Claude Code has a Tools column');
   await o.f.click('#drillClear');
+  // One switch counts the whole tab by tokens instead of conversations, every chart on it (Michael, 2026-12-17).
+  assert.equal(await o.f.isVisible('#metricSwitch'), true);
+  const firstN = () => o.f.locator('#work td.n').first().textContent();
+  const byConv = await firstN();
+  await o.f.click('#metricSwitch button[data-v="tokens"]');
+  assert.equal(await o.f.textContent('#tiles .tile .k >> nth=0'), 'Tokens');
+  assert.match(await o.f.textContent('#pane-explore'), /Tokens by weekday/);
+  assert.match(await firstN(), /^[\d.]+[KMB]$/, 'the work table counts tokens');
+  assert.match(await o.f.locator('#cal .legend').textContent(), /Fewer tokens/);
+  assert.match(await o.f.locator('#byWeekday .n').first().textContent(), /[KMB]$|^0$/);
+  await o.f.click('#metricSwitch button[data-v="conversations"]');
+  assert.equal(await firstN(), byConv);
+  assert.match(await o.f.textContent('#pane-explore'), /Conversations by weekday/);
   // What you delivered is the end of Your work, and its Overview link opens it there (Michael, 2026-12-17).
   assert.equal(await o.f.locator('.rail .nav[data-tab="shipped"]').count(), 0, 'What you delivered has no place of its own');
   assert.equal(await o.f.isVisible('#pane-explore #shippedPart'), true);
   await o.f.click('.rail .nav[data-tab="overview"]');
   await o.f.click('#ovGrow .ov-go');
   assert.equal(await o.f.isVisible('#pane-explore'), true, 'the link opens Your work');
-  assert.equal(await o.f.textContent('#ptitle'), 'Your work');
-  assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Download and share');
+  assert.equal(await o.f.textContent('#ptitle'), 'What you work on');
+  assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Show your team');
+  // Get more from Claude: one chart card for each part of the grade the read can see, and no score anywhere (Michael, 2026-12-17).
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  // One card for each dimension of the AI-Use Score, each holding its checks with the biggest change open (Michael, 2026-12-18).
+  assert.deepEqual(await o.f.locator('#gradeCards .gr-dname').allTextContents(), ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /score|grade|\/100|spend/i);
+  // Every check starts closed under a short summary, and a full-width card shows all five dimensions (Michael, 2026-12-18).
+  assert.equal(await o.f.locator('#gradeCards .gr-check.open').count(), 0, 'every check starts closed');
+  assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
+  assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
+  assert.match(await o.f.textContent('#gradeCards .gr-over'), /How you’re doing/);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
+  for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
+    assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
+  }
+  assert.match(await o.f.textContent('#pane-grade'), /Nailing it/);
+  // The tiles wear their state: green when nailing it, red with something to fix (Michael, 2026-12-18).
+  const tileBg = (k) => o.f.locator('.gr-over-t.' + k).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  if (await o.f.locator('.gr-over-t.strength').count() && await o.f.locator('.gr-over-t.change').count()) {
+    const [g, r] = [await tileBg('strength'), await tileBg('change')].map((c) => c.match(/[\d.]+/g).map(Number));
+    assert.ok(g[1] > g[0] && r[0] > r[1], 'green tile, red tile: ' + g + ' / ' + r);
+  }
+  // Every dimension card starts at one height.
+  const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
+  assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
+  const adoption = o.f.locator('[data-dim="Adoption"]');
+  await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
+  assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
+  assert.match(await adoption.locator('.gr-check.open').textContent(), /Benchmark[\s\S]*Gallup/);
+  const reuse = o.f.locator('[data-dim="Reuse"]');
+  await reuse.locator('.gr-ctop', { hasText: 'Saved skills in use' }).click();
+  assert.match(await reuse.locator('.gr-check.open').textContent(), /Saved skills in use/);
+  assert.equal(await reuse.locator('.gr-check.open').count(), 1, 'one check open at a time');
+  // Governance: keys and IDs sent, risky actions, and a mark on each connector; sensitive work and turned-down calls are gone.
+  const govCard = o.f.locator('[data-dim="Governance"]');
+  assert.match(await govCard.textContent(), /Secrets and IDs in your messages[\s\S]*Risky actions in Claude Code/);
+  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  assert.match(await govCard.locator('.gr-check.open').textContent(), /Rotate any key/);
+  assert.match(await govCard.locator('.gr-check.open .gr-found').textContent(), /Found in[\s\S]*Keys and passwords/, 'the conversation with the key is named');
+  assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
+  await govCard.locator('.gr-ctop', { hasText: 'Connectors Claude used' }).click();
+  const gov = govCard.locator('.gr-check.open');
+  assert.match(await gov.textContent(), /not yet marked safe or unsafe/);
+  const rows = gov.locator('.gr-conn');
+  for (let i = 0; i < await rows.count(); i++) await govCard.locator('.gr-check.open .gr-conn').nth(i).locator('button', { hasText: /^Safe$/ }).click();
+  await govCard.locator('.gr-check.open .gr-conn').first().locator('button', { hasText: 'Unsafe' }).click();
+  assert.match(await govCard.locator('.gr-check.open').textContent(), /Turn off Gmail under Settings, then Connectors/);
+  await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
+  assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
+  assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
+  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  await govCard.locator('.gr-check.open .gr-found button.lnk').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  await o.f.click('#drillClear');
   await o.f.click('#talkPill');
   assert.equal(await o.f.isVisible('#pane-talk'), true, 'Talk to SightLift opens from the top right');
   assert.equal(await o.f.textContent('#ptitle'), 'Talk to SightLift');
@@ -246,21 +313,59 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.close();
 });
 
-test('the story plays every screen, and its cost screen says the figure is tokens, not money paid', async () => {
+test('with nothing to change, the grade\'s tab says to keep going, not to fix', async () => {
+  const o = await open(dist('web.html'));
+  await o.f.evaluate(() => {
+    const was = window.SLCount.grade;
+    window.SLCount.grade = (r, a) => { const g = was(r, a); g.cards.forEach((c) => { if (c.kind === 'change') c.kind = 'strength'; }); return g; };
+  });
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  assert.equal((await o.f.textContent('.rail .nav[data-tab="grade"]')).trim(), 'How you stack up');
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  assert.equal(await o.f.textContent('#gradeNote'), 'Everything we checked is working.');
+  clean(o);
+  await o.close();
+});
+
+test('the story plays every screen, and its one thing to change names its source and stays out of Share', async () => {
   const o = await example();
   await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count();
   assert.ok(n >= 5, 'the story has its screens');
   const seen = [];
+  let art = 0;
   for (let i = 0; i < n; i++) {
-    seen.push(await o.f.textContent('#stBody'));
+    const t = await o.f.textContent('#stBody');
+    seen.push(t);
+    if (/One thing to change|Where you are ahead/.test(t)) art = await o.f.locator('#stBody .st-art').count();
     if (i < n - 1) await o.f.click('#story [aria-label*="ext"]');
   }
-  const cost = seen.find((s) => /\$/.test(s));
-  assert.ok(cost, 'the example has a cost screen');
-  assert.match(cost, /worth of tokens/);
-  assert.match(cost, /not what you paid/);
+  // The grade's screen replaced the spend screen (Michael, 2026-12-17): the biggest change, or where the person is ahead.
+  const grade = seen.find((s) => /One thing to change|Where you are ahead/.test(s));
+  assert.ok(grade, 'the example has the grade\'s screen');
+  assert.equal(art, 1, 'the grade\'s screen draws its number');
+  assert.doesNotMatch(grade, /Source|spend/i, 'it names no source, and says tokens, not spend');
+  // The CTA thanks the person and says what SightLift does, as sightlift.ai does (Michael, 2026-12-17).
+  const cta = seen.find((s) => /Thanks for using SightLift Free/.test(s));
+  assert.match(cta, /Now make every team AI-native\./);
+  assert.match(cta, /five dimensions: efficiency, sophistication, reuse, adoption and governance/);
+  assert.match(cta, /Book a demo/);
+  assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
+  // A change is the person's to act on, not to post.
+  await o.f.press('#story', 'Escape');
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  await o.f.click('.rail .nav[data-tab="share"]');
+  const names = [];
+  const shown = await o.f.locator('#picker .steplab').textContent();
+  const total = Number(/of (\d+)/.exec(shown)[1]);
+  for (let i = 0; i < total; i++) {
+    names.push(await o.f.locator('#picker .steplab').textContent());
+    if (i < total - 1) await o.f.click('#picker [aria-label="Next"]');
+  }
+  assert.ok(!names.some((x) => /One thing to change/.test(x)), 'Share offers no change: ' + names.join(', '));
   clean(o);
   await o.close();
 });

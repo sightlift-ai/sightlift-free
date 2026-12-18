@@ -238,7 +238,7 @@
   function newSession(id, source) {
     return { id: id, source: source || 'code', cowork: '', custom: '', meta: '', ai: '', summary: '', agent: '', scheduled: '', runAt: 0,
       steps: 0, prompts: [], replies: [], n: 0, opening: '', openingWords: 0, skills: [], sent: 0, auto: false, launch: false,
-      usage: new Map(), tools: [], effort: {} };
+      usage: new Map(), tools: [], effort: {}, compacts: 0, plan: 0, refused: 0, refusedBy: {}, stops: 0, sensitive: {} };
   }
 
   // A message the person passed on rather than wrote: a brief another session wrote, pasted in whole,
@@ -314,6 +314,10 @@
   function scanLine(b, s, e, sess, dec) {
     if (b[s] !== 123) return;
     var head = dec.decode(b.subarray(s, Math.min(e, s + HEAD)));
+    // Claude Code marks where it compacted a session, by hand or on its own, in a record with no message; only the mark is read.
+    if (head.indexOf('"subtype":"compact_boundary"') > 0 && head.indexOf('"type":"system"') > 0 && head.indexOf('"message":{') < 0) { sess.compacts += 1; return; }
+    // Plan mode, where the record says so near its start; Claude's plan-mode exit tool counts it too (toolsOf).
+    if (head.indexOf('"permissionMode":"plan"') > 0) sess.plan += 1;
     var kind = /^\{"type":"([a-z_-]+)"/.exec(head);
     if (kind && kind[1] !== 'user' && kind[1] !== 'assistant') {
       // A record about the session rather than a message: keep only the titles.
@@ -347,6 +351,7 @@
   }
 
   var SCHEDULED = /<scheduled-task name=\\"([^"\\]{1,80})\\"/;
+  var REFUSED = "The user doesn't want to proceed with this tool use";
   function userLine(b, s, e, head, m, sess, dec) {
     // A run of a scheduled task starts with the task itself, which the app sends, so it names the task and holds no words of the person's.
     if (!sess.scheduled) {
@@ -366,7 +371,15 @@
       var ch = head.charAt(c + 10);
       if (ch === '[') {
         var first = head.substr(c + 11, 24);
-        if (first.indexOf('"tool_use_id"') >= 0 || first.indexOf('"type":"tool_result"') >= 0) return;
+        if (first.indexOf('"tool_use_id"') >= 0 || first.indexOf('"type":"tool_result"') >= 0) {
+          // A tool call the person turned down at its permission prompt: counted with the tool's name, never what it would have done.
+          if (head.indexOf(REFUSED, c) > 0) {
+            sess.refused += 1;
+            var tid = /"tool_use_id":"([^"]+)"/.exec(head), tn = tid && sess.ids && sess.ids[tid[1]];
+            if (tn) sess.refusedBy[tn] = (sess.refusedBy[tn] || 0) + 1;
+          }
+          return;
+        }
       } else if (ch !== '"') return;
     }
     if (e - s > MAX_PARSE) return;
@@ -382,6 +395,58 @@
       return;
     }
     addPrompt(sess, text, ts);
+    sensitiveIn(sess, pastedWords(r));
+  }
+
+  // What the person typed and pasted, with the app's own blocks taken out: a reminder or a file in view is not theirs,
+  // and holds their own email address, but a paste is.
+  function pastedWords(r) {
+    var c = r.message && r.message.content, text = '';
+    if (typeof c === 'string') text = c;
+    else if (Array.isArray(c)) c.forEach(function (bl) { if (bl && bl.type === 'text' && typeof bl.text === 'string') text += '\n' + bl.text; });
+    return text.slice(0, SCAN_MAX).replace(/<([a-zA-Z_-]+)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/g, function (all, tag, inner) { return /^pasted/i.test(tag) ? ' ' + inner + ' ' : ' '; });
+  }
+
+  // Secrets and personal data in a message the person sent: each kind counted once a message, and the words never kept.
+  // A key needs a digit and no long run of one character, so a placeholder such as sk-ant-xxxx is not one.
+  var SCAN_MAX = 1e6;
+  var SECRET = /\b(?:sk-ant-[A-Za-z0-9_-]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{32,}|[sr]k_live_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35})\b|\b[a-z][a-z0-9+.-]*:\/\/[^\s:@\/]+:[^\s:@\/]{4,}@|\b(?:password|passwd|pwd)\s*[:=]\s*["']?[^\s"'`$(){}\[\]<>*.,;]{6,}/g;
+  var PRIVATE_KEY = /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/;
+  var GOV_ID = /(?<![\d-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\d-])/;
+  var CARD = /(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])/g;
+  var EMAIL = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g;
+  var PHONE = /(?<![\d-])(?:\+?1[ .-]?)?\(?[2-9]\d{2}\)?[ .-]\d{3}[ .-]\d{4}(?![\d-])/;
+  function realKey(k) { return /\d/.test(k) && /[a-z]/i.test(k.replace(/^[a-z]+[-_]/i, '')) && !/(.)\1{7}/.test(k); }
+  function luhn(d) {
+    var sum = 0;
+    for (var i = d.length - 1, alt = false; i >= 0; i--, alt = !alt) { var x = +d[i]; if (alt) { x *= 2; if (x > 9) x -= 9; } sum += x; }
+    return sum % 10 === 0;
+  }
+  function cardIn(text) {
+    var m;
+    CARD.lastIndex = 0;
+    while ((m = CARD.exec(text))) {
+      var d = m[0].replace(/\D/g, '');
+      // A card's own prefix and check digit; a test number such as 4242 4242 4242 4242 repeats too few digits to count.
+      if (d.length >= 13 && d.length <= 19 && /^(4|5[1-5]|2[2-7]|3[47]|6011|65)/.test(d) && luhn(d) && new Set(d).size >= 4) return true;
+    }
+    return false;
+  }
+  function sensitiveIn(sess, text) {
+    if (!text) return;
+    var add = function (k) { sess.sensitive[k] = (sess.sensitive[k] || 0) + 1; }, m, key = PRIVATE_KEY.test(text);
+    SECRET.lastIndex = 0;
+    while (!key && (m = SECRET.exec(text))) {
+      var k = m[0];
+      if (k.indexOf('://') > 0 ? !/:(pass(word)?|password123|\*+|x+)@$/i.test(k) : /^(password|passwd|pwd)/i.test(k) ? /\d/.test(k) : realKey(k)) key = true;
+    }
+    if (key) add('secret');
+    if (GOV_ID.test(text)) add('id');
+    if (cardIn(text)) add('card');
+    var contact = PHONE.test(text);
+    EMAIL.lastIndex = 0;
+    while (!contact && (m = EMAIL.exec(text))) if (!/^(example\.(com|org|net)|users\.noreply\.github\.com|anthropic\.com)$/i.test(m[1]) && !/^(git|noreply|no-reply)@/i.test(m[0])) contact = true;
+    if (contact) add('contact');
   }
 
   // A message the person did not type: the brief another session started this one with, a message between sessions,
@@ -460,8 +525,12 @@
 
   // What a tool step did, from its name and the start of its input: a command Claude ran, or a file it wrote.
   function toolLine(head, m, sess, ts) {
-    var name = /"type":"tool_use",(?:"id":"[^"]*",)?"name":"([^"]+)","input":\{/.exec(head.slice(m));
+    var name = /"type":"tool_use",(?:"id":"([^"]*)",)?"name":"([^"]+)","input":\{/.exec(head.slice(m));
     if (!name) return;
+    // Each call's id names its tool, so a call the person turns down is known by its tool.
+    if (name[1]) { if (!sess.ids) sess.ids = {}; sess.ids[name[1]] = name[2]; }
+    name = [name[0], name[2]];
+    name.index = /"type":"tool_use",/.exec(head.slice(m)).index;
     var rest = head.slice(m + name.index + name[0].length);
     var cmd = /^"command":"((?:[^"\\]|\\.){0,400})/.exec(rest), file = /"(?:file_path|notebook_path)":"((?:[^"\\]|\\.){1,300})"/.exec(rest);
     sess.tools.push({ name: name[1], ts: ts, command: cmd ? cmd[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : '', file: file ? file[1] : '' });
@@ -576,17 +645,19 @@
   // when it is in at least three quarters as many conversations.
   // A person with fewer than 20 conversations gets phrases from two conversations, not three.
   function phrasesOf(convs, limit) {
-    var count = new Map(), inPrompts = new Map();
+    var count = new Map(), inPrompts = new Map(), tok = new Map();
     var min = convs.length >= 20 ? MIN_CONVS : 2;
     convs.forEach(function (c) {
-      var set = new Set();
+      var set = new Set(), ct = 0;
+      // The tokens of the conversations a phrase is in, so the page can weigh phrases by tokens as well as by conversations.
+      c.usage.forEach(function (u) { ct += u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h; });
       c.prompts.forEach(function (p) {
         if (p.long || p.relayed) return;
         var one = new Set();
         gramsOf(p.text, one);
         one.forEach(function (g) { set.add(g); inPrompts.set(g, (inPrompts.get(g) || 0) + 1); });
       });
-      set.forEach(function (g) { count.set(g, (count.get(g) || 0) + 1); });
+      set.forEach(function (g) { count.set(g, (count.get(g) || 0) + 1); tok.set(g, (tok.get(g) || 0) + ct); });
     });
     var cand = new Map();
     count.forEach(function (n, g) { if (n >= min) cand.set(g, n); });
@@ -601,7 +672,7 @@
     });
     var ranked = [];
     cand.forEach(function (n, g) {
-      if (!absorbed.has(g)) ranked.push({ text: g, conversations: n, prompts: inPrompts.get(g) });
+      if (!absorbed.has(g)) ranked.push({ text: g, conversations: n, prompts: inPrompts.get(g), tokens: tok.get(g) || 0 });
     });
     ranked.sort(function (a, b) {
       return b.conversations - a.conversations || b.prompts - a.prompts ||
@@ -922,7 +993,7 @@
   // A resumed session repeats replies from the one it resumed, so each reply counts once across the read.
   // Spend is priced at list prices for the replies whose model the table knows, by day and in all.
   function modelsOf(convs, now) {
-    var by = new Map(), seen = new Set(), last30 = now - 30 * 864e5, prior = now - 60 * 864e5, byDay = {};
+    var by = new Map(), seen = new Set(), last30 = now - 30 * 864e5, prior = now - 60 * 864e5, byDay = {}, tokensByDay = {};
     convs.forEach(function (c) {
       c.usage.forEach(function (u, id) {
         if (seen.has(id)) return;
@@ -935,6 +1006,7 @@
         x.cacheWrite1h += u.cacheWrite1h; x.cacheWrite5m += u.cacheWrite5m;
         x.conversations.add(c.id);
         if (u.ts > last30 && u.ts <= now) x.last30 += 1; else if (u.ts > prior && u.ts <= last30) x.prior30 += 1;
+        if (u.ts > 0) { var td = dayKey(u.ts); tokensByDay[td] = (tokensByDay[td] || 0) + u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h; }
         var p = priceOf(u.model);
         if (p) {
           var usd = dollars(u, p);
@@ -946,7 +1018,7 @@
     var list = Array.from(by.values()).sort(function (a, b) { return b.replies - a.replies || (a.model < b.model ? -1 : 1); })
       .map(function (x) { var o = Object.assign({}, x); o.conversations = x.conversations.size; o.usd = Math.round(x.usd * 100) / 100; return o; });
     Object.keys(byDay).forEach(function (d) { byDay[d] = Math.round(byDay[d] * 100) / 100; });
-    return { list: list, byDay: byDay, usd: Math.round(list.reduce(function (t, x) { return t + x.usd; }, 0) * 100) / 100,
+    return { list: list, byDay: byDay, tokensByDay: tokensByDay, usd: Math.round(list.reduce(function (t, x) { return t + x.usd; }, 0) * 100) / 100,
       unpriced: list.filter(function (x) { return !x.priced; }).reduce(function (t, x) { return t + x.replies; }, 0) };
   }
 
@@ -988,16 +1060,17 @@
   function costsOf(convs) {
     var seen = new Set(), out = new Map();
     convs.forEach(function (c) {
-      var usd = 0, by = {}, top = '';
+      var usd = 0, by = {}, top = '', tokens = 0;
       c.usage.forEach(function (u, id) {
         if (seen.has(id)) return;
         seen.add(id);
+        tokens += u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h;
         by[u.model] = (by[u.model] || 0) + 1;
         if (!top || by[u.model] > by[top]) top = u.model;
         var p = priceOf(u.model);
         if (p) usd += dollars(u, p);
       });
-      out.set(c, { usd: Math.round(usd * 100) / 100, model: top });
+      out.set(c, { usd: Math.round(usd * 100) / 100, model: top, tokens: tokens });
     });
     return out;
   }
@@ -1042,6 +1115,278 @@
     pick.sort(function (a, b) { return b.usd - a.usd; });
     return pick[0] || null;
   }
+  // ---- The grade's signals ----
+  // What the "Get more from Claude" tab is drawn from: counts only, each with the numbers of its conversations.
+  // Five parts, each judged by a source Anthropic publishes, named on its card (GRADE_SOURCES).
+  // Each model's place by size, by family: Haiku, Sonnet, Opus, then Fable and Mythos at the top.
+  function familyOf(model) {
+    var m = /^claude-(.+?)(-\d{8})?$/.exec(model || ''), id = m ? m[1] : '';
+    if (/haiku/.test(id)) return 1;
+    if (/sonnet/.test(id)) return 2;
+    if (/opus/.test(id)) return 3;
+    if (/fable|mythos/.test(id)) return 4;
+    return 0;
+  }
+  // The sizes of model Anthropic's guide to choosing one puts each size of work on (platform.claude.com, read 2026-12-17):
+  // Haiku and Sonnet for quick asks, up to Opus for a few rounds, Sonnet up for complex work, and Opus or Fable for long agentic sessions.
+  var FIT = { Simple: [1, 2], Medium: [1, 3], Complex: [2, 4], Deep: [3, 4] };
+  // Each model's status on Anthropic's model deprecations page (platform.claude.com, read 2026-12-17), and its replacement.
+  // A deprecated model still runs and is no longer recommended; a retired one no longer runs. A model not listed is current.
+  var MODEL_STATUS = {
+    'opus-4-5': ['deprecated', 'opus-5-5'], 'mythos-preview': ['deprecated', ''],
+    'opus-4-1': ['retired', 'opus-4-8'], 'opus-4': ['retired', 'opus-4-8'], 'opus-4-0': ['retired', 'opus-4-8'],
+    'sonnet-4-5': ['retired', 'sonnet-5-5'], 'sonnet-4': ['retired', 'sonnet-5-5'], 'sonnet-4-0': ['retired', 'sonnet-5-5'],
+    '3-7-sonnet': ['retired', 'sonnet-5-5'], '3-5-haiku': ['retired', 'haiku-4-5'], '3-haiku': ['retired', 'haiku-4-5']
+  };
+  function statusOf(model) {
+    var m = /^claude-(.+?)(-\d{8})?$/.exec(model || ''), x = m && MODEL_STATUS[m[1]];
+    return x ? { status: x[0], to: x[1] ? 'claude-' + x[1] : '' } : { status: 'current', to: '' };
+  }
+  // Habits Claude Code's best practices list under "What you can stop doing" (code.claude.com, read 2026-12-17):
+  // IMPORTANT or ALL CAPS on a rule, "think hard" or "be thorough" in place of the thinking level, and "don't be lazy" or "loop until done".
+  // "ultrathink" still works, and "continue" is what the page says to type, so neither counts.
+  var SHOUT = /\b(IMPORTANT|CRITICAL|NEVER|ALWAYS|MUST)\b|\b[A-Z]{3,}\s+[A-Z]{3,}\s+[A-Z]{3,}\b/;
+  var THINK = /\b(think (really )?hard(er)?|be thorough)\b/i;
+  var NUDGE = /\b(don'?t be lazy|do not be lazy|loop until( it'?s)? done|keep going until)\b/i;
+  // A command that checks work: a test runner, a type check, or a linter.
+  var CHECK_CMD = /\b(test|tests|pytest|jest|vitest|mocha|rspec|phpunit|playwright|tsc|eslint|ruff|mypy|lint|cargo check|go vet)\b/;
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  // A chat past this many of the person's messages, 40 turns, is a long one.
+  var LONG_CHAT = 20;
+  // The Claude apps' own tool servers, which are not connectors the person added.
+  var APP_SERVER = /^(ccd[_-]|claude[_-](?!ai_)|Claude[_-]|computer-use|visualize|scheduled-tasks|mcp-registry|plugin[_:]|(workspace|session_info|dispatch|cowork|skills|plugins|terminal|easel)$)/;
+  // A first message under this many words is a short opening.
+  var SHORT_OPENING = 8;
+
+  // A connector's kind, from the name of the tool Claude called on it, so the read never needs the connector's own name.
+  var CONNECTOR_KINDS = [
+    ['email', /__(search_threads|get_thread|create_draft|update_draft|list_drafts|get_draft|draft_email|send_email|send_mail|reply|reply_all|forward|send_message|get_message)$/],
+    ['calendar', /__(list_events|create_event|get_event|update_event|delete_event|search_events|suggest_time|respond_to_event|list_calendars)$/],
+    ['meetings', /__(get_meetings?|list_meetings|search_meetings|get_meeting_transcript|search_transcripts|follow_meeting_transcript)$/],
+    ['chat', /__slack_|__(post_message|send_chat_message|list_channels)$/],
+    ['CRM', /__(search_crm_objects|get_crm_objects|manage_crm_objects|query_crm_data)$|salesforce|hubspot/i],
+    ['docs', /__(read_file_content|search_files|create_file|download_file_content|list_recent_files|get_file_metadata|notion[a-z_-]*)$|notion|google_docs|gdocs/i]];
+  var BROWSER = /^mcp__(claude-in-chrome|Claude_Browser)__/;
+  // A connector's name: its own when the tool names carry one, or the product its tools match when the app names it by an id.
+  var CONNECTOR_SIGNS = [['Gmail', /^(label_thread|search_threads|get_thread|list_drafts)$/], ['Google Calendar', /^(list_events|suggest_time|list_calendars)$/],
+    ['Google Drive', /^(read_file_content|search_files|list_recent_files|download_file_content)$/],
+    ['Granola', /^(query_granola_meetings|get_meetings|search_transcripts|list_meeting_folders)$/], ['Claude Meetings', /^(follow_meeting_transcript|get_meeting_action_items)$/],
+    ['Slack', /^slack_/], ['HubSpot', /^(search_crm_objects|manage_crm_objects|query_crm_data)$/], ['SightLift', /^(work_profile|explain_score|my_summary)$/],
+    ['Notion', /notion/i], ['Salesforce', /soql|salesforce/i], ['Linear', /^(list_issues|create_issue|get_issue)$/],
+    ['Certified queries', /certified_quer/], ['Claude Docs', /^batch$/]];
+  var WRITE = /^(send|create|update|delete|trash|reply|forward|post|share|manage|label|unlabel|mark|move|copy|upload|schedule|respond|add|remove|set|import|write|edit|draft)(_|$)/;
+  function connectorName(server, tools) {
+    if (/^claude_ai_/.test(server)) return server.slice(10).replace(/_/g, ' ');
+    if (!/^[0-9a-f]{8}-?[0-9a-f]{4}/i.test(server)) return server.replace(/[_-]+/g, ' ').replace(/\b\w/g, function (x) { return x.toUpperCase(); });
+    for (var i = 0; i < CONNECTOR_SIGNS.length; i++) if (tools.some(function (t) { return CONNECTOR_SIGNS[i][1].test(t); })) return CONNECTOR_SIGNS[i][0];
+    return 'Connector with ' + tools[0].replace(/_/g, ' ');
+  }
+  var WEB_FILE = /\.(html?|css|scss|tsx|jsx|vue|svelte|astro)$/i;
+  // Thinking level against the size of the work (Claude Code best practices and the effort setting, read 2026-12-17):
+  // Max or Extra high on a quick ask spends thinking it does not need; Low on a long build gives too little.
+  var OVERTHINK = ['xhigh', 'max'], UNDERTHINK = ['low'];
+  function median(xs) { if (!xs.length) return 0; var a = xs.slice().sort(function (p, q) { return p - q; }); return a[Math.floor(a.length / 2)]; }
+  // Commands that lose work that cannot be got back, or run code no one read, by kind; a lease-guarded force push is not one.
+  // rm -rf counts only on a home, root, current or parent folder, everything in one, or a .git folder:
+  // clearing a build or render folder is routine (Michael's history, 2026-12-18: 217 rm -rf calls, nearly all on output folders).
+  var RISKY = [
+    ['rm -rf', /\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\s+(?:--\s+)?(?:\/|~\/?|\$HOME\/?|\.\.?\/?|\*|\S*\.git\/?)(?=$|[\s;&|])/i],
+    ['Force push', /\bgit\s+push\b[^\n;&|]*\s(?:--force(?![-\w])|-f\b)/],
+    ['Hard reset', /\bgit\s+reset\s+--hard\b/],
+    ['git clean', /\bgit\s+clean\s+-[a-z]*f/],
+    ['Drop table', /\b(?:drop\s+(?:table|database|schema)|truncate\s+table)\b/i],
+    ['Script piped to a shell', /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b/]
+  ];
+  // A file that holds secrets: an environment file (not its example), a private key, or saved credentials.
+  var SECRET_FILE = /(^|[\/\s'"=])(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w-]+)?|id_rsa|id_ed25519|id_ecdsa|\.netrc|\.pgpass|credentials(\.json)?|[\w.-]+\.(pem|p12|pfx))(?=$|[\s'";|)&])/;
+  function gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, repeats, numberOf) {
+    var num = function (c) { return numberOf.get(c); };
+    var nums = function (cs) { return cs.map(num).filter(Boolean).sort(function (a, b) { return a - b; }).slice(0, 40); };
+    var round = function (x) { return Math.round(x * 100) / 100; };
+    var cost = costsOf(convs), seen = new Set();
+    var fit = { measured: 0, tiers: {}, big: [], small: [], bigUsd: 0, cheaper: 0, bigModels: {}, each: [] };
+    COMPLEXITY.forEach(function (t) { fit.tiers[t] = { right: 0, big: 0, small: 0 }; });
+    var sonnet = PRICES.filter(function (p) { return p[0] === CHEAPER; })[0];
+    var longRead = { convs: [], usd: 0, tokens: 0 }, longCompacted = [], allTokens = 0;
+    convs.forEach(function (c) {
+      if (c.listed) return;
+      var top = (cost.get(c) || {}).model, fam = familyOf(top), tier = complexityOf(c.prompts.length, c.steps);
+      var reread = 0, rereadTokens = 0;
+      c.usage.forEach(function (u, id) {
+        if (seen.has(id)) return;
+        seen.add(id);
+        // Every token a reply used, the cache Claude re-read included, so a share of tokens says what a share of the work was.
+        allTokens += u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h;
+        rereadTokens += u.cacheRead;
+        var p = priceOf(u.model);
+        if (!p) return;
+        if (fam && familyOf(u.model) > FIT[tier][1]) { fit.bigUsd += dollars(u, p); fit.cheaper += dollars(u, sonnet); }
+        reread += u.cacheRead * p[1] * (p[3] || 0.1) / 1e6;
+      });
+      if (fam) {
+        fit.measured += 1;
+        // Each conversation's number, model family, and size by its counts, so the grade can size it by Claude's tag instead when Claude gave one.
+        if (num(c)) fit.each.push([num(c), fam, COMPLEXITY.indexOf(tier)]);
+        var w = FIT[tier], x = fit.tiers[tier];
+        if (fam > w[1]) { x.big += 1; fit.big.push(c); fit.bigModels[top] = (fit.bigModels[top] || 0) + 1; }
+        else if (fam < w[0]) { x.small += 1; fit.small.push(c); }
+        else x.right += 1;
+      }
+      if (tier === 'Deep' && c.usage.size) {
+        if (c.compacts) longCompacted.push(c);
+        else { longRead.convs.push(c); longRead.usd += reread; longRead.tokens += rereadTokens; }
+      }
+    });
+    var bigTop = '';
+    Object.keys(fit.bigModels).forEach(function (m) { if (!bigTop || fit.bigModels[m] > fit.bigModels[bigTop]) bigTop = m; });
+    // The models of the last 30 days, each with its status.
+    var recent = models.list.filter(function (x) { return x.last30 > 0 && priceOf(x.model); }).map(function (x) {
+      var st = statusOf(x.model);
+      return { model: x.model, replies: x.last30, status: st.status, to: st.to };
+    });
+    // The person's own words: never kept, only which conversations hold a habit.
+    var habit = { checked: 0, shout: [], think: [], nudge: [] };
+    var typed = convs.filter(function (c) { return !c.listed || c.counted; }), coding = [], untested = [], complex = [], short = [], multi = 0;
+    var longChats = [], chats = 0, lengths = [0, 0, 0, 0];
+    var think = { measured: 0, over: [], under: [] }, plan = { used: 0, big: 0, unplanned: [] }, web = { convs: 0, checked: 0, unchecked: [] };
+    var perm = { sessions: [], calls: 0, by: {} }, start = { code: [], cowork: [] };
+    typed.forEach(function (c) {
+      var own = c.prompts.filter(function (p) { return p.text && !p.long && !p.relayed; });
+      if (own.length) habit.checked += 1;
+      if (own.some(function (p) { return SHOUT.test(p.text); })) habit.shout.push(c);
+      if (own.some(function (p) { return THINK.test(p.text); })) habit.think.push(c);
+      if (own.some(function (p) { return NUDGE.test(p.text); })) habit.nudge.push(c);
+      if (c.prompts.length >= 2) multi += 1;
+      if (c.listed) {
+        chats += 1;
+        var n = c.prompts.length;
+        lengths[n <= 5 ? 0 : n <= 10 ? 1 : n <= LONG_CHAT ? 2 : 3] += 1;
+        if (n > LONG_CHAT) longChats.push(c);
+        return;
+      }
+      if (wroteOf(c).code > 0) {
+        coding.push(c);
+        if (!c.tools.some(function (t) { return t.command && CHECK_CMD.test(t.command); })) untested.push(c);
+      }
+      var tier = complexityOf(c.prompts.length, c.steps);
+      if (tier === 'Complex' || tier === 'Deep') {
+        complex.push(c);
+        if (c.openingWords && c.openingWords < SHORT_OPENING) short.push(c);
+      }
+      var ef = effortOf(c);
+      if (ef) {
+        think.measured += 1;
+        if ((tier === 'Simple' || tier === 'Medium') && OVERTHINK.indexOf(ef) >= 0) think.over.push(c);
+        else if (tier === 'Deep' && UNDERTHINK.indexOf(ef) >= 0) think.under.push(c);
+      }
+      var planned = c.plan > 0 || c.tools.some(function (t) { return t.name === 'ExitPlanMode'; });
+      if (planned) plan.used += 1;
+      if ((tier === 'Complex' || tier === 'Deep') && wroteOf(c).code > 0) { plan.big += 1; if (!planned) plan.unplanned.push(c); }
+      if (c.tools.some(function (t) { return t.file && WEB_FILE.test(t.file) && /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(t.name); })) {
+        web.convs += 1;
+        if (c.tools.some(function (t) { return BROWSER.test(t.name); })) web.checked += 1; else web.unchecked.push(c);
+      }
+      if (c.refused) { perm.sessions.push(c); perm.calls += c.refused; Object.keys(c.refusedBy).forEach(function (k) { perm.by[k] = (perm.by[k] || 0) + c.refusedBy[k]; }); }
+      if (c.usage.size) { var fu = c.usage.values().next().value; start[c.source === 'cowork' ? 'cowork' : 'code'].push(fu.input + fu.cacheRead + fu.cacheWrite5m + fu.cacheWrite1h); }
+    });
+    // Work the person asks for again on one weekday, three times or more and most of the times they ask: a scheduled task's work.
+    var weekly = [];
+    repeats.forEach(function (x) {
+      var by = [0, 0, 0, 0, 0, 0, 0], days = new Set();
+      x.convs.forEach(function (c) { var d = dayKey(c.prompts[0].ts); if (days.has(d) || c.prompts[0].untimed) return; days.add(d); by[parseDay(d).getDay()] += 1; });
+      var top = 0;
+      by.forEach(function (n, i) { if (n > by[top]) top = i; });
+      if (by[top] >= 3 && by[top] * 10 >= days.size * 6) weekly.push({ shown: x.shown, weekday: DAYS[top], times: by[top], titles: nums(x.convs) });
+    });
+    var servers = new Set(), mail = false, kinds = {}, browser = 0, per = new Map();
+    convs.forEach(function (c) {
+      var usedBrowser = false, inConv = new Set();
+      c.tools.forEach(function (t) {
+        var m = /^mcp__([^_]+(?:_[^_]+)*)__(.+)$/.exec(t.name);
+        if (m && !APP_SERVER.test(m[1])) {
+          servers.add(m[1]);
+          // What each connector did, by tool name only: how many conversations, and how many calls read or changed something.
+          var x = per.get(m[1]);
+          if (!x) per.set(m[1], x = { convs: 0, reads: 0, writes: 0, tools: new Map() });
+          if (!inConv.has(m[1])) { inConv.add(m[1]); x.convs += 1; }
+          if (WRITE.test(m[2].replace(/^slack_/, ''))) x.writes += 1; else x.reads += 1;
+          x.tools.set(m[2], (x.tools.get(m[2]) || 0) + 1);
+          CONNECTOR_KINDS.forEach(function (k) { if (k[1].test(t.name)) kinds[k[0]] = true; });
+        }
+        if (MAIL.test(t.name)) mail = true;
+        if (BROWSER.test(t.name)) usedBrowser = true;
+      });
+      if (usedBrowser) browser += 1;
+    });
+    if (mail) kinds.email = true;
+    // Saved skills the history never ran: the person's own, by name, as the read found them in their skills folder.
+    var ran = new Set();
+    skillsUsed.forEach(function (x) { ran.add(x.name); ran.add(String(x.name).replace(/^[^:]+:/, '')); });
+    var own = savedSkills.filter(function (x) { return !x.plugin; }), idle = own.filter(function (x) { return !ran.has(x.name); }).map(function (x) { return x.name; });
+    var app = start.code.length >= start.cowork.length ? 'code' : 'cowork', st = start[app].slice().sort(function (p, q) { return p - q; });
+    // Governance: secrets and personal data the person typed, counted by kind, and the risky things Claude Code did.
+    var sens = { typed: 0, secret: [], id: [], card: [], contact: [] }, risk = { code: 0, destructive: [], calls: {}, files: [] };
+    convs.forEach(function (c) {
+      if (c.listed) return;
+      if (c.prompts.length) sens.typed += 1;
+      ['secret', 'id', 'card', 'contact'].forEach(function (k) { if (c.sensitive && c.sensitive[k]) sens[k].push(c); });
+      if (c.source !== 'code' || !c.usage.size) return;
+      risk.code += 1;
+      var hit = false, file = false;
+      c.tools.forEach(function (t) {
+        if (t.command) RISKY.forEach(function (r) { if (r[1].test(t.command)) { hit = true; risk.calls[r[0]] = (risk.calls[r[0]] || 0) + 1; } });
+        if ((t.file && /^(Read|Edit|Write|MultiEdit)$/.test(t.name) && SECRET_FILE.test(t.file)) ||
+            (t.command && /^\s*(cat|less|more|head|tail|bat|source)\s/.test(t.command) && SECRET_FILE.test(t.command.split('\n')[0]))) file = true;
+      });
+      if (hit) risk.destructive.push(c);
+      if (file) risk.files.push(c);
+    });
+    return {
+      model: { measured: fit.measured, tiers: fit.tiers, big: fit.big.length, small: fit.small.length, bigTitles: nums(fit.big), smallTitles: nums(fit.small),
+        bigModel: bigTop, bigUsd: round(fit.bigUsd), cheaperUsd: round(fit.cheaper), each: fit.each },
+      efficiency: { usd: models.usd, longUncompacted: longRead.convs.length, longCompacted: longCompacted.length, rereadUsd: round(longRead.usd), tokens: allTokens, rereadTokens: longRead.tokens,
+        titles: nums(longRead.convs), chats: chats, chatLengths: lengths, longChats: longChats.length, longChatTitles: nums(longChats) },
+      current: { recent: recent, checked: habit.checked, shout: habit.shout.length, think: habit.think.length, nudge: habit.nudge.length,
+        shoutTitles: nums(habit.shout), thinkTitles: nums(habit.think), nudgeTitles: nums(habit.nudge) },
+      habits: { conversations: typed.length, multi: multi, coding: coding.length, untested: untested.length, untestedTitles: nums(untested),
+        complex: complex.length, short: short.length, shortTitles: nums(short) },
+      // Connectors are counted, never named, as toolsOf leaves them out: a name says which ones the person has.
+      features: { skillsUsed: skillsUsed.length, savedSkills: savedSkills.filter(function (s) { return !s.plugin; }).length,
+        scheduled: scheduled.length, connectors: servers.size, mail: mail, weekly: weekly.slice(0, 3),
+        kinds: CONNECTOR_KINDS.map(function (k) { return k[0]; }).filter(function (k) { return kinds[k]; }),
+        planUsed: plan.used, bigCoding: plan.big, unplanned: plan.unplanned.length, unplannedTitles: nums(plan.unplanned),
+        browser: browser, webConvs: web.convs, webChecked: web.checked, uncheckedTitles: nums(web.unchecked) },
+      thinking: { measured: think.measured, over: think.over.length, under: think.under.length, overTitles: nums(think.over), underTitles: nums(think.under) },
+      // What a session holds before the person types: the first reply's input, the cache included, in the app the read holds most of.
+      start: { app: app, sessions: st.length, median: median(st), light: st.length ? st[Math.floor(st.length / 10)] : 0 },
+      permissions: { sessions: perm.sessions.length, calls: perm.calls, titles: nums(perm.sessions),
+        top: Object.keys(perm.by).sort(function (p, q) { return perm.by[q] - perm.by[p]; }).slice(0, 3).map(function (k) { return { tool: k.replace(/^mcp__[^_]+(?:_[^_]+)*__/, ''), calls: perm.by[k] }; }) },
+      sensitive: { typed: sens.typed, secret: sens.secret.length, id: sens.id.length, card: sens.card.length, contact: sens.contact.length,
+        secretTitles: nums(sens.secret), idTitles: nums(sens.id), cardTitles: nums(sens.card),
+        titles: nums(Array.from(new Set(sens.secret.concat(sens.id, sens.card)))) },
+      risky: { code: risk.code, any: new Set(risk.destructive.concat(risk.files)).size, destructive: risk.destructive.length, destructiveTitles: nums(risk.destructive),
+        files: risk.files.length, fileTitles: nums(risk.files),
+        top: Object.keys(risk.calls).sort(function (p, q) { return risk.calls[q] - risk.calls[p]; }).map(function (k) { return { label: k, n: risk.calls[k] }; }),
+        titles: nums(Array.from(new Set(risk.destructive.concat(risk.files)))) },
+      // Each saved skill by name with how often it ran, the ones that never ran last; the names are the person's own, on their own page.
+      savedSkills: { saved: own.length, idle: idle.length, idleNames: idle.slice(0, 5), read: savedSkills.length > 0,
+        list: own.map(function (x) { var u = skillsUsed.filter(function (y) { return y.name === x.name || String(y.name).replace(/^[^:]+:/, '') === x.name; });
+          return { name: x.name, runs: u.reduce(function (t, y) { return t + y.runs; }, 0) }; }).sort(function (p, q) { return q.runs - p.runs || (p.name < q.name ? -1 : 1); }).slice(0, 8) },
+      governance: { connectors: (function () {
+        // Two installs of one product (the app and Claude Code, say) count as one connector.
+        var byName = new Map();
+        per.forEach(function (x, server) {
+          var tools = Array.from(x.tools.entries()).sort(function (p, q) { return q[1] - p[1]; }).map(function (t) { return t[0]; });
+          var kind = CONNECTOR_KINDS.filter(function (k) { return tools.some(function (t) { return k[1].test('__' + t); }); }).map(function (k) { return k[0]; })[0] || '';
+          var name = connectorName(server, tools), y = byName.get(name);
+          if (!y) byName.set(name, { name: name, kind: kind, convs: x.convs, reads: x.reads, writes: x.writes });
+          else { y.convs += x.convs; y.reads += x.reads; y.writes += x.writes; y.kind = y.kind || kind; }
+        });
+        return Array.from(byName.values()).sort(function (p, q) { return q.convs - p.convs; }).slice(0, 20);
+      })() }
+    };
+  }
+
   function bySize(a, b) {
     return b.steps - a.steps || b.prompts.length - a.prompts.length || (a.id < b.id ? -1 : 1);
   }
@@ -1146,11 +1491,11 @@
     });
     var cost = costsOf(convs);
     var info = function (c) {
-      var k = cost.get(c) || { usd: 0, model: '' };
+      var k = cost.get(c) || { usd: 0, model: '', tokens: 0 };
       // A chat Claude listed by title carries no messages here: its count is 0 and it is marked listed, never shown as one message.
       return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed && !c.counted ? 0 : c.prompts.length, tools: toolsOf(c),
         listed: !!c.listed, counted: !!c.counted, saved: !!c.saved, wrote: wroteOf(c), ask: firstOf(c),
-        first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c) };
+        first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c), tokens: k.tokens || 0 };
     };
     // The work the person repeats is found first, across the whole history, so the read can go deep where the skills are.
     // Round by round, so each request and task gets its newest conversation read whole before any gets a second.
@@ -1162,9 +1507,11 @@
     read.forEach(function (x, i) { numberOf.set(x.conv, i + 1); });
     var numbers = function (cs) { return cs.map(function (c) { return numberOf.get(c); }).filter(Boolean).sort(function (a, b) { return a - b; }); };
     retyped.forEach(function (x) { x.titles = numbers(x.convs); });
-    tasks.forEach(function (x) { x.titles = numbers(x.convs); delete x.convs; });
     // Scheduled runs have no typed prompt but are spend all the same, so the total holds them.
     var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent), now);
+    var skillsUsed = skillsUsedOf(convs, now, numberOf), scheduled = scheduledOf(runs, store.defs, now), savedSkills = savedSkillsOf(store.defs);
+    var grade = gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, retyped.concat(tasks), numberOf);
+    tasks.forEach(function (x) { x.titles = numbers(x.convs); delete x.convs; });
     return {
       // Small counts of how the person writes to Claude, for the story's moments: never the words, only how often.
       habits: habitsOf(typed),
@@ -1182,7 +1529,7 @@
       phrases: phrases,
       // Requests the person typed to start several conversations, and the skills they ran.
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
-      skillsUsed: skillsUsedOf(convs, now, numberOf),
+      skillsUsed: skillsUsed,
       shipped: shippedOf(convs, numberOf),
       models: models,
       // The one change that would cut spend most, or null.
@@ -1198,8 +1545,10 @@
       listed: convs.filter(function (c) { return c.listed; }).length,
       listedOut: { empty: store.empty || 0, runs: runsLeft },
       // Scheduled tasks: each with its runs, and the tasks kept that have not run. Then the skills the person keeps.
-      scheduled: scheduledOf(runs, store.defs, now),
-      savedSkills: savedSkillsOf(store.defs)
+      scheduled: scheduled,
+      savedSkills: savedSkills,
+      // Counts for the "Get more from Claude" tab, which SLCount.grade turns into its cards with Claude's tags.
+      grade: grade
     };
   }
 
@@ -1341,7 +1690,7 @@
       'No topic holds more than a quarter of the conversations: split a bigger one into two or more topics.',
       '',
       '"tags": one entry for every conversation below, {"n": its number, "complexity": one of ' + quoted(COMPLEXITY) +
-        ', "output": one of ' + quoted(OUTPUTS) + '}.',
+        ', "output": one of ' + quoted(OUTPUTS) + ', "pattern": one of ' + quoted(PATTERNS) + '}.',
       'Complexity: Simple is one quick ask; Medium is a few rounds of drafting or fixing; ' +
         'Complex is many turns with real judgment or several sources; Deep is a long working session that built or decided something.',
       'Complexity is the person\'s effort, told first from how many messages they sent: one message is Simple, or Medium at most, ' +
@@ -1354,6 +1703,10 @@
         'A title names its subject before its output: a blog post about a board slide is a Blog / article, and an agent that drafts emails is not an Email.',
       'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
         'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
+      'Pattern is how the person worked with Claude, as the Anthropic Economic Index sorts it: ' +
+        'Directive hands Claude a task to finish with little back and forth; Feedback loop has Claude do the task while the person passes back errors or results, such as test output; ' +
+        'Task iteration refines the work together over several turns; Learning asks Claude to explain something; Validation asks Claude to check work the person did. ' +
+        'Tell a one-message conversation from its first message: most are Directive or Learning.',
       'Tag every conversation from what you have of it: its text, or its line. ' +
         'A chat with no message count that you did not read gets no tag.',
       '',
@@ -1431,17 +1784,23 @@
       '"questions": two questions this person might ask about their own AI use, in their voice, ' +
         'that the topics and tags can answer.',
       '',
+      '"session": what you, the Claude answering this, can use right now, as counts and yes or no, never names: ' +
+        '{"model": your model\'s name, such as "Claude Opus 5.5", "memory": true if you have a memory tool or memories about the person, ' +
+        '"web_search": true if you can search the web, "connectors": how many connected services you have tools from, such as email or a calendar, ' +
+        '"skills": how many skills you can use}.',
+      '',
       'Leave runs and tests of this read itself out of the wins, moments, skills, and agents.',
       '',
       'Write plainly, to the person. No praise, no grade, no score, and no em dashes.',
       'Answer with the JSON object alone, in this shape:',
       '{"summary":"","topics":[{"label":"","sentence":"","subtopics":[{"label":"","titles":[1]}]}],' +
-        '"tags":[{"n":1,"complexity":"Medium","output":"Code"}],"wins":[{"head":"","sentence":""}],' +
+        '"tags":[{"n":1,"complexity":"Medium","output":"Code","pattern":"Task iteration"}],"wins":[{"head":"","sentence":""}],' +
         '"skills":[{"retyped":1,"task":0,"conversations":[1],"name":"","say":"","description":"","instructions":""}],' +
         (used.length && retyped.length ? '"covered":[{"retyped":1,"skill":""}],' : '') +
         (r.sources.code ? '"agents":[{"conversations":[1],"name":"","say":"","description":"","problem":"","steps":[""],' +
           '"tools":["Read"],"risks":"","success":[""],"instructions":""}],' : '') +
-        '"moments":[{"kicker":"","hero":"","big":"","line":"","say":""}],"questions":["",""]}',
+        '"moments":[{"kicker":"","hero":"","big":"","line":"","say":""}],"questions":["",""],' +
+        '"session":{"model":"","memory":false,"web_search":false,"connectors":0,"skills":0}}',
       '',
       'The conversations, newest first:');
     r.titles.forEach(function (t, i) {
@@ -1790,6 +2149,550 @@
     };
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // ---- The grade: the "Get more from Claude" tab ----
+  // Each part gets a score from 0 to 100 from the checks that ran on this read, and the scores only order the cards:
+  // the page never shows a score, and the story's text, which a person may post, never holds a change.
+  // A part with no check that ran gets no score and comes after the others.
+  // Each card names the published source it is judged by, opened only by a click.
+  var GRADE_SOURCES = {
+    model: ['Anthropic: choosing a model', 'https://platform.claude.com/docs/en/about-claude/models/choosing-a-model'],
+    costs: ['Claude Code: managing costs', 'https://code.claude.com/docs/en/costs'],
+    limits: ['Claude: usage limit tips', 'https://support.claude.com/en/articles/9797557-usage-limit-best-practices'],
+    deprecations: ['Anthropic: model deprecations', 'https://platform.claude.com/docs/en/about-claude/model-deprecations'],
+    practices: ['Claude Code: best practices', 'https://code.claude.com/docs/en/best-practices'],
+    index: ['Anthropic Economic Index', 'https://www.anthropic.com/research/anthropic-economic-index-january-2026-report'],
+    scheduled: ['Anthropic: scheduled tasks', 'https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork'],
+    connectors: ['Anthropic: connectors', 'https://claude.com/blog/integrations'],
+    memory: ['Anthropic: memory', 'https://claude.com/blog/memory'],
+    skills: ['Anthropic: skills', 'https://claude.com/blog/skills'],
+    work: ['Anthropic: how AI is changing work', 'https://www.anthropic.com/research/how-ai-is-transforming-work-at-anthropic'],
+    gallup: ['Gallup: AI use at work', 'https://www.gallup.com/699797/indicator-artificial-intelligence.aspx'],
+    approvals: ['Anthropic: auto mode in Claude Code', 'https://claude.com/blog/auto-mode-default-in-claude-code'],
+    security: ['Claude Code: security', 'https://code.claude.com/docs/en/security'],
+    settings: ['Claude Code: settings', 'https://code.claude.com/docs/en/settings'],
+    aup: ['Anthropic: Usage Policy', 'https://www.anthropic.com/legal/aup']
+  };
+  // The five dimensions of SightLift's AI-Use Score, each card under one, so Free and the team score speak the same words (Michael, 2026-12-18).
+  var DIMENSIONS = ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance'];
+  var DIM_OF = { model: 'Efficiency', efficiency: 'Efficiency', current: 'Efficiency',
+    habits: 'Sophistication', setup: 'Sophistication', prompting: 'Sophistication', tests: 'Sophistication', opening: 'Sophistication', features: 'Reuse', savedskills: 'Reuse', adoption: 'Adoption', trend: 'Adoption', range: 'Adoption', retyped: 'Reuse',
+    governance: 'Governance', sensitive: 'Governance', risky: 'Governance' };
+  // What each check counts, in plain words a person new to Claude can follow, shown before its chart (Michael, 2026-12-18).
+  var WHAT = {
+    'Model and thinking fit': 'Bigger models cost more and only help on big jobs. We matched each conversation’s model to the size of its job.',
+    'Quick chats': 'Quick questions rarely need the biggest model.',
+    'Re-reading long sessions': 'Every message makes Claude re-read the whole conversation, so in a long session most of the work is re-reading.',
+    'Long chats': 'Claude re-reads the whole chat with every message, so long chats use up your plan faster.',
+    'Models you use': 'Anthropic retires old models on a schedule, and a retired model stops answering.',
+    'Old prompting habits': 'CAPITALS, “think hard” and “keep going” helped old models. Current models overdo things when you use them.',
+    'Tests in coding sessions': 'A coding session counts as tested when Claude ran your tests before it finished.',
+    'How big tasks start': 'A big task that opens with fewer than ' + SHORT_OPENING + ' words leaves Claude to guess what done looks like.',
+    'Plan mode and browser checks': 'Plan mode has Claude plan before it codes. A browser check has Claude look at the page it changed.',
+    'Repeat work Claude does for you': 'Scheduled tasks, skills and connectors let Claude do repeat work without you asking each time.',
+    'Saved skills in use': 'Claude runs a skill when its description matches your ask, so a skill that never runs is described wrong.',
+    'Claude features turned on': 'Memory carries your work from chat to chat, and connectors reach your other apps.',
+    'Workdays with Claude': 'Workdays in the last 30 days with at least one conversation with Claude.',
+    'Your use over time': 'Your conversations in the last 30 days, against the 30 days before.',
+    'Kinds of work you bring to Claude': 'The kinds of work Claude made for you, such as code, emails or plans, from its own tags.',
+    'Requests you retype': 'Requests you typed from scratch in ' + RETYPER_MIN_CONVS + ' or more conversations. A skill would do each one from a short phrase.',
+    'Connectors Claude used for you': 'The apps Claude read from or acted in for you. Mark each one safe or unsafe for your work.',
+    'Secrets and IDs in your messages': 'Keys, passwords, ID numbers and card numbers you typed or pasted. Only the counts are kept, never the text.',
+    'Risky actions in Claude Code': 'Sessions where Claude opened a file of keys or passwords, or ran a command that can lose work.'
+  };
+
+  // The one thing to do, as a short order, for the summary above a dimension's checks (Michael, 2026-12-18: clear directive language).
+  var ACT = {
+    'Re-reading long sessions': 'Type /clear when you switch to unrelated work.',
+    'Long chats': 'Start a new chat for each new topic.',
+    'Tests in coding sessions': 'Have Claude run your tests before it finishes.',
+    'How big tasks start': 'Open big tasks with the goal and how to check it.',
+    'One-shot orders': 'Ask Claude for a plan before big tasks.',
+    'Requests you retype': 'Save your retyped requests as skills.',
+    'Saved skills in use': 'Rewrite the descriptions of skills that never run.',
+    'Workdays with Claude': 'Start one daily task in Claude every morning.',
+    'Your use over time': 'Bring back one task you used to give Claude.',
+    'Kinds of work you bring to Claude': 'Try Claude on one new kind of work this week.'
+  };
+  // What each dimension asks, in a line under its name.
+  var DIM_LINES = { Efficiency: 'The right model for each job, and no wasted reading.', Sophistication: 'Habits that get better work out of Claude.',
+    Reuse: 'Repeat work handed to Claude, to do your way.', Adoption: 'Claude in your everyday work.', Governance: 'What Claude can reach, and what you share with it.' };
+  // How a person works with Claude, by the Anthropic Economic Index's five patterns.
+  // "Directive" hands Claude a task to finish with little back and forth: 32% of Claude.ai conversations in November 2025 (January 2026 report),
+  // and 43.8% of Claude Code conversations in April 2025 (Anthropic, Claude Code and software development, April 2025).
+  var PATTERNS = ['Directive', 'Feedback loop', 'Task iteration', 'Learning', 'Validation'];
+  var DIRECTIVE_SHARE = 0.32, DIRECTIVE_CODE = 0.44;
+  var COMPLEXITY_WORDS = { Simple: 'Simple', Medium: 'Medium', Complex: 'Complex', Deep: 'Deep' };
+  function modelWords(model) {
+    var m = /^claude-([a-z]+)-(\d+)(?:-(\d+))?(-\d{8})?$/.exec(model || '');
+    if (!m) return String(model || '').replace(/^claude-/, '');
+    return m[1].charAt(0).toUpperCase() + m[1].slice(1) + ' ' + m[2] + (m[3] && m[3].length < 3 ? '.' + m[3] : '');
+  }
+  function clamp(x) { return Math.max(0, Math.min(100, Math.round(x))); }
+  function pct(n, d) { return d ? Math.round(100 * n / d) : 0; }
+
+  // A conversation's size is Claude's tag where Claude gave one, as the rest of the report shows it, and its counts where not.
+  function refit(model, tags) {
+    if (!model.each || !model.each.length || !tags.length) return model;
+    var size = {};
+    tags.forEach(function (t) { if (t && COMPLEXITY.indexOf(t.complexity) >= 0) size[t.n] = t.complexity; });
+    var m = { measured: 0, tiers: {}, big: 0, small: 0, bigTitles: [], smallTitles: [], bigModel: model.bigModel };
+    COMPLEXITY.forEach(function (t) { m.tiers[t] = { right: 0, big: 0, small: 0 }; });
+    model.each.forEach(function (x) {
+      var tier = size[x[0]] || COMPLEXITY[x[2]], w = FIT[tier], y = m.tiers[tier];
+      m.measured += 1;
+      if (x[1] > w[1]) { y.big += 1; m.big += 1; m.bigTitles.push(x[0]); }
+      else if (x[1] < w[0]) { y.small += 1; m.small += 1; m.smallTitles.push(x[0]); }
+      else y.right += 1;
+    });
+    m.bigTitles = m.bigTitles.slice(0, 40); m.smallTitles = m.smallTitles.slice(0, 40);
+    return m;
+  }
+  function grade(result, answer, marks) {
+    var g = result && result.grade;
+    if (!g) return { cards: [], dims: [], top: null, best: null };
+    answer = answer || {};
+    var tags = Array.isArray(answer.tags) ? answer.tags : [], session = answer.session && typeof answer.session === 'object' ? answer.session : null;
+    var tokens = g.efficiency.usd > 0 && g.model.measured >= 10;
+    var src = function (k) { return { label: GRADE_SOURCES[k][0], url: GRADE_SOURCES[k][1] }; };
+    var cards = [];
+    // One card: its big number and what it counts, one simple chart, and in plain words what to change.
+    // The story's screen takes the same number, and the first sentence of what to do; a strength gives its own line.
+    function card(id, name, title, o) {
+      var c = { id: id, dim: DIM_OF[id], name: name, title: title, score: o.score === undefined ? null : o.score, coverage: o.coverage, kind: o.kind,
+        hero: { value: o.hero, label: o.label }, finding: o.hero + ' ' + o.label + '.', chart: o.chart, source: o.source, titles: o.titles || [] };
+      // What the check counts, in plain words, and how the person's number compares with a published figure or a stated rule.
+      if (o.what || WHAT[title]) c.what = o.what || WHAT[title];
+      if (o.why) c.why = o.why;
+      if (o.kind === 'strength' && o.line) c.good = o.line;
+      // Where a finding is: the conversations by what was found in them, named on the person's own page and nowhere else.
+      if (o.found) c.found = o.found.filter(function (f) { return f.titles && f.titles.length; });
+      if (o.kind === 'change' || o.kind === 'look') {
+        c.next = { text: o.todo, cmd: o.cmd || '' };
+        c.act = o.act || ACT[title] || String(o.todo || '').split(/(?<=\.) /)[0];
+      }
+      if (o.kind !== 'none' && o.kind !== 'look' && !o.noStory) c.story = { hero: o.hero, big: o.label + '.', line: o.kind === 'change' ? o.todo.split(/(?<=\.) /)[0] : o.line || '', art: o.art || storyArt(o.chart) };
+      cards.push(c);
+      return c;
+    }
+    // The story draws a share as one long bar, and a weekday strip as its squares.
+    function storyArt(ch) {
+      if (!ch) return null;
+      if (ch.type === 'meter') return { type: 'meter', share: ch.of ? ch.n / ch.of : 0, label: ch.label };
+      if (ch.type === 'meters') return { type: 'meter', share: ch.rows[0].of ? ch.rows[0].n / ch.rows[0].of : 0, label: ch.rows[0].label };
+      if (ch.strip) return { type: 'strip', filled: ch.strip.filled, label: ch.strip.label };
+      if (ch.type === 'bars' && ch.rows.length <= 4) return { type: 'bars', rows: ch.rows.map(function (r) { return { label: r.label, n: r.n, shown: r.shown || num(r.n) + (r.unit || ''), hi: r.role !== 'base' }; }), max: ch.max };
+      return null;
+    }
+    function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function meter(n, of, role, label) { return { type: 'meter', n: n, of: of, role: role, label: label }; }
+
+    // Model choice: each conversation's model against the size of its work, and the thinking level against it too.
+    if (tokens) {
+      var m = refit(g.model, tags), right = m.measured - m.big - m.small, mSrc = src('model');
+      var th = g.thinking || { measured: 0, over: 0, under: 0, overTitles: [], underTitles: [] };
+      var thinkOff = th.measured >= 10 ? th.over + th.under : 0, thinkBad = thinkOff >= 3 && thinkOff * 20 >= th.measured;
+      var mScore = clamp(100 * right / m.measured - (th.measured ? 40 * thinkOff / th.measured : 0));
+      var mm = [{ label: 'Bigger model than needed', n: m.big, of: m.measured, role: m.big ? 'cost' : 'benefit' }];
+      if (m.small) mm.push({ label: 'Smaller model than suggested', n: m.small, of: m.measured, role: 'look' });
+      if (th.measured >= 10) {
+        mm.push({ label: 'Max thinking on a quick ask', n: th.over, of: th.measured, role: th.over ? 'cost' : 'benefit' });
+        if (th.under) mm.push({ label: 'Low thinking on a long build', n: th.under, of: th.measured, role: 'look' });
+      }
+      var mChart = { type: 'meters', rows: mm };
+      var mWhy = 'Anthropic’s model guide: a smaller model for everyday work, the largest for complex work with many steps. No typical share is published. Yours: ' + num(right) + ' of ' + num(m.measured) + ' matched.';
+      var thinkTodo = th.over >= th.under ? 'For quick asks, also turn thinking down: type /effort and pick Medium.' : 'For long builds, also turn thinking up: type /effort and pick High.';
+      if (m.big >= 3 && m.big >= m.small && m.big * 20 >= m.measured) {
+        card('model', 'Model choice', 'Model and thinking fit', { score: mScore, coverage: 'measured', kind: 'change', titles: m.bigTitles, source: mSrc,
+          hero: num(m.big), label: 'conversations ran on a bigger model than they needed', chart: mChart, why: mWhy,
+          todo: 'Use Sonnet for quick questions and small edits, and save ' + modelWords(m.bigModel).replace(/ [\d.]+$/, '') + ' for big jobs. Type /model sonnet before a quick one.' + (thinkBad ? ' ' + thinkTodo : ''),
+          cmd: '/model sonnet', act: 'Switch to Sonnet for quick asks.', art: { type: 'meter', share: m.big / m.measured, label: num(m.big) + ' of ' + num(m.measured) + ' conversations' } });
+      } else if (m.small >= 3) {
+        card('model', 'Model choice', 'Model and thinking fit', { score: mScore, coverage: 'measured', kind: 'change', titles: m.smallTitles, source: mSrc,
+          hero: num(m.small), label: 'long builds ran on a smaller model than Anthropic suggests', chart: mChart, why: mWhy,
+          todo: 'Use Opus for long builds with many steps. Type /model opus before you start one.' + (thinkBad ? ' ' + thinkTodo : ''), cmd: '/model opus', act: 'Switch to Opus for long builds.',
+          art: { type: 'meter', share: m.small / m.measured, label: num(m.small) + ' of ' + num(m.measured) + ' conversations' } });
+      } else if (thinkBad) {
+        var over = th.over >= th.under;
+        card('model', 'Model choice', 'Model and thinking fit', { score: mScore, coverage: 'measured', kind: 'change', titles: over ? th.overTitles : th.underTitles, source: src('costs'),
+          hero: num(over ? th.over : th.under), label: over ? 'quick asks ran at Max or Extra high thinking' : 'long builds ran at Low thinking', chart: mChart,
+          todo: over ? 'Turn thinking down for quick asks: type /effort and pick Medium. Save Max for hard problems.' : 'Turn thinking up for long builds: type /effort and pick High before you start.',
+          cmd: '/effort', act: over ? 'Turn thinking down for quick asks.' : 'Turn thinking up for long builds.', art: { type: 'meter', share: (over ? th.over : th.under) / th.measured, label: 'Of ' + num(th.measured) + ' conversations' } });
+      } else {
+        card('model', 'Model choice', 'Model and thinking fit', { score: mScore, coverage: 'measured', kind: 'strength', source: mSrc,
+          hero: pct(right, m.measured) + '%', label: 'of your conversations ran on the right size of model', chart: mChart,
+          line: 'Big models for big work, small ones for quick asks.', why: mWhy, art: { type: 'meter', share: right / m.measured, label: num(right) + ' of ' + num(m.measured) + ' conversations' } });
+      }
+    } else {
+      // A chat's history has no model: Claude's own tags say how much of the work was quick.
+      var tagged = 0, quick = 0;
+      tags.forEach(function (t) { if (t && COMPLEXITY.indexOf(t.complexity) >= 0) { tagged += 1; if (t.complexity === 'Simple' || t.complexity === 'Medium') quick += 1; } });
+      if (tagged >= 10) {
+        var fam = session ? familyOf('claude-' + String(session.model || '').toLowerCase().replace(/^claude\s+/, '').replace(/\s+/g, '-').replace(/\./g, '-')) : 0;
+        var share = pct(quick, tagged);
+        card('model', 'Model choice', 'Quick chats', { coverage: 'judged', kind: fam >= 3 && share >= 60 ? 'change' : 'none', source: src('model'),
+          hero: share + '%', label: 'of your chats were quick questions', chart: meter(quick, tagged, 'people', num(quick) + ' of ' + num(tagged) + ' chats'),
+          todo: 'Pick Sonnet in the model menu for quick questions, and save Opus for long, hard work.' });
+      }
+    }
+
+    // Token burn: what Claude re-read in long sessions never compacted, or how long chats run.
+    var e = g.efficiency;
+    if (tokens && e.tokens > 0) {
+      var tshare = e.rereadTokens / e.tokens, tp = Math.round(100 * tshare), eSrc = src('costs'), longAll = e.longUncompacted + e.longCompacted;
+      var eWhy = 'No typical share is published. Anthropic’s cost guide says to type /clear when you switch to unrelated work.' +
+        (longAll ? ' Yours: ' + num(e.longCompacted) + ' of ' + plural(longAll, 'long session', 'long sessions') + ' cleared or compacted.' : '');
+      if (tshare >= 0.15 && e.longUncompacted >= 1) {
+        card('efficiency', 'Token burn', 'Re-reading long sessions', { score: clamp(100 * (1 - 1.25 * tshare)), coverage: 'measured', kind: 'change', titles: e.titles, source: eSrc,
+          hero: tp + '%', label: 'of everything Claude read went to re-reading long sessions',
+          chart: meter(tp, 100, 'cost', 'In ' + plural(e.longUncompacted, 'long session', 'long sessions') + ' never compacted'),
+          why: eWhy, todo: 'When you switch to unrelated work, type /clear to start fresh. To keep going on the same work, type /compact, and Claude keeps a short summary instead of the whole session.', cmd: '/clear' });
+      } else {
+        card('efficiency', 'Token burn', 'Re-reading long sessions', { score: clamp(100 * (1 - 1.25 * tshare)), coverage: 'measured', kind: 'strength', source: eSrc,
+          hero: tp + '%', label: 'of everything Claude read went to re-reading long sessions', chart: meter(tp, 100, 'benefit', 'The rest went to new work'),
+          line: 'You keep long sessions tidy.', why: eWhy });
+      }
+    } else if (e.chats >= 10) {
+      var lshare = e.longChats / e.chats;
+      card('efficiency', 'Token burn', 'Long chats', { score: clamp(100 * (1 - 3 * lshare)), coverage: 'measured', source: src('limits'),
+        kind: e.longChats >= 3 && lshare >= 0.05 ? 'change' : 'strength', titles: e.longChatTitles,
+        hero: num(e.longChats), label: 'chats ran past 20 of your messages', chart: meter(e.longChats, e.chats, e.longChats >= 3 && lshare >= 0.05 ? 'cost' : 'benefit', 'Of ' + num(e.chats) + ' chats'),
+        todo: 'Start a new chat when you change topics. A long chat uses up your limit faster, because Claude re-reads all of it each time.',
+        line: 'Short chats go further on your plan.', why: 'Claude’s usage-limit guide: start a new chat for each new topic.' });
+    }
+
+    // Keeping current: models of the last 30 days by status, and habits Claude no longer needs.
+    var cur = g.current, habitN = cur.shout + cur.think + cur.nudge;
+    var habitWord = cur.shout >= cur.think && cur.shout >= cur.nudge ? 'shout' : cur.think >= cur.nudge ? 'think' : 'nudge';
+    var habitTodo = { shout: ['Write rules in plain sentences, not CAPITALS. Claude follows them just as well.', ''],
+      think: ['Stop typing “think hard.” Type /effort to set how hard Claude thinks.', '/effort'],
+      nudge: ['Stop telling Claude to keep going. Tell it how to check the work instead, such as “run the tests until they pass.”', ''] }[habitWord];
+    var HABIT_WHY = 'Anthropic’s prompting guide: plain instructions work best, and forceful wording backfires. Target: none.';
+    var habitTiles = [{ value: String(cur.shout), label: 'CAPITALS', state: cur.shout ? 'gap' : 'on' }, { value: String(cur.think), label: '“think hard”', state: cur.think ? 'gap' : 'on' },
+      { value: String(cur.nudge), label: '“keep going”', state: cur.nudge ? 'gap' : 'on' }];
+    // Models you use (Efficiency): the last 30 days' replies by model status.
+    if (cur.recent.length) {
+      var total = 0, old = cur.recent.filter(function (x) { total += x.replies; return x.status !== 'current'; });
+      var oldReplies = old.reduce(function (t, x) { return t + x.replies; }, 0), cScore = clamp(100 - 60 * oldReplies / total);
+      if (old.length) {
+        var o = old.sort(function (a, b) { return b.replies - a.replies; })[0];
+        card('current', 'Keeping current', 'Models you use', { score: cScore, coverage: 'measured', kind: 'change', source: src('deprecations'),
+          hero: num(o.replies), label: 'replies this month came from ' + modelWords(o.model) + ', now ' + o.status, why: 'Anthropic’s deprecations page lists each retirement date and the model to move to.',
+          chart: meter(oldReplies, total, 'cost', num(oldReplies) + ' of ' + num(total) + ' replies this month'),
+          todo: o.to ? 'Switch to ' + modelWords(o.to) + '. Type /model ' + o.to.replace(/^claude-/, '') + '.' : 'Switch to a current model in the model menu.',
+          cmd: o.to ? '/model ' + o.to.replace(/^claude-/, '') : '' });
+      } else {
+        card('current', 'Keeping current', 'Models you use', { score: cScore, coverage: 'measured', kind: 'strength', source: src('deprecations'),
+          hero: '100%', label: 'of your replies this month came from current models', chart: meter(total, total, 'benefit', num(total) + ' replies this month'),
+          line: 'Up to date.', why: 'Every reply in the last 30 days came from a supported model.' });
+      }
+    } else {
+      card('current', 'Keeping current', 'Models you use', { coverage: 'none', kind: 'none', source: src('deprecations'),
+        hero: '?', label: "Chat history doesn't say which model replied", chart: null });
+    }
+    // Old prompting habits (Sophistication): how a person writes to Claude, its own check (Michael, 2026-12-18).
+    var habitChats = !cur.recent.length, habitOn = habitN >= 3;
+    if (cur.checked >= 10 || habitOn) {
+      card('prompting', 'Prompting', 'Old prompting habits', { score: clamp(100 - 5 * habitN), coverage: 'measured', kind: habitOn ? 'change' : 'strength', titles: habitOn ? cur[habitWord + 'Titles'] : [], source: src('practices'),
+        hero: num(habitN), label: (habitChats ? 'chats' : 'conversations') + ' use prompting habits Claude no longer needs', chart: { type: 'tiles', tiles: habitTiles },
+        todo: habitTodo[0], cmd: habitTodo[1], line: 'You write to Claude plainly.',
+        why: HABIT_WHY + (cur.checked ? ' Yours: ' + num(habitN) + ' of ' + num(cur.checked) + '.' : '') });
+    }
+
+    // Sophistication: one-shot orders, tests in coding sessions, and how big tasks start, each its own check (Michael, 2026-12-18).
+    var h = g.habits, pat = {}, patN = 0;
+    tags.forEach(function (t) { if (t && PATTERNS.indexOf(t.pattern) >= 0) { pat[t.pattern] = (pat[t.pattern] || 0) + 1; patN += 1; } });
+    var dShare = patN >= 10 ? (pat.Directive || 0) / patN : null, dp = dShare === null ? 0 : Math.round(100 * dShare);
+    // A person who works mostly in Claude Code is judged against Claude Code's share, everyone else against Claude.ai's.
+    var inCode = !!(result.sources && result.sources.code) && !(g.start && g.start.app === 'cowork'), dBase = inCode ? DIRECTIVE_CODE : DIRECTIVE_SHARE;
+    var dWhere = inCode ? Math.round(100 * DIRECTIVE_CODE) + '% on Claude Code' : Math.round(100 * DIRECTIVE_SHARE) + '% on Claude.ai';
+    var tWhy = 'No typical share is published. Claude Code’s guide: the most useful line in CLAUDE.md is your test command. Yours: ' + num(h.coding - h.untested) + ' of ' + num(h.coding) + ' ran tests.';
+    var bWhy = 'No typical share is published. Claude Code’s guide: name the file, the problem and what done looks like up front. Yours: ' + num(h.complex - h.short) + ' of ' + num(h.complex) + '.';
+    var dWhy = 'One-shot orders are ' + Math.round(100 * DIRECTIVE_SHARE) + '% of Claude.ai conversations (November 2025) and ' + Math.round(100 * DIRECTIVE_CODE) + '% on Claude Code (April 2025). People with six months or more on Claude go back and forth more, and succeed a little more often. No target is published.';
+    if (dShare !== null) {
+      // More than ten points over the typical share is a change.
+      var dBad = dShare > dBase + 0.1;
+      var versus = { type: 'scale', you: dp, role: dBad ? 'cost' : 'benefit', unit: 'Share of conversations that are one-shot orders',
+        marks: [{ label: 'Claude.ai', n: Math.round(100 * DIRECTIVE_SHARE) }, { label: 'Claude Code', n: Math.round(100 * DIRECTIVE_CODE) }] };
+      var versusArt = { type: 'bars', max: 100, rows: [{ label: 'You', n: dp, shown: dp + '%', hi: true }, { label: inCode ? 'Claude Code' : 'Claude.ai', n: Math.round(100 * dBase), shown: Math.round(100 * dBase) + '%', hi: false }] };
+      card('habits', 'Working habits', 'One-shot orders', { score: clamp(100 - Math.max(0, Math.round(100 * (dShare - dBase)))), coverage: 'judged', kind: dBad ? 'change' : 'strength', source: src('index'),
+        hero: dp + '%', label: 'of your conversations are one-shot orders, against ' + dWhere, chart: versus, art: versusArt, why: dWhy,
+        todo: 'On big tasks, ask Claude to suggest a plan or ask you questions before it starts.',
+        line: dShare <= dBase ? 'You go back and forth with Claude, the way people who take on harder work do.' : 'You hand Claude whole tasks about as often as most people.' });
+    }
+    if (h.coding >= 3) {
+      var ran = h.coding - h.untested, tBad = h.untested * 10 >= h.coding * 3;
+      card('tests', 'Tests', 'Tests in coding sessions', { score: clamp(100 - Math.round(100 * h.untested / h.coding)), coverage: 'measured', kind: tBad ? 'change' : 'strength', titles: tBad ? h.untestedTitles : [], source: src('practices'),
+        hero: tBad ? h.untested + ' of ' + h.coding : ran + ' of ' + h.coding, label: tBad ? 'coding sessions never ran a test' : 'coding sessions ran a test',
+        chart: tBad ? meter(h.untested, h.coding, 'cost', 'Coding sessions with no test run') : meter(ran, h.coding, 'benefit', 'Coding sessions with a test run'), why: tWhy,
+        todo: 'Ask Claude to run your tests before it calls the work done. Claude does its best work when it can check itself.',
+        line: 'Claude does its best work with a check it can run.' });
+    }
+    if (h.complex >= 5) {
+      var bBad = h.short * 8 >= h.complex * 3;
+      card('opening', 'Clear asks', 'How big tasks start', { score: clamp(100 - Math.round(100 * h.short / h.complex)), coverage: 'measured', kind: bBad ? 'change' : 'strength', titles: bBad ? h.shortTitles : [], source: src('practices'),
+        hero: bBad ? num(h.short) : num(h.complex - h.short) + ' of ' + num(h.complex), label: bBad ? 'big tasks started with under ' + SHORT_OPENING + ' words' : 'big tasks started with a clear ask',
+        chart: bBad ? meter(h.short, h.complex, 'cost', 'Of ' + num(h.complex) + ' big tasks') : meter(h.complex - h.short, h.complex, 'benefit', 'Big tasks with a clear first message'), why: bWhy,
+        todo: 'Start big tasks with what done looks like: the goal, the files to touch, and how to check the result.',
+        line: 'A clear first message saves rounds later.' });
+    }
+
+    // Features in reach: what the person uses, and the feature that would take over work they do by hand.
+    var f = g.features, emails = tags.filter(function (t) { return t && t.output === 'Email'; }).length;
+    var history = result.sources && (result.sources.code || result.sources.cowork);
+    if (history) {
+      // Reuse: skills, scheduled tasks and connectors, and the one that would take over work done by hand.
+      var gaps = [], wk = f.weekly[0], notes = tags.filter(function (t) { return t && t.output === 'Meeting notes'; }).length, kinds = f.kinds || [];
+      var code = !!result.sources.code;
+      var tiles = [{ value: String(f.skillsUsed), label: 'Skills', state: f.skillsUsed ? 'on' : 'off', k: 'skills' },
+        { value: String(f.scheduled), label: 'Scheduled tasks', state: f.scheduled ? 'on' : 'off', k: 'scheduled' },
+        { value: String(f.connectors), label: 'Connectors', state: f.connectors ? 'on' : 'off', k: 'connectors' }];
+      var gap = function (k) { gaps.push(k); tiles.forEach(function (t) { if (t.k === ({ email: 'connectors', meetings: 'connectors' }[k] || k)) t.state = 'gap'; }); };
+      if (wk) gap('scheduled');
+      if (emails >= 3 && kinds.indexOf('email') < 0) gap('email');
+      if (notes >= 3 && kinds.indexOf('meetings') < 0) gap('meetings');
+      if (!f.skillsUsed && answer.skills && answer.skills.length) gap('skills');
+      var fScore = clamp(100 - 25 * gaps.length), chart = { type: 'tiles', tiles: tiles, unit: kinds.length ? 'Connected: ' + kinds.join(', ') : '' };
+      var F = function (o) { o.score = fScore; o.coverage = 'measured'; o.chart = chart; card('features', 'Repeat work', 'Repeat work Claude does for you', o); };
+      if (gaps[0] === 'scheduled') {
+        chart.strip = { label: wk.weekday + 's you typed it', filled: Math.min(12, wk.times) };
+        F({ kind: 'change', titles: wk.titles, source: src('scheduled'), hero: num(wk.times), label: wk.weekday + 's you asked for “' + wk.shown + '” by hand',
+          todo: 'Make it a scheduled task: ask Claude in Cowork to do it every ' + wk.weekday + ' on its own.', act: 'Schedule “' + wk.shown + '” to run every ' + wk.weekday + '.',
+          art: { type: 'strip', filled: Math.min(12, wk.times), label: wk.weekday + 's you typed it' } });
+      } else if (gaps[0] === 'email') {
+        F({ kind: 'change', source: src('connectors'), hero: num(emails), label: 'emails written with no email connector',
+          todo: 'Connect your email under Settings, then Connectors. Claude then puts drafts straight in your inbox.' });
+      } else if (gaps[0] === 'meetings') {
+        F({ kind: 'change', source: src('connectors'), hero: num(notes), label: 'sets of meeting notes written with no meeting-notes connector',
+          todo: 'Connect your meeting notes app under Settings, then Connectors. Claude then reads the call itself, with no pasting.' });
+      } else if (gaps[0] === 'skills') {
+        F({ kind: 'change', source: src('skills'), hero: '0', label: 'skills in use', todo: 'Save one of the drafts in Skills to make. Claude then does that work your way every time.' });
+      } else {
+        var inUse = tiles.filter(function (t) { return t.state === 'on'; }).length;
+        F({ kind: 'strength', source: src('skills'), hero: inUse + ' of ' + tiles.length, label: 'ways to hand Claude repeat work, in use', line: 'You let Claude do the repeat work.',
+          why: 'You use ' + inUse + ' of the 3 ways, and nothing you type by hand needs one.' });
+      }
+      // Sophistication: in Claude Code, big coding tasks planned first and web changes checked in a browser.
+      var planOn = f.bigCoding >= 5, webOn = f.webConvs >= 5;
+      if (code && (planOn || webOn)) {
+        var planGap = planOn && f.unplanned * 10 >= f.bigCoding * 8, webGap = webOn && f.webChecked * 2 < f.webConvs;
+        var sRows = [];
+        if (planOn) sRows.push({ label: 'Big coding tasks planned first', n: f.bigCoding - f.unplanned, of: f.bigCoding, role: planGap ? 'cost' : 'benefit' });
+        if (webOn) sRows.push({ label: 'Web changes checked in a browser', n: f.webChecked, of: f.webConvs, role: webGap ? 'cost' : 'benefit' });
+        var sWhy = 'No typical share is published. Claude Code’s guides: plan complex tasks first, and give Claude a check it can run.';
+        var S = function (o) { o.why = sWhy; o.score = clamp(100 - 35 * ((planGap ? 1 : 0) + (webGap ? 1 : 0))); o.coverage = 'measured'; o.source = src('practices'); o.chart = { type: 'meters', rows: sRows };
+          card('setup', 'Setup for big work', 'Plan mode and browser checks', o); };
+        if (planGap) {
+          S({ kind: 'change', titles: f.unplannedTitles, hero: f.unplanned + ' of ' + f.bigCoding, label: 'big coding tasks started without plan mode',
+            todo: 'On a big coding task, press Shift+Tab twice before you start. Claude plans first, and you fix the plan before any code changes.', act: 'Press Shift+Tab twice to plan big coding tasks.',
+            art: { type: 'meter', share: f.unplanned / f.bigCoding, label: 'Big coding tasks with no plan first' } });
+        } else if (webGap) {
+          S({ kind: 'change', titles: f.uncheckedTitles, hero: (f.webConvs - f.webChecked) + ' of ' + f.webConvs, label: 'web page changes Claude never checked in a browser',
+            todo: 'When Claude changes a web page, ask it to open the page and check it, with Claude in Chrome or the browser pane.', act: 'Have Claude check web changes in a browser.',
+            art: { type: 'meter', share: (f.webConvs - f.webChecked) / f.webConvs, label: 'Web page changes left unchecked' } });
+        } else {
+          var r0 = sRows[0];
+          S({ kind: 'strength', hero: pct(r0.n, r0.of) + '%', label: planOn ? 'of big coding tasks started with a plan' : 'of web changes checked in a browser',
+            line: 'Claude plans and checks its own work.' });
+        }
+      }
+    } else if (session) {
+      var conn = Math.max(0, Math.round(Number(session.connectors) || 0)), sk = Math.max(0, Math.round(Number(session.skills) || 0));
+      var sChart = { type: 'tiles', tiles: [
+        { value: session.memory ? 'On' : 'Off', label: 'Memory', state: session.memory ? 'on' : 'gap' },
+        { value: session.web_search ? 'On' : 'Off', label: 'Web search', state: session.web_search ? 'on' : 'off' },
+        { value: String(conn), label: 'Connectors', state: conn ? 'on' : (emails >= 3 ? 'gap' : 'off') },
+        { value: String(sk), label: 'Skills', state: sk ? 'on' : 'off' }] };
+      var sScore = clamp(100 - 30 * ((session.memory ? 0 : 1) + (!conn && emails >= 3 ? 1 : 0)));
+      if (!session.memory) {
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'change', source: src('memory'),
+          hero: 'Off', label: 'Memory is off, so every chat starts from zero', chart: sChart,
+          todo: 'Turn on memory under Settings. Claude then remembers your work between chats.' });
+      } else if (!conn && emails >= 3) {
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'change', source: src('connectors'),
+          hero: num(emails), label: 'emails written with no mail connector', chart: sChart,
+          todo: 'Connect your email under Settings, then Connectors. Claude then puts drafts straight in your inbox.' });
+      } else {
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'strength', source: src('memory'),
+          hero: 'On', label: 'Memory is on, so Claude remembers your work', chart: sChart, line: 'Claude keeps what it knows about you.' });
+      }
+    }
+
+    // Session start is not a check: Anthropic publishes no typical figure for it, and the first reply's input mixes in the first message (Michael, 2026-12-18).
+    // Tool calls turned down are no longer a check (Michael, 2026-12-18); `grade`'s `permissions` is still counted.
+    // Saved skills that never ran: only when the read holds the person's skills folder.
+    var sv = g.savedSkills;
+    if (sv && sv.read && sv.saved >= 1) {
+      var sBad = sv.idle >= 1 && (sv.idle >= 2 || sv.idle * 4 >= sv.saved);
+      card('savedskills', 'Saved skills', 'Saved skills in use', { score: clamp(100 - 60 * sv.idle / sv.saved), coverage: 'measured', kind: sBad ? 'change' : 'strength', source: src('skills'),
+        hero: sBad ? sv.idle + ' of ' + sv.saved : (sv.saved - sv.idle) + ' of ' + sv.saved, label: sBad ? 'saved skills never ran' : 'saved skills ran',
+        chart: sv.list && sv.list.length ? { type: 'bars', unit: 'Times each saved skill ran', rows: sv.list.map(function (x) {
+            return { label: x.name, n: x.runs, role: x.runs ? 'benefit' : 'cost', shown: x.runs ? plural(x.runs, 'time', 'times') : 'Never' }; }) }
+          : { type: 'tiles', tiles: sv.idleNames.map(function (n) { return { value: '0', label: n, state: 'gap' }; }).concat(sv.saved - sv.idle ? [{ value: String(sv.saved - sv.idle), label: 'Ran', state: 'on' }] : []) },
+        todo: 'Open each one and rewrite its description to say when to use it, so Claude picks it up. Delete the ones you no longer need.',
+        line: 'The skills you save get used.', why: sBad ? '' : sv.idle ? (sv.saved - sv.idle) + ' of your ' + sv.saved + ' saved skills ran.' : 'Every skill you saved ran at least once.' });
+    }
+
+    // Requests retyped (Reuse): the same request typed from scratch in several conversations, each one a skill to make (Michael, 2026-12-18).
+    var rt = result.retyped;
+    if (Array.isArray(rt) && result.sources && (result.sources.code || result.sources.cowork) && g.habits.conversations >= 10) {
+      var rtN = rt.reduce(function (t, x) { return t + x.conversations; }, 0), rtBad = rt.length >= 1;
+      card('retyped', 'Retyped', 'Requests you retype', { score: clamp(100 - 15 * rt.length), coverage: 'measured', kind: rtBad ? 'change' : 'strength', source: src('skills'),
+        titles: rtBad ? Array.from(new Set([].concat.apply([], rt.map(function (x) { return x.titles || []; })))).sort(function (p, q) { return p - q; }) : [],
+        hero: String(rt.length), label: rt.length === 1 ? 'request you typed from scratch in ' + rtN + ' conversations' : 'requests you typed from scratch, in ' + rtN + ' conversations',
+        chart: rtBad ? { type: 'bars', unit: 'Conversations you typed each one in', rows: rt.slice(0, 4).map(function (x) {
+          var t = String(x.shown || ''); return { label: t.length > 38 ? t.slice(0, 37) + '…' : t, n: x.conversations, role: 'cost' }; }) } : null,
+        why: 'No typical figure is published. Target: none.',
+        todo: 'Open Skills to make and save the first one as a skill. Then a short phrase does the whole request.',
+        line: 'You save what you repeat, so you rarely type the same request twice.' });
+    }
+    // Adoption: the workdays of the last 30 days the person worked with Claude, from the days the read holds.
+    var bd = result.byDay || {}, sp = result.span;
+    if (sp && sp.to) {
+      var end = parseDay(sp.to), from = sp.from ? parseDay(sp.from) : end, wd = 0, on = 0;
+      for (var dd = plusDays(end, -29); dd <= end; dd = plusDays(dd, 1)) {
+        if (dd < from || dd.getDay() === 0 || dd.getDay() === 6) continue;
+        wd += 1;
+        if (bd[keyDay(dd)] > 0) on += 1;
+      }
+      if (wd >= 10) {
+        var aBad = on * 2 < wd, aShare = on / wd;
+        // Gallup, August 2026: 16% of US employees use AI daily in their role, 32% a few times a week or more.
+        var aWhy = 'Gallup, August 2026: 16% of US workers use AI daily at work, and 32% a few times a week or more. ' +
+          (aShare >= 0.8 ? 'You: a daily user.' : aShare >= 0.4 ? 'You: a few times a week.' : 'You: less than a few times a week.');
+        card('adoption', 'Adoption', 'Workdays with Claude', { score: clamp(100 * on / (0.8 * wd)), coverage: 'measured', kind: aBad ? 'change' : 'strength', source: src('gallup'),
+          hero: on + ' of ' + wd, label: 'workdays in the last 30 days you worked with Claude',
+          // Gallup's spread of US workers by how often they use AI at work, with the person in their band.
+          chart: { type: 'bands', unit: 'How often US workers use AI at work (Gallup, August 2026)', role: aBad ? 'cost' : 'benefit',
+            bands: [{ label: 'Every day', n: 16 }, { label: 'A few times a week', n: 16 }, { label: 'Less often, or never', n: 68 }],
+            you: aShare >= 0.8 ? 0 : aShare >= 0.4 ? 1 : 2, youLabel: 'You: Claude on ' + on + ' of ' + wd + ' workdays' },
+          art: { type: 'meter', share: on / wd, label: 'Workdays with Claude, last 30 days' },
+          todo: 'Pick one task you do every day, such as your inbox or your notes, and start it in Claude each morning.',
+          line: 'Claude is part of most of your workdays.', why: aWhy });
+      }
+      // Trend: conversations in the last 30 days against the 30 before, when the read holds both (Michael, 2026-12-18).
+      if (from <= plusDays(end, -59)) {
+        var last = 0, prior = 0;
+        for (var td = plusDays(end, -59); td <= end; td = plusDays(td, 1)) { var nd = bd[keyDay(td)] || 0; if (td > plusDays(end, -30)) last += nd; else prior += nd; }
+        if (last + prior >= 20 && prior > 0) {
+          var chg = Math.round(100 * (last - prior) / prior), tBad2 = chg <= -25;
+          card('trend', 'Trend', 'Your use over time', { score: clamp(100 + chg), coverage: 'measured', kind: tBad2 ? 'change' : 'strength', source: null,
+            hero: Math.abs(chg) < 10 ? 'Steady' : (chg > 0 ? 'Up ' : 'Down ') + Math.abs(chg) + '%', label: 'conversations in the last 30 days, against the 30 before',
+            chart: { type: 'bars', unit: 'Conversations with Claude', rows: [{ label: 'Last 30 days', n: last, role: tBad2 ? 'cost' : 'benefit' }, { label: '30 days before', n: prior, role: 'base' }] },
+            why: 'No typical figure is published, so this compares you with yourself: ' + num(last) + ' conversations against ' + num(prior) + '.',
+            todo: 'Look in What you work on for work you used to bring to Claude, and pick one piece back up this week.',
+            line: chg >= 10 ? 'You use Claude more than you did a month ago.' : 'Your use of Claude holds steady.' });
+        }
+      }
+    }
+    // Range of work: how many kinds of work Claude made for the person, from its own tags (Michael, 2026-12-18).
+    var made = {}, madeN = 0;
+    tags.forEach(function (t) { if (t && OUTPUTS.indexOf(t.output) >= 0 && t.output !== 'Other') { made[t.output] = (made[t.output] || 0) + 1; madeN += 1; } });
+    if (madeN >= 10) {
+      var kindsMade = Object.keys(made).filter(function (k) { return made[k] >= 2; }).sort(function (p, q) { return made[q] - made[p]; }), rBad = kindsMade.length <= 2;
+      card('range', 'Range', 'Kinds of work you bring to Claude', { score: clamp(25 * kindsMade.length), coverage: 'judged', kind: rBad ? 'change' : 'strength', source: src('index'),
+        hero: String(kindsMade.length), label: 'kinds of work Claude made for you at least twice',
+        chart: { type: 'bars', unit: 'Conversations, by what Claude made', rows: kindsMade.slice(0, 6).map(function (k) { return { label: k, n: made[k], role: 'people' }; }) },
+        why: 'No typical figure is published. ' + kindsMade.length + ' of ' + (OUTPUTS.length - 1) + ' kinds came up twice or more.',
+        todo: 'Try Claude on one more kind of work you do each week, such as an email, meeting notes or a plan.',
+        line: 'You bring Claude many kinds of work.' });
+    }
+    // Governance: the connectors Claude used, which the person marks safe or unsafe for their work.
+    // The marks are the person's own and stay on their page; the card asks for them until every connector has one.
+    var gv = g.governance && g.governance.connectors || [];
+    if (gv.length) {
+      marks = marks && typeof marks === 'object' ? marks : {};
+      var marked = gv.filter(function (x) { return marks[x.name] === 'safe' || marks[x.name] === 'unsafe'; });
+      var unsafe = gv.filter(function (x) { return marks[x.name] === 'unsafe'; }), allConv = gv.reduce(function (t, x) { return t + x.convs; }, 0);
+      var gChart = { type: 'connectors', rows: gv.map(function (x) { return { name: x.name, kind: x.kind, convs: x.convs, writes: x.writes, mark: marks[x.name] || '' }; }) };
+      var G = function (o) { o.coverage = 'self'; o.source = src('connectors'); o.chart = gChart; card('governance', 'Governance', 'Connectors Claude used for you', o); };
+      if (marked.length < gv.length) {
+        G({ kind: 'change', noStory: true, hero: num(gv.length - marked.length), label: 'connectors Claude used are not yet marked safe or unsafe',
+          todo: 'Mark each connector safe or unsafe for the work you do with it. Turn off any you mark unsafe.', act: 'Mark each connector safe or unsafe.' });
+      } else if (unsafe.length) {
+        var uConv = unsafe.reduce(function (t, x) { return t + x.convs; }, 0), names = unsafe.map(function (x) { return x.name; });
+        G({ kind: 'change', score: clamp(100 - 100 * uConv / Math.max(1, allConv)), hero: num(uConv), label: 'conversations used connectors you marked unsafe',
+          todo: 'Turn off ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + ' under Settings, then Connectors' +
+            (result.sources.code ? ', and in Claude Code with /mcp.' : '.'), cmd: result.sources.code ? '/mcp' : '',
+          act: 'Turn off ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + '.' });
+      } else {
+        G({ kind: 'strength', score: 100, hero: gv.length + ' of ' + gv.length, label: 'connectors Claude used are ones you marked safe', line: 'You know what Claude can reach.' });
+      }
+    }
+
+    // Secrets and personal data in the person's own messages: counted on their computer, by kind, and never kept.
+    var se = g.sensitive;
+    if (se && se.typed >= 10) {
+      var seN = se.secret + se.id + se.card, seBad = seN > 0;
+      var seRows = [{ label: 'Keys and passwords', n: se.secret, role: se.secret ? 'cost' : 'base' }, { label: 'ID numbers', n: se.id, role: se.id ? 'cost' : 'base' },
+        { label: 'Card numbers', n: se.card, role: se.card ? 'cost' : 'base' }, { label: 'Emails and phone numbers', n: se.contact, role: 'base' }];
+      var seDo = [];
+      if (se.secret) seDo.push('Rotate any key or password you pasted, and keep secrets in a password manager or an environment variable.');
+      if (se.id || se.card) seDo.push('Leave ID and card numbers out of your messages, or give only the last four digits.');
+      card('sensitive', 'Sensitive data', 'Secrets and IDs in your messages', { score: clamp(100 - 100 * 10 * seN / se.typed), coverage: 'measured', kind: seBad ? 'change' : 'strength',
+        titles: se.titles, source: src('security'), hero: num(seN), label: seBad ? (seN === 1 ? 'conversation' : 'conversations') + ' where you sent a key, a password or an ID number' : 'keys, passwords or ID numbers in your messages',
+        chart: { type: 'bars', rows: seRows, unit: 'Conversations, by what you sent' }, todo: seDo.join(' '),
+        act: se.secret ? 'Change the keys and passwords you pasted.' : 'Leave ID and card numbers out of your messages.',
+        found: [{ label: 'Keys and passwords', titles: se.secretTitles || [] }, { label: 'ID numbers', titles: se.idTitles || [] }, { label: 'Card numbers', titles: se.cardTitles || [] }],
+        line: 'You keep secrets out of your messages.',
+        why: seBad ? 'Target: none. A pasted key works for anyone who reads it, until you change it.'
+          : 'Target: none. None of your ' + num(se.typed) + ' conversations had one.' });
+    }
+    // Risky actions in Claude Code: commands that can lose work, and secret files Claude opened.
+    var rk = g.risky;
+    if (rk && result.sources.code && rk.code >= 10) {
+      var rkN = rk.any || rk.titles.length, rkBad = rk.files >= 1 || rk.destructive >= 2;
+      var rkDo = [];
+      if (rk.files) rkDo.push('Add your .env and key files to the deny list in .claude/settings.json, as Read(./.env), so Claude cannot open them.');
+      if (rk.destructive >= 2) rkDo.push('Keep the prompt on for git push, git reset and rm, so you approve each one.');
+      card('risky', 'Risky actions', 'Risky actions in Claude Code', { score: clamp(100 - 100 * 4 * rkN / rk.code), coverage: 'measured', kind: rkBad ? 'change' : 'strength', titles: rk.titles,
+        source: src(rk.files ? 'settings' : 'security'), hero: rkBad ? num(rkN) : num(rkN) + ' of ' + num(rk.code),
+        label: rkBad ? 'Claude Code ' + (rkN === 1 ? 'session' : 'sessions') + ' with a risky action' : 'Claude Code sessions had a risky action',
+        chart: { type: 'meters', rows: [{ label: 'Secret files Claude opened', n: rk.files, of: rk.code, role: rk.files ? 'cost' : 'benefit' },
+          { label: 'Commands that can lose work', n: rk.destructive, of: rk.code, role: rk.destructive >= 2 ? 'cost' : 'benefit' }] },
+        todo: rkDo.slice(0, 2).join(' '), cmd: rk.files ? '' : '/permissions', line: 'Claude Code stays inside the lines you set.',
+        act: rk.files ? 'Block Claude from reading .env and key files.' : 'Keep the prompt on for git push, reset and rm.',
+        found: [{ label: 'Secret files Claude opened', titles: rk.fileTitles || [] }, { label: 'Commands that can lose work', titles: rk.destructiveTitles || [] }],
+        why: 'Claude Code’s security guide: keep key files out of reach, and review commands that change things. No typical share is published. Yours: ' +
+          num(rk.files) + ' secret files and ' + num(rk.destructive) + ' risky commands in ' + num(rk.code) + ' sessions.' });
+    }
+    // Sensitive work is not a check: some people's jobs are sensitive, and that is fine (Michael, 2026-12-18).
+
+    // The order: the lowest score first, then cards with no score that suggest a change, then things to check, then the rest.
+    var rank = function (c) { return c.score === null ? (c.kind === 'change' ? 1000 : c.kind === 'look' ? 1500 : c.kind === 'none' ? 3000 : 2000) : c.score; };
+    cards.sort(function (a, b) { return rank(a) - rank(b); });
+    // The five dimensions, each holding three checks, biggest change first (Michael, 2026-12-18: one card a dimension, three checks each).
+    // The three are the first that ran in this order, so a read without Claude Code still gets three where it can.
+    var PICK = { Efficiency: ['model', 'efficiency', 'current'], Sophistication: ['habits', 'tests', 'setup', 'opening', 'prompting'],
+      Reuse: ['features', 'retyped', 'savedskills'], Adoption: ['adoption', 'trend', 'range'], Governance: ['sensitive', 'risky', 'governance'] };
+    var kept = [];
+    DIMENSIONS.forEach(function (d) {
+      (PICK[d] || []).map(function (id) { return cards.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean).slice(0, 3).forEach(function (c) { kept.push(c); });
+    });
+    cards = cards.filter(function (c) { return kept.indexOf(c) >= 0; });
+    var dims = DIMENSIONS.map(function (d) {
+      var order = { change: 0, look: 1, strength: 2, none: 3 };
+      var checks = cards.filter(function (c) { return c.dim === d; }).sort(function (a, b) { return order[a.kind] - order[b.kind] || rank(a) - rank(b); });
+      if (!checks.length) return null;
+      var fix = checks.filter(function (c) { return c.kind === 'change'; }), lk = checks.filter(function (c) { return c.kind === 'look'; });
+      var ok = checks.filter(function (c) { return c.kind === 'strength'; }), judged = fix.length + lk.length + ok.length;
+      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged) };
+    }).filter(Boolean);
+    // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
+    function summaryOf(fix, lk, ok, judged) {
+      var first = function (t) { return String(t || '').split(/(?<=\.) /)[0]; };
+      var verdict = !fix.length ? (lk.length ? 'Nailing it, with ' + plural(lk.length, 'thing', 'things') + ' to check.' : 'Nailing it.')
+        : fix.length === 1 ? 'Good, with one thing to fix.' : fix.length >= ok.length ? 'Room to improve.' : 'Mostly good, with ' + fix.length + ' things to fix.';
+      var out = { verdict: verdict, good: ok.map(function (c) { return c.good; }).filter(Boolean).slice(0, 2) };
+      // The thing to do first says what it found, then the step, so it reads on its own.
+      if (fix.length) out.better = { label: fix.length > 1 ? 'Start with' : 'Do better', found: fix[0].finding, text: fix[0].act };
+      else if (lk.length) out.better = { label: 'Check', found: lk[0].finding, text: lk[0].act };
+      return out;
+    }
+    var top = cards.filter(function (c) { return c.kind === 'change' && c.story; })[0] || null;
+    var best = cards.filter(function (c) { return c.kind === 'strength' && c.story; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
+    return { cards: cards, dims: dims, top: top, best: best };
+  }
+
   // A task or skill's folder name as words: post-call-loop reads "Post call loop".
   // A saved name as words: "exec-ai-update" reads "Exec AI update."
   var ACRONYMS = /^(ai|crm|pr|prs|api|qa|ui|ux|ci|sql|kpi|okr|qbr|seo|gtm|csm|sdr|mcp)$/i;
@@ -1805,6 +2708,6 @@
     dayKey: dayKey, isTranscript: isTranscript, SKIP_DIRS: SKIP_DIRS, sortLocally: sortLocally, BROAD: BROAD, complexityOf: complexityOf, wanted: wanted, pickFiles: pickFiles,
     newStore: newStore, addListed: addListed, savedChats: savedChats, newSession: newSession, scanFile: scanFile,
     readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf,
-    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName
+    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS
   };
 })(typeof self !== 'undefined' ? self : globalThis);

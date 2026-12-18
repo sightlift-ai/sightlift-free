@@ -737,3 +737,266 @@ test('an earlier run of this read is left out, however its request goes on, and 
   assert.ok(!/list of requests that start conversations/.test(ask) && !/"covered"/.test(ask));
   assert.match(ask, /"retyped": 0, since this read found no request the person retypes\./);
 });
+
+test('a compacted session counts its compact marks, and a message that only names one is no mark', () => {
+  const mark = { parentUuid: null, isSidechain: false, type: 'system', subtype: 'compact_boundary', content: 'Conversation compacted', timestamp: IN, uuid: 'c' };
+  const s = session('k', [human('fix the build'), mark, human('go on'), mark, human('what does "subtype":"compact_boundary" mean?')]);
+  assert.equal(s.compacts, 2);
+  assert.equal(C.finish(storeOf([s]), NOW).prompts, 3, 'a mark is no prompt');
+});
+
+// A code read for the grade: ten quick asks on Opus, one long session never compacted, and replies from a model Anthropic has deprecated.
+function gradeRead() {
+  const quick = Array.from({ length: 10 }, (_, i) => session('q' + i, [human(i === 0 ? 'IMPORTANT: rename the file' : i === 1 ? 'think hard about the name' : 'rename the file ' + i),
+    reply('msg_q' + i, 'claude-opus-5-5', { input_tokens: 200000, output_tokens: 0 })]));
+  const deep = session('d', Array.from({ length: 13 }, (_, i) => human('step ' + i)).concat([
+    reply('msg_d', 'claude-opus-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 100000000 })]));
+  const old = session('o', [human('draft the memo'), reply('msg_o', 'claude-opus-4-5-20251101', { input_tokens: 1000, output_tokens: 0 })]);
+  return C.finish(storeOf(quick.concat([deep, old])), NOW);
+}
+
+test('the grade sizes each conversation against its model, prices re-reading in long sessions, and names deprecated models', () => {
+  const g = gradeRead().grade;
+  assert.equal(g.model.measured, 12);
+  assert.equal(g.model.big, 11, 'a quick ask on Opus, 4.5 or 5.5, ran on a bigger model than it needed');
+  assert.equal(g.model.tiers.Deep.right, 1);
+  assert.equal(g.efficiency.longUncompacted, 1);
+  assert.equal(g.efficiency.rereadUsd, 20, 'a hundred million cache reads at 5% of $4, as the spend saver prices them');
+  assert.deepEqual(g.current.recent.map((x) => [x.model, x.status, x.to]).sort(),
+    [['claude-opus-4-5-20251101', 'deprecated', 'claude-opus-5-5'], ['claude-opus-5-5', 'current', '']]);
+  assert.equal(g.current.shout, 1);
+  assert.equal(g.current.think, 1);
+  assert.doesNotMatch(JSON.stringify(g), /think hard|IMPORTANT|rename/, 'the grade keeps which conversations hold a habit, never the words');
+});
+
+test('the grade orders its cards by a score it never shows, cites an Anthropic page on each, and puts the biggest change in the story', () => {
+  const r = gradeRead(), out = C.grade(r, { tags: [] });
+  const ids = out.cards.map((c) => c.id);
+  assert.deepEqual(ids.slice().sort(), ['current', 'efficiency', 'features', 'model', 'prompting', 'retyped', 'risky', 'sensitive'].sort());
+  // Every check says what it counts in plain words, and every one on track says why, against a published figure or its own counts (Michael, 2026-12-18).
+  out.cards.forEach((c) => {
+    assert.ok(c.what && c.what.length > 40, c.title + ' says what it counts');
+    if (c.kind === 'strength') assert.ok(c.why, c.title + ' says why it is on track');
+    assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
+  });
+  const scores = out.cards.map((c) => c.score);
+  assert.deepEqual(scores, scores.slice().sort((a, b) => a - b));
+  out.cards.forEach((c) => {
+    assert.ok(!c.source || Object.values(C.GRADE_SOURCES).some((s) => s[1] === c.source.url), c.id + ' cites a listed source, or none when it compares the person with themselves');
+    assert.ok(c.finding.split(/\s+/).length <= 15, c.id + ': ' + c.finding);
+    assert.doesNotMatch(c.finding + (c.next ? c.next.text : ''), /—/);
+    assert.ok(['change', 'strength', 'none'].includes(c.kind));
+  });
+  assert.equal(out.top.kind, 'change');
+  assert.equal(out.top.id, out.cards.filter((c) => c.kind === 'change')[0].id);
+  const model = out.cards.find((c) => c.id === 'model');
+  assert.equal(model.kind, 'change');
+  assert.equal(model.titles.length, 11);
+  assert.equal(out.cards.find((c) => c.id === 'current').next.cmd, '/model opus-5-5');
+  assert.match(out.cards.find((c) => c.id === 'current').next.text, /^Switch to Opus 5\.5\./);
+  const burn = out.cards.find((c) => c.id === 'efficiency');
+  assert.equal(burn.name, 'Token burn');
+  assert.match(burn.hero.label, /of everything Claude read went to re-reading long sessions/);
+  assert.equal(burn.chart.type, 'meter');
+});
+
+// The checks added on 2026-12-17: plan mode, browser checks, turned-down tools, thinking level, tokens at the start, skills that never ran.
+const call = (id, name, input = {}, ts = IN) => ({ parentUuid: 'u', isSidechain: false, message: { model: 'm', id: 'm_' + id, type: 'message',
+  role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, type: 'assistant', uuid: 'a', timestamp: ts });
+const refusal = (id) => ({ parentUuid: 'a', isSidechain: false, promptId: 'p', type: 'user', message: { role: 'user',
+  content: [{ type: 'tool_result', content: "The user doesn't want to proceed with this tool use. The tool use was rejected.", is_error: true, tool_use_id: id }] },
+  uuid: 'u', timestamp: IN });
+test('the grade counts plan mode, browser checks, turned-down tools, thinking level, and tokens before the first word', async () => {
+  const steps = (n) => Array.from({ length: n }, (_, i) => human('step ' + i));
+  const big = (id, extra) => session(id, steps(13).concat(extra));
+  const planned = big('p', [call('t1', 'ExitPlanMode', { plan: 'x' }), call('t2', 'Edit', { file_path: '/a/app.ts' })]);
+  const web = big('w', [call('t3', 'Write', { file_path: '/a/index.html' }), call('t4', 'mcp__Claude_Browser__navigate', { url: 'x' })]);
+  const unchecked = big('u', [call('t5', 'Edit', { file_path: '/a/site.css' })]);
+  const refused = session('r', [human('clean up'), call('t6', 'Bash', { command: 'rm -rf x' }), refusal('t6'), call('t7', 'mcp__a1__list_events', {})]);
+  const over = Array.from({ length: 10 }, (_, i) => session('o' + i, [human('rename ' + i),
+    { ...reply('msg_o' + i, 'claude-sonnet-5-5', { input_tokens: 50000 + 1000 * i, output_tokens: 0, cache_read_input_tokens: 10000 }), effort: i < 4 ? 'max' : 'medium' }]));
+  const store = storeOf([planned, web, unchecked, refused].concat(over));
+  await C.readJob(store, { kind: 'def', def: 'skill', name: 'a', bytes: enc.encode('---\nname: weekly-report\ndescription: Write it.\n---\n') }, new TextDecoder());
+  const r = C.finish(store, NOW), g = r.grade;
+  assert.equal(g.features.planUsed, 1);
+  assert.equal(g.features.webConvs, 2);
+  assert.equal(g.features.webChecked, 1);
+  assert.equal(g.features.browser, 1);
+  assert.deepEqual(g.features.kinds, ['calendar']);
+  assert.equal(g.permissions.sessions, 1);
+  assert.deepEqual(g.permissions.top, [{ tool: 'Bash', calls: 1 }], 'a turned-down call is known by its tool, never by what it would have run');
+  assert.equal(g.thinking.measured, 10);
+  assert.equal(g.thinking.over, 4, 'Max thinking on a quick ask');
+  assert.equal(g.start.sessions, 10);
+  assert.equal(g.start.median, 65000);
+  assert.deepEqual(g.savedSkills, { saved: 1, idle: 1, idleNames: ['weekly-report'], read: true, list: [{ name: 'weekly-report', runs: 0 }] });
+  assert.ok(r.titles.find((t) => t.title.startsWith('rename 0')).tokens > 0, 'each conversation carries its tokens');
+  assert.ok(Object.values(r.models.tokensByDay).reduce((a, b) => a + b, 0) > 0, 'tokens land on their day');
+  assert.doesNotMatch(JSON.stringify(g), /rm -rf|index\.html|site\.css/, 'the grade keeps counts, never the command or the file');
+  const out = C.grade(r, { tags: [] }), model = out.cards.find((c) => c.id === 'model');
+  assert.equal(model.chart.type, 'meters');
+  assert.ok(model.chart.rows.some((x) => /thinking/i.test(x.label)), 'the model card shows thinking level beside the model');
+  const skills = out.cards.find((c) => c.id === 'savedskills');
+  assert.equal(skills.kind, 'change');
+  assert.match(skills.next.text, /description/);
+  out.cards.forEach((c) => assert.ok(c.hero.label.split(/\s+/).length <= 15, c.id));
+});
+
+// The dimensions of SightLift's AI-Use Score, Adoption, and the connectors the person marks safe or unsafe (2026-12-18).
+test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance asks for a mark on each connector', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const s1 = session('g1', [human('find the thread', day(1)), call('c1', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads', {}, day(1)),
+    call('c2', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__create_draft', {}, day(1))]);
+  const s2 = session('g2', [human('draft it again', day(2)), call('c3', 'mcp__claude_ai_Gmail__search_threads', {}, day(2)),
+    call('c4', 'mcp__140adff4-1bce-47bd-bc05-350bd671aacc__slack_send_message', {}, day(2)), call('c5', 'mcp__workspace__bash', {}, day(2)),
+    call('c6', 'mcp__dispatch__send_message', {}, day(2))]);
+  const r = C.finish(storeOf([s1, s2]), NOW), gv = r.grade.governance.connectors;
+  assert.deepEqual(gv.map((x) => [x.name, x.kind, x.convs, x.writes]), [['Gmail', 'email', 2, 1], ['Slack', 'chat', 1, 1]],
+    'two installs of Gmail are one connector, Slack is named from its tools, and the app\'s own servers are no connector');
+  assert.doesNotMatch(JSON.stringify(r.grade.governance), /find the thread|draft it/);
+  const open = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
+  assert.equal(open.dim, 'Governance');
+  assert.equal(open.kind, 'change');
+  assert.equal(open.score, null);
+  assert.equal(open.story, undefined, 'a card that waits on the person is never the story\'s change');
+  assert.equal(open.chart.type, 'connectors');
+  const bad = C.grade(r, { tags: [] }, { Gmail: 'unsafe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
+  assert.equal(bad.hero.value, '2');
+  assert.match(bad.next.text, /^Turn off Gmail under Settings, then Connectors/);
+  const fine = C.grade(r, { tags: [] }, { Gmail: 'safe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
+  assert.equal(fine.kind, 'strength');
+  const g = gradeRead(), out = C.grade(g, { tags: [] });
+  out.cards.forEach((c) => assert.ok(C.DIMENSIONS.includes(c.dim), c.id + ' has a dimension'));
+  const days = Array.from({ length: 30 }, (_, i) => day(i)).filter((d) => ![0, 6].includes(new Date(d).getDay()));
+  const busy = C.finish(storeOf(days.slice(0, 4).map((d, i) => session('a' + i, [human('ask ' + i, d)])).concat([session('old', [human('an old ask', day(45))])])), NOW);
+  const ad = C.grade(busy, { tags: [] }).cards.find((c) => c.id === 'adoption');
+  assert.equal(ad.dim, 'Adoption');
+  assert.equal(ad.kind, 'change', 'four workdays of a month is not most days');
+  assert.match(ad.hero.value, /^4 of \d+$/);
+});
+
+// Governance: secrets and IDs the person sent, and risky actions in Claude Code (2026-12-18).
+test('Governance counts keys, IDs and card numbers the person sent, and risky actions in Claude Code, never the words', () => {
+  const key = 'sk-ant-api03-' + 'q7Rw2kLm9X'.repeat(4), aws = 'AKIA' + 'Q7RW2KLM9XZ3PT4B';
+  const typed = [
+    session('k1', [human('use this key ' + key)]),
+    session('k2', [human('<pasted_content id="1">' + aws + '</pasted_content> why does this fail')]),
+    session('i1', [human('the SSN on the form is 123-45-6789')]),
+    session('c1', [human('charge card 4539 1488 0343 6467 for it')]),
+    session('e1', [human('send it to jane@acme.co today')]),
+    session('n1', [human('placeholder sk-ant-xxxxxxxxxxxxxxxxxxxxxxxxxxxx, test card 4242 4242 4242 4242, on 2026-12-18, call 1-800')]),
+    session('n2', [human('<system-reminder>The user is someone@company.com</system-reminder> hello there')])
+  ].concat(Array.from({ length: 4 }, (_, i) => session('f' + i, [human('fill ' + i)])));
+  const r = C.finish(storeOf(typed), NOW), se = r.grade.sensitive;
+  assert.deepEqual([se.typed, se.secret, se.id, se.card, se.contact], [11, 2, 1, 1, 1],
+    'a pasted key counts, a placeholder, a test card and the app\'s own reminder do not');
+  assert.doesNotMatch(JSON.stringify(r.grade), /q7Rw2kLm9X|Q7RW2KLM9X|123-45-6789|4539|jane@/, 'counts only');
+  const sc = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'sensitive');
+  assert.equal(sc.dim, 'Governance');
+  assert.equal(sc.kind, 'change');
+  assert.equal(sc.hero.value, '4');
+  assert.ok(sc.found.length >= 1 && sc.found.every((f) => f.titles.length), 'each finding names the conversations it was found in');
+  assert.equal(sc.found[0].label, 'Keys and passwords');
+  assert.match(sc.next.text, /^Rotate any key/);
+
+  const work = (id, extra) => session(id, [human('fix the build'), reply('msg_' + id, 'claude-sonnet-5-5', { input_tokens: 10, output_tokens: 10 })].concat(extra));
+  const code = [
+    work('r1', [call('a1', 'Read', { file_path: '/repo/.env' })]),
+    work('r2', [call('a2', 'Bash', { command: 'git push --force origin main' }), call('a3', 'Bash', { command: 'git push --force-with-lease' })]),
+    work('r3', [call('a4', 'Bash', { command: 'git reset --hard HEAD~1' })]),
+    work('r4', [call('a5', 'Read', { file_path: '/repo/.env.example' }), call('a6', 'Bash', { command: 'cat README.md' })]),
+    session('r5', [human('go', IN, { permissionMode: 'bypassPermissions' }), reply('msg_r5', 'claude-sonnet-5-5', { input_tokens: 10, output_tokens: 10 })])
+  ].concat(Array.from({ length: 6 }, (_, i) => work('q' + i, [])));
+  const rr = C.finish(storeOf(code), NOW), rk = rr.grade.risky;
+  assert.deepEqual([rk.code, rk.files, rk.destructive, rk.any], [11, 1, 2, 3], 'an example env file, a lease-guarded push and bypassed permissions are not risky');
+  assert.equal(rk.bypass, undefined);
+  assert.deepEqual(rk.top.map((x) => x.label).sort(), ['Force push', 'Hard reset']);
+  assert.doesNotMatch(JSON.stringify(rk), /origin main|\/repo/);
+  const rg = C.grade(rr, { tags: [] }), rc = rg.cards.find((c) => c.id === 'risky');
+  assert.deepEqual(rc.found.map((f) => [f.label, f.titles.length]), [['Secret files Claude opened', 1], ['Commands that can lose work', 2]]);
+  // Each dimension sums itself up from its own checks: how it stands, what goes well, and what to do first.
+  const gov = rg.dims.find((d) => d.name === 'Governance');
+  assert.match(gov.summary.verdict, /fix|Nailing/);
+  assert.equal(gov.summary.onTrack, undefined, 'no "N of M checks" count');
+  assert.equal(gov.summary.better.text, 'Block Claude from reading .env and key files.', 'the first step is a short order');
+  assert.ok(rg.dims.every((d) => d.checks.length <= 3), 'three checks a dimension at most');
+  assert.equal(rg.cards.find((c) => c.id === 'permissions'), undefined, 'turned-down tool calls are not a check');
+  assert.equal(rc.kind, 'change');
+  assert.match(rc.next.text, /Read\(\.\/\.env\)/);
+
+  const tags = rr.titles.map((t, i) => ({ n: i + 1, complexity: 'Medium', output: 'Code', pattern: 'Directive' }));
+  assert.equal(C.grade(rr, { tags }).cards.find((c) => c.id === 'sensitivework'), undefined, 'sensitive work is not a check: some jobs are sensitive');
+
+  // One card a dimension, each holding its checks with the biggest change first.
+  const dims = C.grade(gradeRead(), { tags: [] }).dims;
+  assert.deepEqual(dims.map((d) => d.name), C.DIMENSIONS.filter((d) => dims.some((x) => x.name === d)));
+  dims.forEach((d) => {
+    assert.ok(d.checks.length && d.checks.every((c) => c.dim === d.name));
+    assert.equal(d.fix, d.checks.filter((c) => c.kind === 'change').length);
+  });
+});
+
+test('Claude\'s own size tag sizes a conversation when it gave one, so the card and the report agree', () => {
+  const r = gradeRead();
+  const tags = r.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: 'Code', pattern: 'Task iteration' }));
+  const model = C.grade(r, { tags }).cards.find((c) => c.id === 'model');
+  assert.equal(model.kind, 'strength', 'Opus fits a Complex conversation');
+  const habits = C.grade(r, { tags }).cards.find((c) => c.id === 'habits');
+  assert.equal(habits.hero.value, '0%');
+  assert.match(habits.hero.label, /one-shot orders, against 44% on Claude Code/, 'a Claude Code read is judged against Claude Code');
+  assert.match(habits.why, /six months or more/);
+});
+
+test('a chat read grades from Claude\'s tags and its own session, and a part it cannot see has no score and comes last', () => {
+  const zero = { measured: 0, tiers: {}, big: 0, small: 0, bigTitles: [], smallTitles: [], bigModel: '', bigUsd: 0, cheaperUsd: 0, each: [] };
+  const r = { sources: { chat: 30 }, titles: [], grade: { model: zero,
+    efficiency: { usd: 0, longUncompacted: 0, longCompacted: 0, rereadUsd: 0, titles: [], chats: 30, chatLengths: [20, 6, 2, 2], longChats: 2, longChatTitles: [3, 9] },
+    current: { recent: [], checked: 30, shout: 0, think: 0, nudge: 0, shoutTitles: [], thinkTitles: [], nudgeTitles: [] },
+    habits: { conversations: 30, multi: 10, coding: 0, untested: 0, untestedTitles: [], complex: 0, short: 0, shortTitles: [] },
+    features: { skillsUsed: 0, savedSkills: 0, scheduled: 0, connectors: 0, mail: false, weekly: [] } } };
+  const tags = Array.from({ length: 30 }, (_, i) => ({ n: i + 1, complexity: i < 24 ? 'Simple' : 'Complex', output: i < 5 ? 'Email' : 'Other', pattern: i < 20 ? 'Directive' : 'Learning' }));
+  const out = C.grade(r, { tags, session: { model: 'Claude Opus 5.5', memory: false, web_search: true, connectors: 0, skills: 0 } });
+  const by = Object.fromEntries(out.cards.map((c) => [c.id, c]));
+  assert.equal(by.model.coverage, 'judged');
+  assert.equal(by.model.score, null);
+  assert.equal(by.model.kind, 'change', 'eight in ten quick chats, on Opus');
+  assert.equal(by.current.coverage, 'none');
+  assert.equal(by.features.coverage, 'session');
+  assert.equal(by.features.hero.value, 'Off');
+  assert.match(by.features.next.text, /^Turn on memory under Settings\./);
+  assert.equal(by.habits.kind, 'change', 'two in three chats are one-shot orders, more than the 32% across Claude.ai');
+  assert.match(by.habits.hero.label, /against 32% on Claude\.ai/);
+  assert.equal(out.cards[out.cards.length - 1].id, 'current', 'the part the read cannot see comes last');
+  assert.ok(out.cards.slice(0, 3).every((c) => c.score !== null));
+});
+
+test('Claude is asked for each conversation\'s pattern and for a count of what its own session can use', () => {
+  const ask = C.promptFor(gradeRead());
+  assert.match(ask, /"pattern": one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
+  assert.doesNotMatch(ask, /"sensitive"/, 'Claude no longer tags sensitive work');
+  assert.match(ask, /"session": what you, the Claude answering this, can use right now, as counts and yes or no, never names/);
+});
+
+test('Adoption compares the last 30 days with the 30 before and counts the kinds of work Claude made, and Sophistication splits into its own checks', () => {
+  const r = gradeRead();
+  const byDay = {};
+  for (let i = 0; i < 60; i++) { const d = new Date(2026, 11, 18 - i); byDay[d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')] = i < 30 ? 1 : 2; }
+  r.byDay = byDay;
+  r.span = { from: '2026-10-01', to: '2026-12-18', days: 79 };
+  const outs = ['Code', 'Email', 'Plan / strategy', 'Memo / report'];
+  const tags = r.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: outs[i % 4], pattern: 'Task iteration', sensitive: 'None' }));
+  const out = C.grade(r, { tags }), by = Object.fromEntries(out.cards.map((c) => [c.id, c]));
+  assert.equal(by.trend.dim, 'Adoption');
+  assert.equal(by.trend.kind, 'change', 'half as many conversations as the month before');
+  assert.equal(by.trend.hero.value, 'Down 50%');
+  assert.equal(by.trend.source, null, 'compared with the person, not a page');
+  assert.equal(by.range.dim, 'Adoption');
+  assert.equal(by.range.hero.value, '4');
+  assert.equal(by.range.kind, 'strength');
+  assert.equal(by.prompting.dim, 'Sophistication');
+  assert.equal(by.current.title, 'Models you use');
+  const soph = out.dims.find((d) => d.name === 'Sophistication');
+  assert.ok(soph.checks.length >= 2);
+  assert.equal(by.habits.chart.type, 'scale', 'one-shot orders draw the person on the published marks');
+  assert.deepEqual(by.habits.chart.marks.map((m) => m.n), [32, 44]);
+});

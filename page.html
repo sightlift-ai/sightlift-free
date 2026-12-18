@@ -16,7 +16,7 @@
    Layout: one column, 720px at most, until the read opens as an app: a rail of the story and four places beside a white body,
      a drawer under 768px, and Talk to SightLift at the top right of every place. Overview, in one column: one sentence, the days as squares,
      two or three counts, the one skill to save next, what got done, and the topics. Your work, as the app's Data tab draws it,
-     ending in what you delivered; Skills and agents; Download and share, what a person can save or pass on, each shown before it is copied.
+     ending in what you delivered; How you stack up; Skills to make; Show your team, what a person can save or pass on, each shown before it is copied.
    Type: Plus Jakarta Sans, embedded; 28px figures, 16px heads, 13.5px rows, as My AI sets them.
    Color: SightLift's warm neutrals with one accent, light and dark from the same tokens. */
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
@@ -546,6 +546,10 @@ table.t .sub { display: block; font-size: 12.5px; }
 .chart .grid { stroke: var(--border); stroke-width: 1; }
 .chart .col { fill: transparent; cursor: pointer; }
 .chart .col:hover { fill: var(--track); }
+.metric-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.metric-row[hidden] { display: none; }
+.metric-k { font-size: 13px; color: var(--muted); }
+.metric-note { font-size: 13px; color: var(--muted); }
 .toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--panel-2); }
 .toggle button { border: 0; background: none; font: 600 11px var(--sans); padding: 3px 9px; border-radius: 5px; color: var(--muted); cursor: pointer; }
 .toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -860,6 +864,20 @@ tr.pick td { background: var(--track); }
 .st-big.long { font-size: clamp(26px, 4.4vw, 50px); line-height: 1.12; }
 .st-big { white-space: pre-line; }
 .st-line { font-size: clamp(15px, 2vw, 20px); margin-top: 18px; opacity: .92; text-wrap: balance; }
+.st-art { margin-top: 24px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 8px; }
+.st-art small { font-size: 14px; font-weight: 700; color: var(--kick); opacity: .9; }
+.st-meter { height: 30px; border-radius: 8px; background: var(--tint); overflow: hidden; }
+.st-meter i { display: block; height: 100%; width: var(--w); border-radius: 8px; background: var(--acc); transform-origin: left; transform: scaleX(0); }
+.st-strip { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
+.st-strip i { height: 30px; border-radius: 6px; background: var(--tint); transform: scaleY(0); transform-origin: bottom; }
+.st-strip i.on { background: var(--acc); }
+.st-pair { display: grid; grid-template-columns: 90px 1fr 56px; gap: 10px; align-items: center; font-size: 15px; font-weight: 700; }
+.st-pair i { display: block; height: 24px; border-radius: 6px; width: var(--w); background: var(--tint); transform-origin: left; transform: scaleX(0); }
+.st-pair i.hi { background: var(--acc); }
+.st-body.in .st-meter i, .st-body.in .st-pair i { animation: art-x .9s cubic-bezier(.2,.7,.2,1) .35s forwards; }
+.st-body.in .st-strip i { animation: wd-up .6s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: calc(.35s + var(--q) * .05s); }
+@keyframes art-x { to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .st-meter i, .st-pair i, .st-strip i { transform: none; animation: none !important; } }
 .st-punch { font-size: clamp(20px, 2.6vw, 30px); font-weight: 800; letter-spacing: -.015em; line-height: 1.2; margin-top: 14px; text-wrap: balance; }
 .st-vis { margin-top: 26px; }
 .st-hero { font-size: clamp(88px, 17vw, 210px); font-weight: 800; letter-spacing: -.05em; line-height: .9; margin: 0 0 10px -.04em;
@@ -1078,6 +1096,7 @@ tr.pick td { background: var(--track); }
 .st-pitch-you { font-size: clamp(17px, 2.3vw, 24px); font-weight: 700; color: #FFC94D; margin-bottom: 10px; text-wrap: balance; }
 .story.st-pitch .st-big em { font-style: normal; color: #FFC94D; }
 .story.st-pitch .pitch-go { margin-top: 26px; }
+.st-pitch-p { font-size: clamp(15px, 1.9vw, 19px); line-height: 1.45; margin-top: 14px; max-width: 620px; opacity: .92; text-wrap: pretty; }
 @media (max-width: 900px) { .pitch { grid-template-columns: minmax(0, 1fr); } .pitch-img { min-height: 210px; order: -1; } .pitch-text { padding: 26px 24px; } }
 .tk-co { background: #2E6E66; color: #FFFFFF; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; align-items: center; }
 .tk-co .tk-deco { background: #FFFFFF; right: auto; left: -140px; bottom: -300px; }
@@ -1271,11 +1290,193 @@ tr.pick td { background: var(--track); }
 .rail .nav[data-tab="overview"] { --c: #6E7FD0; }
 .rail .nav[data-tab="explore"] { --c: #F08A24; }
 .rail .nav[data-tab="skills"] { --c: #2F9E5E; }
+.rail .nav[data-tab="grade"] { --c: #D9701F; }
+/* Get more from Claude: one card per part of the grade, each a chart and as few words as it takes.
+   The colours keep the roles of SightLift's page style: orange for cost, green for benefit, blue for people's work, grey for a baseline, amber to watch. */
+:root { --gr-cost: #D9701F; --gr-benefit: #2F9A5C; --gr-people: #3D7BD9; --gr-base: #A9A299; --gr-look: #B7791F; --gr-on: #FFFFFF; }
+:root[data-theme="dark"] { --gr-cost: #F0A35B; --gr-benefit: #7BD3A0; --gr-people: #9FAEF5; --gr-base: #8A8278; --gr-look: #E0B15A; --gr-on: #2B2722; }
+.gr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.gr-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.gr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.gr-eye { display: block; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.gr-card h3 { margin: 2px 0 0; font-size: 18px; line-height: 1.25; font-weight: 800; }
+.gr-pill { flex: none; font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; color: var(--muted); white-space: nowrap; }
+.gr-pill.change { color: var(--gr-cost); } .gr-pill.strength { color: var(--gr-benefit); } .gr-pill.look { color: var(--gr-look); }
+.gr-hero { display: flex; align-items: baseline; gap: 12px; }
+.gr-hero b { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
+.gr-check.change .gr-hero b { color: var(--gr-cost); } .gr-check.strength .gr-hero b { color: var(--gr-benefit); }
+.gr-hero span { font-size: 15px; line-height: 1.35; font-weight: 600; }
+.gr-unit { font-size: 13px; color: var(--muted); }
+.gr-chart { display: flex; flex-direction: column; gap: 8px; }
+.gr-grid.dims { align-items: start; gap: 20px; }
+/* The dimension cards borrow the story's look: a tint each, a tilted sticker, a soft glow and the dotted grid. */
+.gr-card.dimc { --acc: #F08A24; --kick: #A8590F; --tint: #FDE3C6; --tintbg: var(--tint);
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; padding: 20px 20px 10px; gap: 14px;
+  box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); transition: transform .2s, box-shadow .2s; }
+.gr-card.dimc:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 24px 40px -24px rgba(43,39,34,.5); }
+.gr-card.dimc::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 120% at 100% 0%, color-mix(in srgb, var(--tintbg) 90%, transparent), transparent 72%),
+    radial-gradient(rgba(43,39,34,.13) 1px, transparent 1.4px) 0 0 / 18px 18px;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+.gr-card.dimc.t1 { --acc: #F08A24; --kick: #A8590F; --tint: #FDE3C6; }
+.gr-card.dimc.t2 { --acc: #F0654A; --kick: #B8432C; --tint: #FCD9CF; }
+.gr-card.dimc.t3 { --acc: #8195DE; --kick: #4A5BB0; --tint: #DFE5F8; }
+.gr-card.dimc.t4 { --acc: #3BBFAD; --kick: #23786C; --tint: #CFEFE9; }
+.gr-card.dimc.t5 { --acc: #4BC47D; --kick: #2E7D4F; --tint: #D5F2E0; }
+:root[data-theme="dark"] .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); } }
+.gr-card.dimc .gr-head { align-items: center; gap: 14px; }
+.gr-dtext { flex: 1; min-width: 0; }
+.gr-stk { flex: none; width: 54px; height: 54px; }
+.gr-stk i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 34%; rotate: -6deg;
+  background: radial-gradient(circle at 30% 25%, #FFFFFF 0 8%, transparent 32%), linear-gradient(140deg, var(--tint), var(--acc) 70%, color-mix(in srgb, var(--acc) 70%, #FFFFFF));
+  border: 4px solid #FFFFFF; box-shadow: 0 10px 20px -10px rgba(43,39,34,.55); transition: rotate .25s; }
+.gr-card.dimc:hover .gr-stk i { rotate: 4deg; }
+.gr-stk svg { width: 56%; height: 56%; fill: none; stroke: #2B2722; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.gr-card.dimc .gr-pill { border: 0; padding: 4px 11px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
+.gr-card.dimc .gr-checks { border-top: 0; gap: 2px; }
+.gr-card.dimc .gr-check { border-bottom: 0; border-radius: 12px; padding: 0 12px; margin: 0 -8px; transition: background .15s; }
+.gr-card.dimc .gr-check:not(.open):hover { background: color-mix(in srgb, var(--tintbg) 45%, transparent); }
+.gr-card.dimc .gr-check.open { background: color-mix(in srgb, var(--tintbg) 38%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); margin: 4px -8px; }
+.gr-card.dimc .gr-cbody { padding-left: 20px; }
+.gr-card.dimc .gr-hero b { font-size: 48px; }
+.gr-card.dimc .gr-why { border-left: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); }
+.gr-card.dimc .gr-why b { color: var(--kick); }
+.gr-card.dimc .gr-check.strength .gr-why b { color: var(--gr-benefit); }
+.gr-card.dimc .gr-next { background: var(--panel); }
+.gr-found { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--border); }
+.gr-found > b { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.gr-fgrp { display: flex; flex-direction: column; gap: 3px; }
+.gr-flabel { font-size: 12.5px; font-weight: 700; }
+.gr-fgrp ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.gr-fgrp li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13.5px; min-width: 0; }
+.gr-fgrp li .lnk { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-size: 13.5px; }
+.gr-fgrp li span { flex: none; font-size: 12px; color: var(--muted); }
+.gr-over { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; border-radius: 18px; background: var(--panel); border: 1px solid var(--border);
+  box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); position: relative; overflow: hidden; isolation: isolate; }
+.gr-over::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 120% at 0% 0%, rgba(253,227,198,.7), transparent 70%), radial-gradient(40% 120% at 100% 100%, rgba(207,239,233,.7), transparent 70%),
+    radial-gradient(rgba(43,39,34,.11) 1px, transparent 1.4px) 0 0 / 18px 18px; }
+:root[data-theme="dark"] .gr-over::before { opacity: .25; }
+.gr-over-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.gr-over-h b { font-size: 18px; font-weight: 800; }
+.gr-over-h span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.gr-over-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.gr-over-t { --acc: #F08A24; --tint: #FDE3C6; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 14px; border: 0; cursor: pointer; text-align: left; font: inherit; color: inherit;
+  background: color-mix(in srgb, var(--tint) 55%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); transition: transform .15s, box-shadow .15s; }
+.gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
+.gr-over-t.t1 { --acc: #F08A24; --tint: #FDE3C6; } .gr-over-t.t2 { --acc: #F0654A; --tint: #FCD9CF; } .gr-over-t.t3 { --acc: #8195DE; --tint: #DFE5F8; }
+.gr-over-t.t4 { --acc: #3BBFAD; --tint: #CFEFE9; } .gr-over-t.t5 { --acc: #4BC47D; --tint: #D5F2E0; }
+/* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
+.gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
+.gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
+.gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
+.gr-over-t.change .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
+:root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
+:root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
+.gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i { border-width: 3px; }
+.gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.gr-over-x b { font-size: 15.5px; font-weight: 800; }
+.gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
+.gr-over-seg { display: flex; gap: 3px; width: 100%; }
+.gr-over-seg i { flex: 1; height: 8px; border-radius: 4px; background: var(--gr-base); }
+.gr-over-seg i.change { background: var(--gr-cost); } .gr-over-seg i.strength { background: var(--gr-benefit); } .gr-over-seg i.look { background: var(--gr-look); }
+@keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 70%, transparent), 0 18px 34px -26px rgba(43,39,34,.45); } 100% { box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); } }
+.gr-card.dimc.flash { animation: gr-flash 1.4s ease-out; }
+.gr-pill { display: inline-flex; align-items: center; gap: 6px; }
+.gr-pill .gi.badge { width: 16px; height: 16px; background: currentColor; } .gr-pill .gi.badge svg { width: 11px; height: 11px; color: #FFFFFF; stroke: #FFFFFF; }
+.gr-sum-do { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.35; }
+.gr-sum-do b { font-weight: 800; }
+.gr-sum-do .gi.badge { margin-top: -1px; }
+.gr-sum-do.change .gi.badge { background: var(--gr-cost); } .gr-sum-do.look .gi.badge { background: var(--gr-look); } .gr-sum-do.strength .gi.badge { background: var(--gr-benefit); }
+.gr-sum-do.strength b { color: var(--gr-benefit); }
+.gr-sum-ok { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; line-height: 1.4; color: var(--muted); }
+.gr-sum-ok .gi { color: var(--gr-benefit); margin: 1px 2px 0; }
+.gr-sum { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--tintbg) 55%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); }
+/* A benchmark drawn with the person on it: Gallup's bands, or a scale with published marks. */
+.gr-bands { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; }
+.gr-bands > span { position: relative; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--gr-base) 30%, var(--panel)); min-width: 0; white-space: nowrap; overflow: hidden; }
+.gr-bands > span.you { background: var(--gr-benefit); color: var(--gr-on); }
+.gr-bands > span.you.cost { background: var(--gr-cost); }
+.gr-blabels { display: flex; gap: 2px; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.gr-blabels > span { min-width: 0; overflow-wrap: anywhere; }
+.gr-bands > span, .gr-blabels > span { min-width: 92px; }
+.gr-blabels > span.you { color: var(--text); font-weight: 700; }
+.gr-pin { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; color: var(--gr-benefit); }
+.gr-pin.cost { color: var(--gr-cost); }
+.gr-scale { position: relative; height: 84px; margin: 4px 0 2px; }
+.gr-scale .gr-smark.lo i { height: 40px; }
+.gr-scale .gr-sline { position: absolute; left: 0; right: 0; top: 30px; height: 8px; border-radius: 4px; background: var(--track); box-shadow: inset 0 0 0 1px var(--border); }
+.gr-scale .gr-smark { position: absolute; top: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.gr-scale .gr-smark i { width: 3px; height: 24px; border-radius: 2px; background: var(--gr-base); }
+.gr-scale .gr-smark span { margin-top: 2px; font-weight: 600; }
+.gr-scale .gr-syou { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; font-size: 12.5px; font-weight: 800; color: var(--gr-benefit); white-space: nowrap; }
+.gr-scale .gr-syou.cost { color: var(--gr-cost); }
+.gr-scale .gr-syou i { margin-top: 3px; width: 16px; height: 16px; border-radius: 50%; background: currentColor; border: 3px solid var(--panel); box-shadow: 0 2px 6px rgba(43,39,34,.35); }
+.gr-scale .gr-sends { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .gr-card.dimc, .gr-stk i { transition: none; } .gr-card.dimc:hover { transform: none; } }
+.gr-dline { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.gr-card h3.gr-dname { font-size: 22px; }
+.gr-checks { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.gr-check { border-bottom: 1px solid var(--border); }
+.gr-check:last-child { border-bottom: 0; }
+.gr-ctop { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; width: 100%; padding: 11px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.gr-ctop:hover .gr-ct { text-decoration: underline; }
+.gr-dot { background: var(--gr-base); }
+.gr-check.change .gr-dot { background: var(--gr-cost); } .gr-check.strength .gr-dot { background: var(--gr-benefit); } .gr-check.look .gr-dot { background: var(--gr-look); }
+/* Icons: a stroke drawing, or a filled round badge with a white drawing. */
+.gi { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: inherit; }
+.gi svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.gi.badge { width: 20px; height: 20px; border-radius: 50%; color: #FFFFFF; background: var(--gr-base); }
+.gi.badge svg { width: 13px; height: 13px; stroke-width: 3; }
+.gr-lab { display: inline-flex; align-items: center; gap: 6px; }
+.gr-ct { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.gr-cv { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gr-check.change .gr-cv { color: var(--gr-cost); } .gr-check.strength .gr-cv { color: var(--gr-benefit); } .gr-check.look .gr-cv { color: var(--gr-look); }
+.gr-check.open .gr-cv { visibility: hidden; }
+.gr-chev { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
+.gr-check.open .gr-chev { transform: rotate(180deg); }
+.gr-cbody { display: flex; flex-direction: column; gap: 12px; padding: 0 0 14px 20px; }
+.gr-check.look .gr-next { border-left-color: var(--gr-look); } .gr-check.look .gr-next b { color: var(--gr-look); }
+.gr-check.look .gr-hero b { color: var(--gr-look); }
+.gr-conn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.gr-conn:last-child { border-bottom: 0; }
+.gr-conns:not(.open) .gr-conn.more { display: none; }
+.gr-conn-all { align-self: flex-start; margin-top: 6px; }
+.gr-conn-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gr-conn-l b { font-size: 14px; }
+.gr-conn-l span { font-size: 12.5px; color: var(--muted); }
+.gr-conn.unsafe .gr-conn-l b { color: var(--gr-cost); }
+.gr-mrow { display: flex; flex-direction: column; gap: 4px; }
+.gr-mtop { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.gr-mtop b { font-variant-numeric: tabular-nums; }
+.gr-meter { height: 18px; border-radius: 5px; background: var(--track); overflow: hidden; }
+.gr-meter > span { display: block; height: 100%; border-radius: 5px; }
+.gr-row { display: grid; grid-template-columns: minmax(64px, 140px) minmax(0, 1fr) minmax(48px, max-content); gap: 10px; align-items: center; font-size: 13px; }
+.gr-track { height: 18px; border-radius: 5px; }
+.gr-track > span { display: block; height: 100%; border-radius: 5px; min-width: 3px; }
+.gr-val { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gr-cost { background: var(--gr-cost); } .gr-benefit { background: var(--gr-benefit); } .gr-people { background: var(--gr-people); }
+.gr-base { background: var(--gr-base); } .gr-look { background: var(--gr-look); }
+.gr-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gr-tile { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); color: var(--gr-base); }
+.gr-tile b { font-size: 24px; line-height: 1; font-weight: 800; }
+.gr-tile span { font-size: 12.5px; color: var(--muted); overflow-wrap: break-word; }
+.gr-tile.on { color: var(--gr-benefit); } .gr-tile.gap { color: var(--gr-cost); border: 2px solid var(--gr-cost); }
+.gr-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.gr-strip i { display: block; height: 18px; border-radius: 3px; background: var(--track); } .gr-strip i.on { background: var(--gr-cost); }
+.gr-next { margin-top: auto; background: var(--panel-2); border-left: 4px solid var(--gr-cost); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; }
+.gr-next b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--gr-cost); }
+.gr-what { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.gr-why { border-left: 4px solid var(--gr-base); padding: 2px 0 2px 12px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
+.gr-why b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.gr-check.strength .gr-why { border-left-color: var(--gr-benefit); } .gr-check.strength .gr-why b { color: var(--gr-benefit); }
+.gr-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); }
+.gr-foot a { color: var(--accent); font-weight: 600; }
+.gr-foot .lnk { font-size: 12px; }
+.gr-note { margin: 0 0 16px; font-size: 14px; color: var(--muted); }
 .rail .nav[data-tab="share"] { --c: #B05FC4; }
-.rail #railStory { --c: #FFFFFF; margin-bottom: 6px; color: #FFFFFF; font-weight: 800; background: linear-gradient(100deg, #E8603C, #F08A24);
-  box-shadow: 0 6px 16px rgba(232, 96, 60, .28); }
-.rail #railStory svg { background: rgba(255, 255, 255, .22); color: #FFFFFF; fill: #FFFFFF; }
-.rail #railStory:hover { background: linear-gradient(100deg, #D9532F, #E57D17); color: #FFFFFF; }
 .rail .nav.small { padding: 6px 10px; font: 500 12.5px var(--sans); color: var(--muted); }
 :root[data-theme="dark"] .rail { background: linear-gradient(170deg, #3B332B 0%, #302A24 100%); border-color: var(--border); box-shadow: none; }
 :root[data-theme="dark"] .rail .nav:hover { background: rgba(255, 255, 255, .06); }
@@ -1606,12 +1807,13 @@ tr.pick td { background: var(--track); }
     <div class="railcol">
     <nav class="rail" id="rail" aria-label="Your work with AI">
       <div class="rail-head"><b><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift</b><span>Your work with AI</span></div>
-      <button type="button" class="nav" id="railStory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg><span>Your story</span></button>
-      <button type="button" class="nav" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Overview</span></button>
-      <button type="button" class="nav" data-tab="explore" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Your work</span></button>
-      <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills and agents</span></button>
-      <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Download and share</span></button>
+      <button type="button" class="nav" data-tab="overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>At a glance</span></button>
+      <button type="button" class="nav" data-tab="explore" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>What you work on</span></button>
+      <button type="button" class="nav" data-tab="grade" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg><span>How you stack up</span></button>
+      <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills to make</span></button>
+      <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Show your team</span></button>
       <div class="rail-foot">
+        <button type="button" class="nav small" id="railStory"><span>Your story</span></button>
         <button type="button" class="nav small" data-act="more"><span>Add more history</span></button>
         <button type="button" class="nav small" id="again"><span>Start over</span></button>
         <div class="more-ex" id="moreEx" role="status" hidden>
@@ -1628,7 +1830,7 @@ tr.pick td { background: var(--track); }
     </div>
     <div class="appbody">
     <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift</b></div>
-    <div class="top"><h1 id="ptitle">Overview</h1><div class="top-r">
+    <div class="top"><h1 id="ptitle">At a glance</h1><div class="top-r">
       <span class="pill" id="span"></span>
       <button type="button" class="talk-pill" id="talkPill" data-go="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>Talk to SightLift</button>
     </div></div>
@@ -1672,6 +1874,9 @@ tr.pick td { background: var(--track); }
     </div>
 
     <div class="pane" id="pane-explore" hidden>
+      <div class="metric-row" id="metricSwitch" hidden><span class="metric-k">Count by</span>
+        <span class="toggle" data-mode="metric"><button type="button" aria-pressed="true" data-v="conversations">Conversations</button><button type="button" aria-pressed="false" data-v="tokens">Tokens</button></span>
+        <span class="metric-note" id="metricNote" hidden></span></div>
       <div class="tiles" id="tiles"></div>
       <div class="panel"><h2>Your days with AI<span class="ib" tabindex="0" role="note" aria-label="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history." data-tip="Each square is a day. Darker means more conversations. Click a day to see them. Counted from your history.">i</span></h2><div class="cal-wrap"><div class="cal" id="cal"></div><div class="cal-say" id="calSay"></div></div>
         <div class="reach" id="reach" hidden>
@@ -1690,17 +1895,17 @@ tr.pick td { background: var(--track); }
       </div>
       <p class="note" id="partNote" hidden></p>
       <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2></div>
-        <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n">Conversations<span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
+        <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n"><span data-conv="Conversations" data-tok="Tokens">Conversations</span><span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
           <th>Complexity mix<span class="ib" tabindex="0" role="note" aria-label="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them." data-tip="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them.">i</span></th><th>Top output<span class="ib" tabindex="0" role="note" aria-label="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic." data-tip="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic.">i</span></th></tr></thead><tbody id="work"></tbody></table></div></div>
       <div id="workTeam"></div>
       <div class="grid2">
         <div class="panel"><h2>Work by complexity<span class="ib" tabindex="0" role="note" aria-label="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools." data-tip="Simple is one ask and an answer. Medium takes a few turns. Complex takes many turns or files. Deep is a long session with many steps or tools.">i</span></h2><p class="sub">How much back and forth each conversation took.</p><div class="bars" id="byComplexity"></div></div>
         <div class="panel"><h2>Output types<span class="ib" tabindex="0" role="note" aria-label="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong." data-tip="What each conversation produced, as Claude tagged it. One conversation has one output type. Claude can get these wrong.">i</span></h2><p class="sub">What each conversation produced.</p><div class="bars" id="byOutput"></div></div>
       </div>
-      <div class="panel"><h2>Conversations by weekday<span class="ib" tabindex="0" role="note" aria-label="Every conversation since your first, counted on the day it happened." data-tip="Every conversation since your first, counted on the day it happened.">i</span></h2><p class="sub">Since your first conversation.</p><div class="bars" id="byWeekday"></div></div>
+      <div class="panel"><h2><span data-conv="Conversations by weekday" data-tok="Tokens by weekday">Conversations by weekday</span><span class="ib" tabindex="0" role="note" aria-label="Every conversation since your first, counted on the day it happened." data-tip="Every conversation since your first, counted on the day it happened.">i</span></h2><p class="sub">Since your first conversation.</p><div class="bars" id="byWeekday"></div></div>
       <div class="grid2">
         <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history." data-tip="Words you typed in several conversations. A phrase you type again and again is a good skill to build. Counted from your history.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
-        <div class="panel"><h2>Your longest conversations<span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div>
+        <div class="panel"><h2><span data-conv="Your longest conversations" data-tok="Conversations that used the most tokens">Your longest conversations</span><span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div>
           <div class="grp"><div class="grplabel">Where you worked</div><div class="bars" id="bySource"></div></div></div>
       </div>
       <!-- What you delivered, once its own tab, now the end of Your work (Michael, 2026-12-17). -->
@@ -1723,6 +1928,10 @@ tr.pick td { background: var(--track); }
     </div>
 
 
+    <div class="pane" id="pane-grade" hidden>
+      <p class="gr-note" id="gradeNote"></p>
+      <div class="gr-grid dims" id="gradeCards"></div>
+    </div>
     <div class="pane" id="pane-skills" hidden>
       <div class="panel" id="skillPanel" hidden>
         <h2>Skill opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
@@ -2376,6 +2585,20 @@ self.onmessage = async function (ev) {
 
   // ---- The read, in seven places ----
   var answer = null, rows = [], drillPick = null, modes = { topics: 'volume', outputs: 'volume' };
+  // What you work on counts by conversations or by tokens, and one switch changes every chart on it (Michael, 2026-12-17).
+  // A chat has no token count, so the switch shows only when the read has some.
+  var metric = 'conversations';
+  function byTokens() { return metric === 'tokens'; }
+  function weight(x) { return byTokens() ? (x.tokens || 0) : 1; }
+  function weigh(items) { return items.reduce(function (t, x) { return t + weight(x); }, 0); }
+  function weighBy(items, key) {
+    var m = new Map();
+    items.forEach(function (x) { var k = x[key]; if (k) m.set(k, (m.get(k) || 0) + weight(x)); });
+    return Array.from(m.entries()).sort(function (x, y) { return y[1] - x[1]; });
+  }
+  function tok(n) { return n >= 1e9 ? (Math.round(n / 1e8) / 10) + 'B' : n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(Math.round(n)); }
+  function amount(n) { return byTokens() ? tok(n) + ' tokens' : plural(n, 'conversation', 'conversations'); }
+  function figure(n) { return byTokens() ? tok(n) : num(n); }
   var TOPIC_COLORS = ['#2E6E66', '#A8590F', '#4C5C8A', '#C79A3A', '#B5566E', '#2F7D4F', '#3D6E9E', '#6E8B4A', '#6A4C93', '#8C3F2E'];
   var OUTPUT_COLORS = ['#2E6E66', '#A8590F', '#4C5C8A', '#2F7D4F', '#C79A3A', '#B5566E', '#3D6E9E', '#6B6357'];
   var COMPLEX_COLORS = { Simple: '#E0B85C', Medium: '#E0892E', Complex: '#A8590F', Deep: '#8B4A0C' };
@@ -2452,7 +2675,7 @@ self.onmessage = async function (ev) {
     }
     rows = r.titles.map(function (t, i) {
       return { n: i + 1, title: t.title, source: t.source, last: t.last, first: t.first, steps: t.steps, prompts: t.prompts,
-        whole: t.whole, usd: t.usd || 0, model: t.model || '',
+        whole: t.whole, usd: t.usd || 0, tokens: t.tokens || 0, model: t.model || '',
         effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '',
         listed: !!t.listed, counted: !!t.counted, saved: !!t.saved, read: false, titleOnly: !!t.listed && !t.counted };
     });
@@ -2582,7 +2805,7 @@ self.onmessage = async function (ev) {
   function segBar(target, items, mini, onPick) {
     target.textContent = '';
     var total = 0, counts = C.COMPLEXITY.map(function (k) {
-      var n = items.filter(function (x) { return x.complexity === k; }).length;
+      var n = weigh(items.filter(function (x) { return x.complexity === k; }));
       total += n;
       return [k, n];
     });
@@ -2592,7 +2815,7 @@ self.onmessage = async function (ev) {
       b.type = 'button';
       b.style.flex = String(kv[1]);
       b.style.background = COMPLEX_COLORS[kv[0]];
-      b.title = kv[0] + ': ' + plural(kv[1], 'conversation', 'conversations');
+      b.title = kv[0] + ': ' + amount(kv[1]);
       if (!mini && pct(kv[1], total) >= 8) b.textContent = pct(kv[1], total) + '%';
       b.addEventListener('click', function () { onPick(kv[0]); });
       target.appendChild(b);
@@ -2641,15 +2864,16 @@ self.onmessage = async function (ev) {
     return h;
   }
 
-  function bars(target, pairs, onPick, colors) {
+  function bars(target, pairs, onPick, colors, fmt) {
     target.textContent = '';
+    var show = fmt || num;
     var max = Math.max.apply(null, pairs.map(function (p) { return p[1]; }).concat([1]));
     pairs.forEach(function (p, i) {
       var r = el('div', 'row'), lbl = onPick ? el('button', 'lnk lbl', p[0]) : el('span', 'lbl', p[0]), b = el('div', 'bar');
       if (onPick) {
         lbl.type = 'button';
         lbl.addEventListener('click', function () { onPick(p[0]); });
-        lbl.dataset.opens = p[0] + ': ' + plural(p[1], 'conversation', 'conversations');
+        lbl.dataset.opens = p[0] + ': ' + (fmt ? amount(p[1]) : plural(p[1], 'conversation', 'conversations'));
       } else lbl.title = p[0];
       b.style.width = Math.max(1, 100 * p[1] / max) + '%';
       if (colors) b.style.background = colors(p[0], i);
@@ -2657,13 +2881,13 @@ self.onmessage = async function (ev) {
       var wrap = el('div');
       wrap.appendChild(b);
       r.appendChild(wrap);
-      r.appendChild(el('span', 'n', num(p[1])));
+      r.appendChild(el('span', 'n', show(p[1])));
       target.appendChild(r);
     });
   }
 
   // Four places in the rail and Talk to SightLift at the top right; the page names itself once, in its title.
-  var PANES = ['overview', 'explore', 'skills', 'share', 'talk'];
+  var PANES = ['overview', 'explore', 'grade', 'skills', 'share', 'talk'];
   function showTab(name) {
     var label = '';
     document.querySelectorAll('.rail [data-tab]').forEach(function (t) {
@@ -2676,6 +2900,7 @@ self.onmessage = async function (ev) {
     $('talkPill').setAttribute('aria-current', name === 'talk' ? 'page' : 'false');
     $('tip').hidden = true;
     PANES.forEach(function (p) { $('pane-' + p).hidden = p !== name; });
+    if (name === 'grade') requestAnimationFrame(evenDimCards);
     $('ptitle').textContent = label;
     openRail(false);
     window.scrollTo(0, 0);
@@ -2685,6 +2910,14 @@ self.onmessage = async function (ev) {
     $('app').classList.toggle('open', on);
     $('menu').setAttribute('aria-expanded', String(on));
   }
+  // A link out opens a new tab and leaves the report where it was. Where a browser keeps a plain link in its own tab,
+  // the page opens the tab itself; where it cannot, the link goes as links do.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[target="_blank"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var w = window.open(a.href, '_blank');
+    if (w) { try { w.opener = null; } catch (err) {} e.preventDefault(); }
+  }, true);
   $('menu').addEventListener('click', function () { openRail(!$('app').classList.contains('open')); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') openRail(false); });
   document.addEventListener('click', function (e) {
@@ -2752,7 +2985,7 @@ self.onmessage = async function (ev) {
   // ---- Overview ----
   function renderOverview(r) {
     var s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4), byDay = r.byDay || {};
-    $('span').textContent = plural(r.conversations, 'conversation', 'conversations') + ' · ' + day(s.from, true) + ' to ' + day(s.to, true);
+    $('span').textContent = plural(r.conversations, 'conversation', 'conversations') + sourceWords(r.sources) + ' · ' + day(s.from, true) + ' to ' + day(s.to, true);
     $('heroKick').textContent = 'What you work on';
     $('ovHead').textContent = 'You’ve had ' + plural(r.conversations, 'conversation', 'conversations') + ' with Claude.';
     // A read made in Claude's chat has the person's chats but not Claude Code's history, which is kept on their computer,
@@ -2776,15 +3009,7 @@ self.onmessage = async function (ev) {
       d.appendChild(el('div', 'k', f[1]));
       S.appendChild(d);
     });
-    renderCalendar(byDay, s.to);
-    bars($('phrases'), r.phrases.map(function (p) { return ['“' + p.shown + '”', p.conversations]; }));
-    if (!r.phrases.length) $('phrases').appendChild(el('p', 'sub', 'No phrase of yours repeats across conversations yet.'));
-    var L = $('longest');
-    L.textContent = '';
-    r.longest.forEach(function (c) {
-      row(L, c.title, (c.steps ? plural(c.steps, 'step', 'steps') : plural(c.prompts, 'message', 'messages')) + ', ' +
-        (c.first === c.last ? day(c.first, years) : day(c.first, years) + ' to ' + day(c.last, years)));
-    });
+    drawDays();
     var from = [], foot = [];
     if (r.files) from.push(plural(r.files, 'session file', 'session files'));
     if (r.listed) from.push(plural(r.listed, 'chat', 'chats') + ' Claude found in your account');
@@ -2800,10 +3025,43 @@ self.onmessage = async function (ev) {
     var r = result || {};
     return r.listed ? 'Read by your own Claude, in your account. Your data never leaves Claude.' : 'SightLift Free for Claude runs on your computer. Your data never leaves Claude or your machine.';
   }
+  // The days, the phrases, and the longest conversations, by conversations or by tokens.
+  function dayCounts() { return byTokens() ? (result.models && result.models.tokensByDay) || {} : result.byDay || {}; }
+  function drawDays() {
+    var r = result, years = r.span.from.slice(0, 4) !== r.span.to.slice(0, 4);
+    renderCalendar(dayCounts(), r.span.to);
+    bars($('phrases'), r.phrases.map(function (p) { return ['“' + p.shown + '”', byTokens() ? p.tokens || 0 : p.conversations]; }), null, null, figure);
+    if (!r.phrases.length) $('phrases').appendChild(el('p', 'sub', 'No phrase of yours repeats across conversations yet.'));
+    var L = $('longest');
+    L.textContent = '';
+    if (byTokens()) {
+      rows.filter(function (x) { return x.tokens > 0; }).sort(function (a, b) { return b.tokens - a.tokens; }).slice(0, 3).forEach(function (c) {
+        row(L, c.title, tok(c.tokens) + ' tokens, ' + (c.first === c.last ? day(c.first, years) : day(c.first, years) + ' to ' + day(c.last, years)));
+      });
+    } else {
+      r.longest.forEach(function (c) {
+        row(L, c.title, (c.steps ? plural(c.steps, 'step', 'steps') : plural(c.prompts, 'message', 'messages')) + ', ' +
+          (c.first === c.last ? day(c.first, years) : day(c.first, years) + ' to ' + day(c.last, years)));
+      });
+    }
+  }
+  // The switch redraws the whole tab; headings that name the unit change with it.
+  function drawWork() {
+    drawDays();
+    renderExplore(exploreTopics);
+  }
+  function metricWords() {
+    var on = byTokens();
+    $('metricSwitch').hidden = !rows.some(function (x) { return x.tokens > 0; });
+    document.querySelectorAll('#pane-explore [data-conv]').forEach(function (e) { e.textContent = on ? e.dataset.tok : e.dataset.conv; });
+    if (on && rows.some(function (x) { return x.source === 'chat'; })) $('metricNote').textContent = 'Chats have no token count, so tokens cover Claude Code and Cowork only.';
+    else $('metricNote').textContent = '';
+    $('metricNote').hidden = !$('metricNote').textContent;
+  }
   function calWeeks() { return Math.max(12, Math.min(26, Math.ceil((result.span.days + 6) / 7))); }
   function renderCalendar(byDay, endKey) {
     var C2 = $('cal'), end = keyDate(endKey), weeks = calWeeks(), start = addDays(monday(end), -7 * (weeks - 1));
-    var levels = C.dayLevels(result, weeks);
+    var levels = C.dayLevels({ byDay: byDay, span: result.span }, weeks);
     C2.textContent = '';
     // Weeks run across and days down, as a year of contributions is usually drawn, so half a year stays short.
     C2.style.gridTemplateColumns = '26px repeat(' + weeks + ', minmax(0, ' + (weeks > 16 ? 22 : 30) + 'px))';
@@ -2823,14 +3081,14 @@ self.onmessage = async function (ev) {
         else if (lv) b.classList.add('l' + lv);
         b.style.setProperty('--w', w);
         var when = dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        if (n) { b.dataset.opens = when + ': ' + plural(n, 'conversation', 'conversations'); b.dataset.day = k; }
-        else { b.title = when + ': no conversations'; b.tabIndex = -1; }
+        if (n) { b.dataset.opens = when + ': ' + amount(n); b.dataset.day = k; }
+        else { b.title = when + ': ' + (byTokens() ? 'no tokens' : 'no conversations'); b.tabIndex = -1; }
         C2.appendChild(b);
       }
     });
     calSay(byDay);
     var lg = el('div', 'legend');
-    lg.appendChild(el('span', null, 'Fewer conversations'));
+    lg.appendChild(el('span', null, byTokens() ? 'Fewer tokens' : 'Fewer conversations'));
     ['', 'l1', 'l2', 'l3', 'l4'].forEach(function (c) { lg.appendChild(el('i', 'd ' + c)); });
     lg.appendChild(el('span', null, 'More'));
     C2.appendChild(lg);
@@ -2851,7 +3109,7 @@ self.onmessage = async function (ev) {
     S.appendChild(el('p', 'cal-h', 'You worked with Claude on ' + num(r.activeDays) + ' of ' + plural(r.span.days, 'day', 'days') + '.'));
     var ul = el('ul', 'cal-facts');
     if (hi !== lo) ul.appendChild(el('li', null, 'Busiest on ' + names[hi] + ', quietest on ' + names[lo] + '.'));
-    ul.appendChild(el('li', null, wk ? pct(wk, all) + '% of your conversations ran on a weekend.' : 'Weekends off, every one of them.'));
+    ul.appendChild(el('li', null, wk ? pct(wk, all) + '% of your ' + (byTokens() ? 'tokens went to' : 'conversations ran on') + ' a weekend.' : 'Weekends off, every one of them.'));
     if (best > 1) ul.appendChild(el('li', null, 'Your longest run: ' + best + ' days in a row.'));
     S.appendChild(ul);
     S.appendChild(el('p', 'cal-hint', 'Click any day to open its conversations.'));
@@ -2895,6 +3153,7 @@ self.onmessage = async function (ev) {
     });
     renderSkills(a);
     renderAgents(a);
+    renderGrade();
     renderTopics(topics);
     renderExplore(topics);
     renderMove(a);
@@ -3124,6 +3383,363 @@ self.onmessage = async function (ev) {
     }
     box.appendChild(then);
     return box;
+  }
+  // ---- Get more from Claude ----
+  // Five parts of how the person works with Claude, from count.js's grade: each a chart, a finding, one next step, and the page it is judged by.
+  // The grade's scores only order the cards, the biggest change first; no score shows.
+  var GR_COVER = { measured: 'Counted from your history', judged: 'Claude tagged these, and can get them wrong',
+    both: 'Counted, and tagged by Claude', session: 'From the Claude that ran this read', none: 'Not in this read', self: 'You mark these, and they stay on this page' };
+  // The person's own marks on each connector, safe or unsafe: kept while the page is open, never saved or sent.
+  var connectorMarks = {}, connectorsOpen = false;
+  // Which check is open in each dimension's card: its biggest change at first, then whichever the person opens.
+  var gradeOpen = {};
+  var GR_KIND = { change: 'Change', strength: 'Strength', look: 'Check', none: 'Not in this read' };
+  // Small line icons that stand in for labels (Michael, 2026-12-18: icons instead of text where they read as well).
+  var GI = {
+    check: 'M5 12.5l4.5 4.5L19 7.5',
+    alert: 'M12 7v6 M12 16.5v.5',
+    look: 'M12 7v6 M12 16.5v.5',
+    arrow: 'M5 12h13 M13 7l5 5-5 5',
+    chart: 'M5 19V11 M10 19V6 M15 19v-5 M20 19V9',
+    find: 'M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z M15.5 15.5L20 20',
+    none: 'M8 12h8'
+  };
+  function gi(name, cls) {
+    var w = el('i', 'gi ' + (cls || ''));
+    w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + GI[name] + '"/></svg>';
+    return w;
+  }
+  // A dimension's state as a pill: a happy check when it is nailing it, else what is left to do.
+  function dimPill(d, kind) {
+    var P = el('span', 'gr-pill ' + kind);
+    P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'look' ? 'look' : 'alert', 'badge'));
+    P.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look ? d.look + ' to check' : 'Nailing it'));
+    return P;
+  }
+  function renderGrade() {
+    var g = C.grade(result, answer, connectorMarks), B = $('gradeCards');
+    B.textContent = '';
+    // One card for each dimension of SightLift's AI-Use Score, holding its checks (Michael, 2026-12-18).
+    if (g.dims.length) B.appendChild(dimOverview(g.dims));
+    g.dims.forEach(function (d) { B.appendChild(dimCard(d)); });
+    requestAnimationFrame(evenDimCards);
+    var chatOnly = result && !result.sources.code && !result.sources.cowork;
+    // The tab is how the person stacks up, whatever it finds (Michael, 2026-12-18).
+    var strong = !g.cards.some(function (c) { return c.kind === 'change'; });
+    $('gradeNote').textContent = chatOnly ? 'Chat history does not record models or tokens. Run this in Claude Code to measure model choice and token burn.'
+      : strong ? 'Everything we checked is working.' : 'One card for each dimension. Open a check to see its numbers.';
+    railShow('grade', g.cards.length > 0);
+  }
+  function checkKey(c) { return c.id + '|' + c.title; }
+  // Every dimension card starts at the height of the tallest closed one; an opened check grows its own card alone (Michael, 2026-12-18).
+  function evenDimCards() {
+    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc'));
+    cs.forEach(function (c) { c.style.minHeight = ''; });
+    var max = 0;
+    cs.forEach(function (c) {
+      var open = c.querySelector('.gr-cbody');
+      max = Math.max(max, c.offsetHeight - (open ? open.offsetHeight : 0));
+    });
+    if (max) cs.forEach(function (c) { c.style.minHeight = Math.ceil(max) + 'px'; });
+  }
+  window.addEventListener('resize', function () { if ($('gradeCards') && $('gradeCards').offsetParent) evenDimCards(); });
+  // Each dimension wears one of the story's tints and a sticker, so the cards look like the rest of SightLift Free (Michael, 2026-12-18).
+  var DIM_LOOK = {
+    Efficiency: ['t1', 'M13 2L4 14h7l-1 8 9-12h-7z'],
+    Sophistication: ['t3', 'M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'],
+    Reuse: ['t4', 'M17 2l3 3-3 3 M4 11V9a4 4 0 0 1 4-4h12 M7 22l-3-3 3-3 M20 13v2a4 4 0 0 1-4 4H4'],
+    Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
+    Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
+  };
+  // All five dimensions in one full-width card: each one's state, its checks as a strip of marks, and a click to its card (Michael, 2026-12-18).
+  function dimOverview(dims) {
+    var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
+    O.setAttribute('aria-label', 'Your five dimensions');
+    var H = el('div', 'gr-over-h');
+    H.appendChild(el('b', null, 'How you’re doing'));
+    O.appendChild(H);
+    dims.forEach(function (d) {
+      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
+      var T = el('button', 'gr-over-t ' + look[0] + ' ' + kind);
+      T.type = 'button';
+      // Greener when nailing it, redder the more there is to fix.
+      T.style.setProperty('--heat', String(Math.min(3, d.fix)));
+      var K = el('span', 'gr-stk sm');
+      K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + look[1] + '"/></svg></i>';
+      T.appendChild(K);
+      var TX = el('span', 'gr-over-x');
+      TX.appendChild(el('b', null, d.name));
+      TX.appendChild(dimPill(d, kind));
+      T.appendChild(TX);
+      var SG = el('span', 'gr-over-seg');
+      d.checks.filter(function (c) { return c.kind !== 'none'; }).forEach(function (c) { SG.appendChild(el('i', c.kind)); });
+      T.appendChild(SG);
+      T.addEventListener('click', function () {
+        // Scroll the window itself, so the card lands just under the sticky title bar rather than behind it.
+        var card = document.querySelector('#gradeCards .gr-card[data-dim="' + d.name + '"]'), bar = document.querySelector('.top');
+        if (!card) return;
+        var y = card.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height : 0) - 12;
+        window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        card.classList.remove('flash');
+        void card.offsetWidth;
+        card.classList.add('flash');
+      });
+      RW.appendChild(T);
+    });
+    O.appendChild(RW);
+    return O;
+  }
+  function dimCard(d) {
+    var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
+    var A = el('article', 'gr-card dimc ' + look[0] + ' ' + kind), H = el('div', 'gr-head'), T = el('div', 'gr-dtext');
+    A.setAttribute('data-dim', d.name);
+    var K = el('div', 'gr-stk');
+    K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + look[1] + '"/></svg></i>';
+    H.appendChild(K);
+    T.appendChild(el('h3', 'gr-dname', d.name));
+    T.appendChild(el('p', 'gr-dline', d.line));
+    H.appendChild(T);
+    H.appendChild(dimPill(d, kind));
+    A.appendChild(H);
+    // A few words on the dimension as a whole, above its checks: how it stands, what goes well, and what to do first.
+    var sm = d.summary;
+    if (sm) {
+      var SM = el('div', 'gr-sum ' + kind);
+      // The one thing to do leads, as an order; what goes well follows, each with a check.
+      if (sm.better) {
+        var BT = el('p', 'gr-sum-do ' + (sm.better.label === 'Check' ? 'look' : 'change'));
+        BT.appendChild(gi('arrow', 'badge'));
+        BT.appendChild(el('b', null, sm.better.text));
+        SM.appendChild(BT);
+      } else {
+        var NV = el('p', 'gr-sum-do strength');
+        NV.appendChild(gi('check', 'badge'));
+        NV.appendChild(el('b', null, sm.verdict));
+        SM.appendChild(NV);
+      }
+      sm.good.forEach(function (t) {
+        var GW = el('p', 'gr-sum-ok');
+        GW.appendChild(gi('check'));
+        GW.appendChild(el('span', null, t));
+        SM.appendChild(GW);
+      });
+      A.appendChild(SM);
+    }
+    // Every check starts closed, so the summary reads first (Michael, 2026-12-18); a click opens one at a time.
+    var open = gradeOpen.hasOwnProperty(d.name) ? gradeOpen[d.name] : '', L = el('div', 'gr-checks');
+    d.checks.forEach(function (c) { L.appendChild(checkRow(d.name, c, checkKey(c) === open)); });
+    A.appendChild(L);
+    return A;
+  }
+  // One check: a row with its title and number, which opens to the chart, what to do, and the page it is judged by.
+  function checkRow(dim, c, open) {
+    var R = el('div', 'gr-check ' + c.kind + (open ? ' open' : '')), b = el('button', 'gr-ctop');
+    b.type = 'button';
+    b.setAttribute('aria-expanded', String(open));
+    b.appendChild(gi(c.kind === 'strength' ? 'check' : c.kind === 'change' ? 'alert' : c.kind === 'look' ? 'look' : 'none', 'badge gr-dot'));
+    b.appendChild(el('span', 'gr-ct', c.title));
+    b.appendChild(el('b', 'gr-cv', c.hero.value));
+    b.insertAdjacentHTML('beforeend', '<svg class="gr-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    b.title = GR_KIND[c.kind] || '';
+    b.addEventListener('click', function () { gradeOpen[dim] = open ? '' : checkKey(c); renderGrade(); });
+    R.appendChild(b);
+    if (open) R.appendChild(checkBody(c));
+    return R;
+  }
+  function checkBody(c) {
+    var A = el('div', 'gr-cbody');
+    // The number the check is about, big, with what it counts beside it.
+    var N = el('div', 'gr-hero');
+    N.appendChild(el('b', null, c.hero.value));
+    N.appendChild(el('span', null, c.hero.label));
+    A.appendChild(N);
+    // What the check counts, in plain words, before any chart.
+    if (c.what) A.appendChild(el('p', 'gr-what', c.what));
+    if (c.chart) A.appendChild(gradeChart(c.chart));
+    // Where it was found: each conversation by name, which opens it (Michael, 2026-12-18: find the one with the key in it).
+    if (c.found && c.found.length) {
+      var FD = el('div', 'gr-found');
+      var FH = el('b', 'gr-lab');
+      FH.appendChild(gi('find'));
+      FH.appendChild(el('span', null, 'Found in'));
+      FD.appendChild(FH);
+      c.found.forEach(function (f) {
+        var grp = el('div', 'gr-fgrp');
+        grp.appendChild(el('span', 'gr-flabel', f.label));
+        var UL = el('ul');
+        f.titles.slice(0, 6).forEach(function (n) {
+          var row = rows[n - 1], li = el('li'), bt = el('button', 'lnk', row ? row.title : 'Conversation ' + n);
+          bt.type = 'button';
+          bt.addEventListener('click', function () { drill({ ns: [n], label: f.label }); });
+          li.appendChild(bt);
+          if (row && row.last) li.appendChild(el('span', null, day(row.last)));
+          UL.appendChild(li);
+        });
+        if (f.titles.length > 6) {
+          var mo = el('li'), mb = el('button', 'lnk', 'and ' + (f.titles.length - 6) + ' more');
+          mb.type = 'button';
+          mb.addEventListener('click', function () { drill({ ns: f.titles, label: f.label }); });
+          mo.appendChild(mb);
+          UL.appendChild(mo);
+        }
+        grp.appendChild(UL);
+        FD.appendChild(grp);
+      });
+      A.appendChild(FD);
+    }
+    // How the number compares: why it is on track, or what typical looks like.
+    if (c.why) {
+      var Y = el('div', 'gr-why');
+      var YH = el('b', 'gr-lab');
+      YH.appendChild(gi('chart'));
+      YH.appendChild(el('span', null, 'Benchmark'));
+      Y.appendChild(YH);
+      Y.appendChild(el('span', null, c.why));
+      A.appendChild(Y);
+    }
+    if (c.next) {
+      var D = el('div', 'gr-next');
+      var DH = el('b', 'gr-lab');
+      DH.appendChild(gi('arrow'));
+      DH.appendChild(el('span', null, c.kind === 'look' ? 'Check this' : 'Do this'));
+      D.appendChild(DH);
+      D.appendChild(el('span', null, c.next.text));
+      A.appendChild(D);
+    }
+    // A check judged only against the person's own counts has no page to link.
+    var Ft = el('div', 'gr-foot');
+    Ft.appendChild(c.source ? outLink(c.source.label, c.source.url) : el('span', null, 'Compared with your own history'));
+    if (c.titles.length) {
+      var b = el('button', 'lnk', 'See the conversations');
+      b.type = 'button';
+      b.addEventListener('click', function () { drill({ ns: c.titles, label: c.name }); });
+      Ft.appendChild(b);
+    }
+    Ft.appendChild(el('span', null, GR_COVER[c.coverage] || ''));
+    A.appendChild(Ft);
+    return A;
+  }
+  // Where the conversations came from, most first: " · Claude Code + Cowork" (Michael, 2026-12-18).
+  function sourceWords(src) {
+    var names = { code: 'Claude Code', cowork: 'Cowork', chat: 'Chat' };
+    var ks = Object.keys(names).filter(function (k) { return src && src[k] > 0; }).sort(function (a, b) { return src[b] - src[a]; });
+    return ks.length ? ' · ' + ks.map(function (k) { return names[k]; }).join(' + ') : '';
+  }
+  // A link out opens in a new tab, never in place of the report.
+  function outLink(text, url) {
+    var a = el('a', null, text);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    return a;
+  }
+  function gradeChart(ch) {
+    var W = el('div', 'gr-chart');
+    if (ch.type === 'meter') {
+      // One share, one bar: the part the card counts, against the whole.
+      var K = el('div', 'gr-meter'), S = el('span', 'gr-' + ch.role);
+      S.style.width = Math.max(1.5, ch.of ? 100 * ch.n / ch.of : 0) + '%';
+      K.appendChild(S);
+      W.appendChild(K);
+      W.appendChild(el('span', 'gr-unit', ch.label));
+    } else if (ch.type === 'connectors') {
+      // Each connector Claude used, what it did, and the person's own mark: safe or unsafe for their work.
+      // The six used most show first, so the card fits a screen; the rest open on a click.
+      var CL = el('div', 'gr-conns' + (connectorsOpen ? ' open' : ''));
+      W.appendChild(CL);
+      ch.rows.forEach(function (r, i) {
+        var R = el('div', 'gr-conn' + (r.mark ? ' ' + r.mark : '') + (i >= 6 ? ' more' : '')), L = el('div', 'gr-conn-l');
+        L.appendChild(el('b', null, r.name));
+        L.appendChild(el('span', null, plural(r.convs, 'conversation', 'conversations') + (r.writes ? ', ' + plural(r.writes, 'change', 'changes') + ' made' : ', read only')));
+        R.appendChild(L);
+        var TG = el('span', 'toggle');
+        [['safe', 'Safe'], ['unsafe', 'Unsafe']].forEach(function (m) {
+          var b = el('button', null, m[1]);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(r.mark === m[0]));
+          b.setAttribute('aria-label', m[1] + ': ' + r.name);
+          b.addEventListener('click', function () { connectorMarks[r.name] = r.mark === m[0] ? '' : m[0]; renderGrade(); });
+          TG.appendChild(b);
+        });
+        R.appendChild(TG);
+        CL.appendChild(R);
+      });
+      if (ch.rows.length > 6) {
+        var mo = el('button', 'lnk gr-conn-all', connectorsOpen ? 'Show fewer' : 'Show all ' + ch.rows.length);
+        mo.type = 'button';
+        mo.addEventListener('click', function () { connectorsOpen = !connectorsOpen; renderGrade(); });
+        W.appendChild(mo);
+      }
+    } else if (ch.type === 'meters') {
+      // Several shares, each its own bar with its count, so the card can hold the model and the thinking level side by side.
+      ch.rows.forEach(function (r) {
+        var R = el('div', 'gr-mrow'), top = el('div', 'gr-mtop'), K3 = el('div', 'gr-meter'), S3 = el('span', 'gr-' + r.role);
+        top.appendChild(el('span', null, r.label));
+        top.appendChild(el('b', null, num(r.n) + ' of ' + num(r.of)));
+        S3.style.width = Math.max(1.5, r.of ? 100 * r.n / r.of : 0) + '%';
+        K3.appendChild(S3);
+        R.appendChild(top);
+        R.appendChild(K3);
+        W.appendChild(R);
+      });
+    } else if (ch.type === 'bands') {
+      // A published spread of people, in bands by share, with the band the person falls in filled and named.
+      if (ch.unit) W.appendChild(el('span', 'gr-unit', ch.unit));
+      var BD = el('div', 'gr-bands'), BL = el('div', 'gr-blabels');
+      ch.bands.forEach(function (bd, i) {
+        var me = i === ch.you, sp = el('span', me ? 'you ' + (ch.role || '') : null, bd.n + '%');
+        sp.style.flex = bd.n + ' 1 0';
+        BD.appendChild(sp);
+        var lb = el('span', me ? 'you' : null, bd.label);
+        lb.style.flex = bd.n + ' 1 0';
+        BL.appendChild(lb);
+      });
+      W.appendChild(BD);
+      W.appendChild(BL);
+      W.appendChild(el('span', 'gr-pin ' + (ch.role || ''), '▲ ' + ch.youLabel));
+    } else if (ch.type === 'scale') {
+      // A share from 0 to 100, with published marks under the line and the person pinned above it.
+      if (ch.unit) W.appendChild(el('span', 'gr-unit', ch.unit));
+      var SC = el('div', 'gr-scale');
+      SC.appendChild(el('div', 'gr-sline'));
+      ch.marks.forEach(function (m, i) {
+        var mk = el('div', 'gr-smark' + (i % 2 ? ' lo' : ''));
+        mk.style.left = Math.min(96, Math.max(4, m.n)) + '%';
+        mk.appendChild(el('i'));
+        mk.appendChild(el('span', null, m.label + ' ' + m.n + '%'));
+        SC.appendChild(mk);
+      });
+      var yu = el('div', 'gr-syou ' + (ch.role || ''));
+      yu.style.left = Math.min(96, Math.max(4, ch.you)) + '%';
+      yu.appendChild(el('span', null, 'You ' + ch.you + '%'));
+      yu.appendChild(el('i'));
+      SC.appendChild(yu);
+      W.appendChild(SC);
+    } else if (ch.type === 'bars') {
+      if (ch.unit) W.appendChild(el('span', 'gr-unit', ch.unit));
+      var max = ch.max || Math.max.apply(null, ch.rows.map(function (r) { return r.n; }).concat([1]));
+      ch.rows.forEach(function (r) {
+        var R = el('div', 'gr-row'), K2 = el('div', 'gr-track'), S2 = el('span', 'gr-' + r.role);
+        R.appendChild(el('span', null, r.label));
+        S2.style.width = Math.max(1.5, 100 * r.n / max) + '%';
+        K2.appendChild(S2);
+        R.appendChild(K2);
+        R.appendChild(el('span', 'gr-val', r.shown || num(r.n) + (r.unit || '')));
+        W.appendChild(R);
+      });
+    } else if (ch.type === 'tiles') {
+      var G = el('div', 'gr-tiles');
+      ch.tiles.forEach(function (t) { var D = el('div', 'gr-tile ' + t.state); D.appendChild(el('b', null, t.value)); D.appendChild(el('span', null, t.label)); G.appendChild(D); });
+      W.appendChild(G);
+      if (ch.unit) W.appendChild(el('span', 'gr-unit', ch.unit));
+      if (ch.strip) {
+        var St = el('div', 'gr-strip');
+        for (var k = 0; k < 12; k++) St.appendChild(el('i', k < ch.strip.filled ? 'on' : null));
+        W.appendChild(St);
+        W.appendChild(el('span', 'gr-unit', ch.strip.label));
+      }
+    }
+    return W;
   }
   function renderSkills(a) {
     var R = list(result.retyped), drafts = skillsOf(a), used = list(result.skillsUsed), S = $('skills'), byK = {}, cov = {};
@@ -3451,7 +4067,7 @@ self.onmessage = async function (ev) {
     var y = function (v) { return T + h - h * v / max; };
     [0, 0.5, 1].forEach(function (f) {
       svg('line', { class: 'grid', x1: L, x2: L + w, y1: y(max * f), y2: y(max * f) }, s);
-      svg('text', { x: L - 6, y: y(max * f) + 3, 'text-anchor': 'end' }, s).textContent = mode === 'share' ? Math.round(100 * f) + '%' : Math.round(max * f);
+      svg('text', { x: L - 6, y: y(max * f) + 3, 'text-anchor': 'end' }, s).textContent = mode === 'share' ? Math.round(100 * f) + '%' : figure(Math.round(max * f));
     });
     // A period the history only partly covers is hatched behind the areas and labeled, as the app marks one.
     var half0 = bks.length > 1 ? w / (bks.length - 1) / 2 : 20, hid = 'hatch-' + (target.id || 'c');
@@ -3481,7 +4097,7 @@ self.onmessage = async function (ev) {
       if (i % every === 0 || i === bks.length - 1) svg('text', { x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === bks.length - 1 ? 'end' : 'middle' }, s).textContent = b.label;
       var half = bks.length > 1 ? w / (bks.length - 1) / 2 : 20;
       var col = svg('rect', { class: 'col', x: x(i) - half, y: T, width: 2 * half, height: h }, s);
-      col.dataset.opens = b.label + (b.part ? ', only partly in your history' : '') + ': ' + plural(totals[i], 'conversation', 'conversations');
+      col.dataset.opens = b.label + (b.part ? ', only partly in your history' : '') + ': ' + amount(totals[i]);
       col.addEventListener('click', function () { onPick(b); });
     });
   }
@@ -3490,11 +4106,11 @@ self.onmessage = async function (ev) {
     var keep = pairs.slice(0, 7).map(function (p) { return p[0]; });
     var series = keep.map(function (k, i) {
       return { label: k, color: colorOf(k, i), values: bks.map(function (b) {
-        return tagged.filter(function (x) { return x[key] === k && x.last >= b.from && x.last <= b.to; }).length; }) };
+        return weigh(tagged.filter(function (x) { return x[key] === k && x.last >= b.from && x.last <= b.to; })); }) };
     });
     if (pairs.length > 7) {
       series.push({ label: 'Everything else', color: OTHER_COLOR, values: bks.map(function (b) {
-        return tagged.filter(function (x) { return keep.indexOf(x[key]) < 0 && x.last >= b.from && x.last <= b.to; }).length; }) });
+        return weigh(tagged.filter(function (x) { return keep.indexOf(x[key]) < 0 && x.last >= b.from && x.last <= b.to; })); }) });
     }
     return { bks: bks, series: series };
   }
@@ -3505,10 +4121,10 @@ self.onmessage = async function (ev) {
   }
   function outputColor(_, i) { return OUTPUT_COLORS[i] || OTHER_COLOR; }
   function drawCharts() {
-    var tp = seriesOf('topic', exploreTopics.map(function (t) { return [t.label, t.rows.length]; }), topicColor);
+    var tp = seriesOf('topic', exploreTopics.map(function (t) { return [t.label, weigh(t.rows)]; }).sort(function (a, b) { return b[1] - a[1]; }), topicColor);
     area($('topicChart'), tp.series, tp.bks, modes.topics, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('topicLegend'), tp.series.map(function (x) { return [x.label, x.color]; }));
-    var outs = countBy(rows, 'output'), op = seriesOf('output', outs, outputColor);
+    var outs = weighBy(rows, 'output'), op = seriesOf('output', outs, outputColor);
     area($('outputChart'), op.series, op.bks, modes.outputs, function (b) { drill({ from: b.from, to: b.to, label: b.label }); });
     legend($('outputLegend'), op.series.map(function (x) { return [x.label, x.color]; }));
     var part = tp.bks.filter(function (b) { return b.part; }).map(function (b) { return b.label; });
@@ -3520,8 +4136,9 @@ self.onmessage = async function (ev) {
     tg.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
-      modes[tg.dataset.mode] = b.dataset.v;
       tg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      if (tg.dataset.mode === 'metric') { metric = b.dataset.v; drawWork(); return; }
+      modes[tg.dataset.mode] = b.dataset.v;
       drawCharts();
     });
   });
@@ -3533,15 +4150,16 @@ self.onmessage = async function (ev) {
     var WT = $('workTeam');
     WT.textContent = '';
     if (topics.length) WT.appendChild(teamNote('Your teammates work on these same topics with AI, each their own way. SightLift shows how every team does it, and which way works best.'));
-    var tagged = rows.filter(function (x) { return x.topic; }), outs = countBy(rows, 'output');
-    var deep = rows.filter(function (x) { return x.complexity === 'Complex' || x.complexity === 'Deep'; }).length;
+    var tagged = rows.filter(function (x) { return x.topic; }), outs = weighBy(rows, 'output');
+    var deep = weigh(rows.filter(function (x) { return x.complexity === 'Complex' || x.complexity === 'Deep'; }));
     var subs = 0;
     topics.forEach(function (t) { subs += t.subs.length; });
     var TL = $('tiles');
     TL.textContent = '';
-    [['Conversations', num(rows.length), 'Claude tagged'], ['Topics', num(topics.length), plural(subs, 'subtopic', 'subtopics')],
-      ['Complex or Deep', pct(deep, rows.filter(function (x) { return x.complexity; }).length) + '%', plural(deep, 'conversation', 'conversations')],
-      ['Made most often', outs.length ? outs[0][0] : 'None yet', outs.length ? plural(outs[0][1], 'conversation', 'conversations') : '']
+    [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'conversation', 'conversations')] : ['Conversations', num(rows.length), 'Claude tagged'],
+      ['Topics', num(topics.length), plural(subs, 'subtopic', 'subtopics')],
+      ['Complex or Deep', pct(deep, weigh(rows.filter(function (x) { return x.complexity; }))) + '%', amount(deep)],
+      [byTokens() ? 'Most tokens went to' : 'Made most often', outs.length ? outs[0][0] : 'None yet', outs.length ? amount(outs[0][1]) : '']
     ].forEach(function (t, i) {
       var d = el('div', 'tile');
       d.appendChild(el('div', 'k', t[0]));
@@ -3552,7 +4170,7 @@ self.onmessage = async function (ev) {
     $('exploreEmpty').hidden = !!tagged.length;
     $('exploreEmpty').textContent = tagged.length ? '' : 'Claude has not tagged your conversations yet, so the charts are empty.';
     drawCharts();
-    var Wk = $('work'), total = tagged.length;
+    var Wk = $('work'), total = weigh(tagged);
     Wk.textContent = '';
     topics.forEach(function (t) {
       addWorkRow(Wk, t.label, t.rows, total, { topic: t.label }, false, t.color);
@@ -3561,13 +4179,15 @@ self.onmessage = async function (ev) {
         if (sr.length && !(t.subs.length === 1 && sl === t.label)) addWorkRow(Wk, sl, sr, total, { topic: t.label, sub: sl }, true);
       });
     });
-    bars($('byComplexity'), C.COMPLEXITY.map(function (k) { return [k, rows.filter(function (x) { return x.complexity === k; }).length]; }),
-      function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; });
-    bars($('byOutput'), outs.slice(0, 10), function (k) { drill({ output: k }); }, outputColor);
-    var wd = [0, 0, 0, 0, 0, 0, 0];
-    Object.keys(result.byDay || {}).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += result.byDay[k]; });
-    bars($('byWeekday'), WEEKDAYS.map(function (d, i) { return [d, wd[i]]; }));
-    bars($('bySource'), Object.keys(result.sources).map(function (k) { return [NAMES[k].replace(/^chat$/, 'Chat'), result.sources[k]]; }));
+    bars($('byComplexity'), C.COMPLEXITY.map(function (k) { return [k, weigh(rows.filter(function (x) { return x.complexity === k; }))]; }),
+      function (k) { drill({ complexity: k }); }, function (k) { return COMPLEX_COLORS[k]; }, figure);
+    bars($('byOutput'), outs.slice(0, 10), function (k) { drill({ output: k }); }, outputColor, figure);
+    var wd = [0, 0, 0, 0, 0, 0, 0], perDay = dayCounts();
+    Object.keys(perDay).forEach(function (k) { wd[(keyDate(k).getDay() + 6) % 7] += perDay[k]; });
+    bars($('byWeekday'), WEEKDAYS.map(function (d, i) { return [d, wd[i]]; }), null, null, figure);
+    bars($('bySource'), Object.keys(result.sources).map(function (k) {
+      return [NAMES[k].replace(/^chat$/, 'Chat'), byTokens() ? weigh(rows.filter(function (x) { return x.source === k; })) : result.sources[k]]; }), null, null, figure);
+    metricWords();
   }
   function addWorkRow(T, label, items, total, pick, sub, color) {
     var tr = el('tr', sub ? 'subrow' : ''), td1 = el('td'), td2 = el('td', 'n'), td3 = el('td', 'n'), td4 = el('td'), td5 = el('td');
@@ -3577,8 +4197,8 @@ self.onmessage = async function (ev) {
     b.addEventListener('click', function () { drill(pick); });
     b.dataset.opens = label + ': ' + plural(items.length, 'conversation', 'conversations');
     td1.appendChild(b);
-    td2.textContent = num(items.length);
-    td3.textContent = pct(items.length, total) + '%';
+    td2.textContent = figure(weigh(items));
+    td3.textContent = pct(weigh(items), total) + '%';
     var seg = el('div', 'seg mini');
     var known = segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
     [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
@@ -4279,7 +4899,7 @@ self.onmessage = async function (ev) {
     slideCache = {};
     if (!snapBroken) {
       (storyOpen ? story : storySlides()).forEach(function (x, i) {
-        if (!x.end && !x.pitch) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
+        if (!x.end && !x.pitch && !x.private) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
       });
     } else {
       cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
@@ -4728,16 +5348,18 @@ self.onmessage = async function (ev) {
     }
     moment('shipped');
     moment('thanks');
-    var cost = costSlide();
-    if (cost) out.push(cost);
+    // The one change the grade puts first, or where the person is ahead, from "Get more from Claude"; the old spend screen when the grade has neither.
+    var gs = gradeSlide() || costSlide();
+    if (gs) out.push(gs);
     // The last screen names the skill to make, and says the report shows how.
     var sk = skillsOf(answer)[0];
     if (sk) out.push({ kicker: 'The skill you need', big: sk.say ? 'A skill for “' + sk.say + '”' : 'A skill called ' + sk.name,
       line: '(Keep going. Your report shows how to make it.)', tone: 4, id: 'skill' });
     // Then the pitch, said once and loud: the person's own repeat work, and what SightLift does with work like it for a team.
     // It is a screen of the story but not of the person's work, so Share and the story's text leave it out.
-    out.push({ kicker: 'Now picture your whole team', line: pitchTask(), pitch: true, tone: 4, id: 'team',
-      big: 'We automate work like this for your whole team, with agents.' });
+    // It thanks the person, then says what SightLift does for a company, in the words of sightlift.ai's homepage (Michael, 2026-12-17).
+    out.push({ kicker: 'Thanks for using SightLift Free', line: pitchTask(), pitch: true, tone: 4, id: 'team',
+      big: 'Now make every team AI-native.' });
     // The last screen says what this was: SightLift's own read of AI work, free and for one person.
     out.push({ kicker: 'That’s your story', big: 'Your report is ready.', about: true, end: true, tone: 3, id: 'about' });
     return out;
@@ -4769,13 +5391,49 @@ self.onmessage = async function (ev) {
   }
   // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
   function storyText() {
-    var L = storySlides().filter(function (x) { return !x.end && !x.pitch; }).map(function (x) {
+    var L = storySlides().filter(function (x) { return !x.end && !x.pitch && !x.private; }).map(function (x) {
       var t = (x.hero ? x.hero + ' ' : '') + x.big.replace(/[.]$/, '');
       // A period goes inside a closing quotation mark.
       t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
       return (x.id === 'intro' ? 'My work with AI' : x.kicker) + ': ' + t;
     });
     return L.concat(['', 'From SightLift Free, which read my own Claude history in my own account: ' + C.SITE]).join('\n');
+  }
+  // The grade's screen draws its number: a share as one long bar, a weekday as twelve squares, a comparison as two bars.
+  function storyArt(a) {
+    var W = el('div', 'st-art');
+    if (a.type === 'meter') {
+      var M = el('div', 'st-meter'), i = el('i');
+      i.style.setProperty('--w', Math.max(2, Math.round(100 * a.share)) + '%');
+      M.appendChild(i);
+      W.appendChild(M);
+      if (a.label) W.appendChild(el('small', null, a.label));
+    } else if (a.type === 'strip') {
+      var S = el('div', 'st-strip');
+      for (var k = 0; k < 12; k++) { var q = el('i', k < a.filled ? 'on' : null); q.style.setProperty('--q', k); S.appendChild(q); }
+      W.appendChild(S);
+      if (a.label) W.appendChild(el('small', null, a.label));
+    } else if (a.type === 'bars') {
+      var max = a.max || Math.max.apply(null, a.rows.map(function (r) { return r.n; }).concat([1]));
+      a.rows.forEach(function (r) {
+        var R = el('div', 'st-pair'), b = el('i', r.hi ? 'hi' : null), t = el('div');
+        b.style.setProperty('--w', Math.max(2, Math.round(100 * r.n / max)) + '%');
+        t.appendChild(b);
+        R.appendChild(el('span', null, r.label));
+        R.appendChild(t);
+        R.appendChild(el('span', null, r.shown));
+        W.appendChild(R);
+      });
+    }
+    return W;
+  }
+  // A change is the person's to act on, not to post: its screen stays out of Share and the story's text. A strength can go in both.
+  function gradeSlide() {
+    var g = C.grade(result, answer, connectorMarks), c = g.top, change = true;
+    if (!c) { c = g.best; change = false; }
+    if (!c) return null;
+    return { kicker: change ? 'One thing to change' : 'Where you are ahead', hero: c.story.hero, big: c.story.big, line: c.story.line,
+      art: c.story.art, tone: change ? 2 : 5, id: 'grade', private: change };
   }
   function costSlide() {
     var w = saverWords();
@@ -4827,10 +5485,11 @@ self.onmessage = async function (ev) {
       B.appendChild(pic);
       if (x.line) B.appendChild(el('div', 'st-pitch-you', x.line));
       var ph = el('div', 'st-big long');
-      ph.appendChild(document.createTextNode('We automate work like this for your whole team, '));
-      ph.appendChild(el('em', null, 'with agents.'));
+      ph.appendChild(document.createTextNode('Now make every team '));
+      ph.appendChild(el('em', null, 'AI-native.'));
       B.appendChild(ph);
-      var pgo = el('a', 'pitch-go', 'Book a call today →');
+      B.appendChild(el('p', 'st-pitch-p', 'SightLift scores every team on five dimensions: efficiency, sophistication, reuse, adoption and governance. Then it helps you turn repeat work into skills and agents.'));
+      var pgo = el('a', 'pitch-go', 'Book a demo →');
       pgo.href = 'https://sightlift.ai/?src=work-with-ai#demo';
       pgo.target = '_blank';
       pgo.rel = 'noopener noreferrer';
@@ -4860,6 +5519,7 @@ self.onmessage = async function (ev) {
         B.appendChild(el('div', 'st-punch', x.line.slice(cut)));
       } else B.appendChild(el('div', 'st-line', x.line));
     }
+    if (x.art) B.appendChild(storyArt(x.art));
     if (x.list) {
       var Ls = el('div', 'st-list');
       x.list.forEach(function (it, q) {
@@ -5966,7 +6626,8 @@ self.onmessage = async function (ev) {
   if (filled && filled.read && filled.read.conversations) {
     filledPage = true;
     render(filled.read, { failed: filled.failed || 0 });
-    document.querySelector('.rail-foot').hidden = true;
+    // A filled page cannot add history or start over, but it still plays its story.
+    document.querySelectorAll('.rail-foot [data-act="more"], .rail-foot #again').forEach(function (b) { b.hidden = true; });
     if (filled.claude) renderAnswer(filled.claude);
     $('foot').textContent += filled.claude && list(filled.claude.topics).length
       ? ' Claude wrote the topics, tags, skills, and highlights in your own conversation, and it can get them wrong.'
@@ -5985,7 +6646,7 @@ self.onmessage = async function (ev) {
     played = false;
     render(made.read, { failed: 0 });
     renderAnswer(made.claude || null);
-    $('span').textContent = 'Example · ' + plural(made.read.conversations, 'conversation', 'conversations');
+    $('span').textContent = 'Example · ' + plural(made.read.conversations, 'conversation', 'conversations') + sourceWords(made.read.sources);
     $('foot').textContent = 'This is a made-up history. Start over to read your own.';
     $('ctaHow').textContent = 'To bring it to your team, visit sightlift.ai.';
   });
