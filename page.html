@@ -668,18 +668,27 @@ tr.pick td { background: var(--track); }
 .ov-subs { margin: 4px 0 6px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.6); border-left: 5px solid var(--c); max-width: 640px; }
 .ov-sub { display: grid; grid-template-columns: minmax(110px, 1.2fr) 2fr auto; gap: 12px; align-items: center; font-size: 14px; padding: 4px 0; }
 .ov-sub > span:last-child { color: #6B6357; font-size: 13px; white-space: nowrap; }
-.sk-intro { background: #EEF0FA; border-radius: 12px; padding: 16px 20px; margin: 4px 0 16px; }
-.sk-intro p { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
-.sk-intro-team { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(76,92,138,.25); }
-.sk-intro-team p { margin: 0; flex: 1 1 300px; font-size: 15px; }
+.sk-intro { background: #EEF0FA; border-radius: 12px; padding: 14px 18px; margin: 4px 0 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
+.sk-lede { margin: 0; flex: 1 1 220px; font-size: 16px; font-weight: 800; line-height: 1.3; }
+/* How a skill gets made, as four icons joined by arrows rather than numbered sentences (Michael, 2026-12-18). */
+.sk-flow { margin: 0; padding: 0; list-style: none; display: flex; align-items: flex-start; gap: 6px; flex: 0 1 auto; }
+.sk-flow li { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; position: relative; }
+.sk-flow li + li::before { content: ""; position: absolute; top: 19px; left: -14px; width: 16px; height: 2px; background: #9AA6D6; }
+.sk-flow i { width: 40px; height: 40px; border-radius: 12px; background: #FFFFFF; display: grid; place-items: center; box-shadow: 0 6px 14px -8px rgba(43,39,34,.4); }
+.sk-flow li:last-child i { background: #2F9A5C; }
+.sk-flow svg { width: 22px; height: 22px; fill: none; stroke: #4C5C8A; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sk-flow li:last-child svg { stroke: #FFFFFF; stroke-width: 2.6; }
+@media (max-width: 760px) { .sk-flow li { width: 70px; } }
+/* The team offer, as a green bar between the skill cards. */
+.sk-bar { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: #2E6E66; color: #FFFFFF; }
+.sk-bar p { margin: 0; flex: 1 1 260px; font-size: 15.5px; font-weight: 700; line-height: 1.35; }
+.sk-bar .sk-team-ico { background: rgba(255,255,255,.16); }
+.sk-bar .sk-team-go { background: #FFFFFF; color: #2E6E66; }
+.sk-bar .sk-team-go:hover { background: #E9F4F1; }
 .sk-team-ico { flex: none; width: 38px; height: 38px; border-radius: 50%; background: #2E6E66; display: grid; place-items: center; }
 .sk-team-ico svg { width: 22px; height: 22px; fill: none; stroke: #FFFFFF; stroke-width: 1.8; stroke-linecap: round; }
 .sk-team-go { flex: none; background: #2E6E66; color: #FFFFFF; font-size: 14px; font-weight: 700; text-decoration: none; padding: 9px 16px; border-radius: 999px; white-space: nowrap; }
 .sk-team-go:hover { background: #24584F; }
-.sk-intro ol { margin: 0; padding: 0; list-style: none; counter-reset: st; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.sk-intro li { counter-increment: st; font-size: 13.5px; line-height: 1.35; display: flex; gap: 8px; }
-.sk-intro li::before { content: counter(st); flex: none; width: 22px; height: 22px; border-radius: 50%; background: #4C5C8A; color: #FFFFFF; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
-@media (max-width: 760px) { .sk-intro ol { grid-template-columns: minmax(0, 1fr); } }
 .sk-exk { margin-top: 10px; }
 .ov-sub-d { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: #4A443B; max-width: 62ch; }
 .ov-sub-k { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6B6357; margin: 2px 0 4px; }
@@ -1278,9 +1287,7 @@ tr.pick td { background: var(--track); }
 .rail-head { padding: 4px 8px 14px; }
 .rail-head b { display: flex; align-items: center; gap: 7px; font-size: 16px; letter-spacing: -.01em; }
 .rail-head .mk { width: 22px; height: 22px; }
-/* The wordmark's Free wears a rainbow (Michael, 2026-12-18). */
-em.free { font-style: normal; font-weight: 900; background: linear-gradient(90deg, #E8403C, #F08A24, #E9B824, #3FB872, #3D8FD9, #8A5CD6);
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
+em.free { font-style: normal; }
 .rail-head span { margin-top: 2px; font-weight: 600; }
 .rail .nav { --c: var(--accent); gap: 11px; padding: 6px 10px 6px 6px; border-radius: 12px; color: var(--text); font: 600 14px var(--sans);
   transition: background .15s, transform .15s, box-shadow .15s; }
@@ -1363,6 +1370,7 @@ em.free { font-style: normal; font-weight: 900; background: linear-gradient(90de
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
+.gr-over-line { margin: 0 0 12px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
 .gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
 .gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
@@ -1594,7 +1602,7 @@ em.free { font-style: normal; font-weight: 900; background: linear-gradient(90de
 :root[data-theme="dark"] .ov-ex li, :root[data-theme="dark"] .ov-sub-d { color: #D9D0C2; }
 :root[data-theme="dark"] .ov-subs { background: rgba(0,0,0,.2); }
 :root[data-theme="dark"] .ov-t { background: var(--panel); color: var(--text); }
-:root[data-theme="dark"] .sk-intro { background: var(--ink-b); } :root[data-theme="dark"] .sk-intro-team { border-top-color: rgba(251,248,242,.18); }
+:root[data-theme="dark"] .sk-intro { background: var(--ink-b); }
 :root[data-theme="dark"] .used-c { background: var(--panel); } :root[data-theme="dark"] .uc-sw.now, :root[data-theme="dark"] .uc-now { background: #F5B26B; } :root[data-theme="dark"] .uc-sw.old, :root[data-theme="dark"] .uc-old { background: #7A5330; } :root[data-theme="dark"] .uc-name .used-tr.up { color: var(--g-hi); } :root[data-theme="dark"] .used-c .used-n { background: var(--ink-o2); color: var(--o-hi); }
 :root[data-theme="dark"] #pane-skills .sk { background: #33281F; } :root[data-theme="dark"] #pane-skills .sk-then { background: var(--panel); }
 :root[data-theme="dark"] .sk-count, :root[data-theme="dark"] .dt th.on .dh, :root[data-theme="dark"] .headrow .pop-ex:hover { color: var(--o-hi); }
@@ -1655,7 +1663,7 @@ em.free { font-style: normal; font-weight: 900; background: linear-gradient(90de
   :root:not([data-theme="light"]) .ov-ex li, :root:not([data-theme="light"]) .ov-sub-d { color: #D9D0C2; }
   :root:not([data-theme="light"]) .ov-subs { background: rgba(0,0,0,.2); }
   :root:not([data-theme="light"]) .ov-t { background: var(--panel); color: var(--text); }
-  :root:not([data-theme="light"]) .sk-intro { background: var(--ink-b); } :root:not([data-theme="light"]) .sk-intro-team { border-top-color: rgba(251,248,242,.18); }
+  :root:not([data-theme="light"]) .sk-intro { background: var(--ink-b); }
   :root:not([data-theme="light"]) .used-c { background: var(--panel); } :root:not([data-theme="light"]) .uc-sw.now, :root:not([data-theme="light"]) .uc-now { background: #F5B26B; } :root:not([data-theme="light"]) .uc-sw.old, :root:not([data-theme="light"]) .uc-old { background: #7A5330; } :root:not([data-theme="light"]) .uc-name .used-tr.up { color: var(--g-hi); } :root:not([data-theme="light"]) .used-c .used-n { background: var(--ink-o2); color: var(--o-hi); }
   :root:not([data-theme="light"]) #pane-skills .sk { background: #33281F; } :root:not([data-theme="light"]) #pane-skills .sk-then { background: var(--panel); }
   :root:not([data-theme="light"]) .sk-count, :root:not([data-theme="light"]) .dt th.on .dh, :root:not([data-theme="light"]) .headrow .pop-ex:hover { color: var(--o-hi); }
@@ -1946,14 +1954,13 @@ em.free { font-style: normal; font-weight: 900; background: linear-gradient(90de
         <h2>Skill opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
         <p class="sub" id="skillSub"></p>
         <div class="sk-intro" id="skillIntro" hidden>
-          <p><b>A skill is a saved set of steps Claude follows each time you do a task, so you never explain it again.</b> Claude makes each one with you, and saves it only once you say it is right.</p>
-          <ol id="skillSteps"><li>Copy a skill’s instructions.</li><li>Paste them into a new Claude conversation.</li>
-            <li>Claude reads those conversations and writes the skill.</li><li>Check it, and Claude saves it for next time.</li></ol>
-          <div class="sk-intro-team">
-            <span class="sk-team-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c.5-.1 1-.2 1.5-.2 2.6 0 4.5 1.8 4.5 4.6"/></svg></span>
-            <p><b>We build, run, and maintain agents and skills like these for your whole team.</b> (This was the free version, Copy buttons and all.)</p>
-            <a class="sk-team-go" href="https://sightlift.ai/?src=work-with-ai#demo" target="_blank" rel="noopener noreferrer">Book a call today →</a>
-          </div>
+          <p class="sk-lede">Save it once. Claude does it your way every time.</p>
+          <ol class="sk-flow" id="skillSteps">
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></i><span>Copy</span></li>
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span>Paste into Claude</span></li>
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></i><span>Claude writes it</span></li>
+            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>You approve</span></li>
+          </ol>
         </div>
         <div id="skills"></div>
         <p class="note" id="skillHow"></p>
@@ -3460,10 +3467,22 @@ self.onmessage = async function (ev) {
     Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
+  // One line on all five, a little cheeky, counted by the dimensions with nothing to fix (Michael, 2026-12-18).
+  function overLine(dims) {
+    var good = dims.filter(function (d) { return !d.fix; }).length, n = dims.length, fixes = dims.reduce(function (t, d) { return t + d.fix; }, 0);
+    var W = ['None', 'One', 'Two', 'Three', 'Four', 'Five'], w = function (k) { return W[k] || String(k); };
+    var fx = fixes === 1 ? 'One quick fix' : w(fixes).replace(/^\w/, function (c) { return c; }) + ' quick fixes';
+    if (good === n) return w(n) + ' for ' + w(n).toLowerCase() + '. Claude should be taking notes from you.';
+    if (good === n - 1) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on. ' + fx + ' from a clean sweep.';
+    if (good >= Math.ceil(n / 2)) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on. ' + fx + ' from Claude whisperer status.';
+    if (good) return w(good) + ' of ' + w(n).toLowerCase() + ' spot on, and easy wins in the rest.';
+    return 'Easy wins everywhere. Start with the first one below.';
+  }
   // All five dimensions in one full-width card: each one's state, its checks as a strip of marks, and a click to its card (Michael, 2026-12-18).
   function dimOverview(dims) {
     var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
     O.setAttribute('aria-label', 'Your five dimensions');
+    O.appendChild(el('p', 'gr-over-line', overLine(dims)));
     dims.forEach(function (d) {
       var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
       var T = el('button', 'gr-over-t ' + look[0] + ' ' + kind);
@@ -3756,6 +3775,17 @@ self.onmessage = async function (ev) {
     }
     return W;
   }
+  function skillBar() {
+    var B = el('div', 'sk-bar');
+    B.insertAdjacentHTML('beforeend', '<span class="sk-team-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c.5-.1 1-.2 1.5-.2 2.6 0 4.5 1.8 4.5 4.6"/></svg></span>');
+    B.appendChild(el('p', null, 'We build and run skills like these for your whole team.'));
+    var A = el('a', 'sk-team-go', 'Book a call today →');
+    A.href = 'https://sightlift.ai/?src=work-with-ai#demo';
+    A.target = '_blank';
+    A.rel = 'noopener noreferrer';
+    B.appendChild(A);
+    return B;
+  }
   function renderSkills(a) {
     var R = list(result.retyped), drafts = skillsOf(a), used = list(result.skillsUsed), S = $('skills'), byK = {}, cov = {};
     drafts.forEach(function (d) { if (d.k && !byK[d.k]) byK[d.k] = d; });
@@ -3770,6 +3800,8 @@ self.onmessage = async function (ev) {
     var tasks = repeatedTasks().slice(0, Math.max(0, 3 - drafts.length));
     tasks.forEach(function (t) { S.appendChild(taskCard(t)); });
     $('skillIntro').hidden = !S.childNodes.length;
+    // The team offer sits as a green bar after the second skill, or after the last when there are fewer (Michael, 2026-12-18).
+    if (S.childNodes.length) S.insertBefore(skillBar(), S.childNodes[2] || null);
     // The copy-and-paste steps sit above the cards whenever one of them builds from a copied ask.
     $('skillSteps').hidden = !tasks.length && !R.some(function (re, i) { return !byK[i + 1] && !cov[i + 1]; });
     var U = $('used'), years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
@@ -3792,10 +3824,8 @@ self.onmessage = async function (ev) {
     sched.forEach(function (t) { SC.appendChild(schedCard(t, years)); });
     $('schedBox').hidden = !sched.length;
     $('skillPanel').hidden = !S.childNodes.length;
-    say('skillSub', S.childNodes.length ? 'The work you repeat most, and the skill Claude could make for each.' : '');
-    $('skillHow').textContent = !drafts.length ? ''
-      : filledPage ? 'Claude also offers these in the conversation where you ran this. Nothing is saved until you say so.'
-        : 'Claude makes each skill with you, and saves it only once you say it is right.';
+    say('skillSub', '');
+    $('skillHow').textContent = drafts.length && filledPage ? 'Claude also offers these in the conversation where you ran this. Nothing is saved until you say so.' : '';
   }
 
   // The step from one person to a team, set where the person is looking at their own work: one line and the demo link.

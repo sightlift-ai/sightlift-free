@@ -263,6 +263,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
   assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
+  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /of five spot on|five for five|Easy wins/i, 'one line sums up all five');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
   for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
     assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
@@ -516,6 +517,10 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   await o.f.click('.rail .nav[data-tab="skills"]');
   const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
   assert.equal(await typed.count(), 1, 'the retyped request has its card');
+  // The team offer is a green bar after the second skill, and the intro is icons, not paragraphs (Michael, 2026-12-18).
+  assert.equal(await o.f.locator('#skills .sk-bar').count(), 1);
+  assert.equal(await o.f.locator('#skills > :nth-child(3)').getAttribute('class'), 'sk-bar');
+  assert.equal(await o.f.locator('#skillIntro .sk-team-go').count(), 0, 'no call to action in the intro');
   for (const card of await o.f.locator('#skills .sk').all()) {
     assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
   }
