@@ -399,11 +399,14 @@ test('the story plays every screen, and its one thing to change names its source
   assert.ok(grade, 'the example has the grade\'s screen');
   assert.equal(art, 1, 'the grade\'s screen draws its number');
   assert.doesNotMatch(grade, /Source|spend/i, 'it names no source, and says tokens, not spend');
-  // The CTA thanks the person and says what SightLift does, as sightlift.ai does (Michael, 2026-12-17).
-  const cta = seen.find((s) => /Thanks for using SightLift Free/.test(s));
-  assert.match(cta, /Now make every team AI-native\./);
-  assert.match(cta, /five dimensions: efficiency, sophistication, reuse, adoption and governance/);
-  assert.match(cta, /Book a demo/);
+  // One pitch, on the last screen, after the payoff (Tim, 2026-12-18): it thanks the person and says what SightLift does for a team.
+  const cta = seen.filter((s) => /AI-native|Book a/.test(s));
+  assert.equal(cta.length, 1, 'the story pitches once');
+  assert.equal(cta[0], seen[seen.length - 1], 'on its last screen');
+  assert.match(cta[0], /Thanks for using SightLift Free/);
+  assert.match(cta[0], /Now make every team AI-native\./);
+  assert.match(cta[0], /same five dimensions/);
+  assert.match(cta[0], /You asked Claude for /, 'led by the person\'s own repeat work');
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
   // Alex (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
   const at = seen.findIndex((s) => /^How you stack up/.test(s));
