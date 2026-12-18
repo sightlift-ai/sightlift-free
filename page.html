@@ -6892,7 +6892,7 @@ self.onmessage = async function (ev) {
     $('foot').textContent += filled.claude && list(filled.claude.topics).length
       ? ' Claude wrote the topics, tags, skills, and highlights in your own conversation, and it can get them wrong.'
       : ' The topics come from your conversation titles, sorted on this page.';
-    $('foot').textContent += ' A read takes about four minutes and counts toward your own Claude usage.';
+    $('foot').textContent += ' A read takes up to five minutes, longer the more you use Claude, and counts toward your own Claude usage.';
     $('ctaHow').textContent = 'Say “introduce me to SightLift” in the conversation where you ran this, ' +
       'and Claude writes the note with you, from only what you choose to share.';
   }

@@ -14,7 +14,7 @@ Show me my work with AI. Run `npx -y @sightlift/free@0.0.25 work-with-ai instruc
 ```
 
 Claude asks before it reads anything.
-A read takes about four minutes and counts toward your own Claude usage.
+A read takes up to five minutes, longer the more you use Claude, and counts toward your own Claude usage.
 In Claude Code, Claude offers to save the read as a skill, so next time you only say "update my work with AI."
 In chat and Cowork, paste the same line again to run it again.
 
