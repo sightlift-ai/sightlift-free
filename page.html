@@ -5243,6 +5243,7 @@ self.onmessage = async function (ev) {
       ? (sc && sc.kind === 'moment' ? MOMENT_NOTES[sc.m.from]
         : sc && sc.kind === 'summary' ? 'This picture shows ' + HOLDS() + '. Nothing from your conversations is on it.'
         : card.x.id === 'skill' ? 'Claude named this skill from your conversations. Read it before you post it.'
+        : card.x.id === 'phrases' ? 'This picture quotes words you typed. Read it before you post it.'
         : card.x.list ? 'This picture shows the titles of some of your conversations. Read it before you post it.'
         : MOMENT_NOTES.counts)
       : card.kind === 'summary' && chosen().length
@@ -5580,6 +5581,16 @@ self.onmessage = async function (ev) {
     }
     return out;
   }
+  // Up to three phrases the person typed in three or more conversations each, as bars; none when fewer than two.
+  function phraseSlide() {
+    var ps = (result.phrases || []).filter(function (p) { return p.conversations >= 3; }).slice(0, 3);
+    if (ps.length < 2) return null;
+    return { kicker: 'In your own words', big: 'Phrases you keep typing', id: 'phrases', tone: 1,
+      line: 'Anything you type this often could be a skill.',
+      list: ps.map(function (p) {
+        return { label: '“' + p.shown + '”', share: p.conversations / ps[0].conversations, note: plural(p.conversations, 'conversation', 'conversations') };
+      }) };
+  }
   function storySlides() {
     var r = result, out = [], s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4);
     var tps = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic'),
@@ -5609,6 +5620,9 @@ self.onmessage = async function (ev) {
         card: { kind: 'moment', m: m, tone: toneAt(at) } });
       at += 1;
     }
+    // The phrases the person keeps typing, which Tim (2026-12-18) called the best part of the report: true, his, and a skill to make.
+    var ph = phraseSlide();
+    if (ph) out.push(ph);
     // One moment, the one that made people laugh; commits and the other counts stay in the report (Alex, 2026-12-17).
     moment('thanks');
     // Then the grade, the perspective Alex asked for: how the person stacks up on the five dimensions, in one line and five tiles.

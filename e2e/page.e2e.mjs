@@ -399,6 +399,10 @@ test('the story plays every screen, and its one thing to change names its source
   assert.ok(grade, 'the example has the grade\'s screen');
   assert.equal(art, 1, 'the grade\'s screen draws its number');
   assert.doesNotMatch(grade, /Source|spend/i, 'it names no source, and says tokens, not spend');
+  // The phrases the person keeps typing are in the story (Tim, 2026-12-18), quoted, with how many conversations each.
+  const ph = seen.find((s) => /^In your own words/.test(s));
+  assert.ok(ph, 'the story has the phrases screen');
+  assert.match(ph, /“call transcript into CRM notes”\s*7 conversations/);
   // One pitch, on the last screen, after the payoff (Tim, 2026-12-18): it thanks the person and says what SightLift does for a team.
   const cta = seen.filter((s) => /AI-native|Book a/.test(s));
   assert.equal(cta.length, 1, 'the story pitches once');
