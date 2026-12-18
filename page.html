@@ -1371,6 +1371,12 @@ em.free { font-style: normal; }
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
+.gr-card.gr-cta { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; padding: 24px; border: 0; border-radius: 18px;
+  background: #2E6E66; color: #FFFFFF; box-shadow: 0 18px 34px -26px rgba(43,39,34,.45); }
+.gr-cta .sk-team-ico { width: 46px; height: 46px; background: rgba(255,255,255,.16); } .gr-cta .sk-team-ico svg { width: 26px; height: 26px; }
+.gr-cta-h { margin: 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: #FFFFFF; }
+.gr-cta-p { margin: 0; font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.88); }
+.gr-cta .sk-team-go { background: #FFFFFF; color: #2E6E66; } .gr-cta .sk-team-go:hover { background: #E9F4F1; }
 .gr-over-line { margin: 0 0 12px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
 .gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
@@ -3450,6 +3456,8 @@ self.onmessage = async function (ev) {
     // One card for each dimension of SightLift's AI-Use Score, holding its checks (Michael, 2026-12-18).
     if (g.dims.length) B.appendChild(dimOverview(g.dims));
     g.dims.forEach(function (d) { B.appendChild(dimCard(d)); });
+    // The sixth card: the same five dimensions, for the person's whole team (Michael, 2026-12-18).
+    if (g.dims.length) B.appendChild(teamStackCard());
     requestAnimationFrame(evenDimCards);
     var chatOnly = result && !result.sources.code && !result.sources.cowork;
     // The tab is how the person stacks up, whatever it finds (Michael, 2026-12-18).
@@ -3460,9 +3468,21 @@ self.onmessage = async function (ev) {
     railShow('grade', g.cards.length > 0);
   }
   function checkKey(c) { return c.id + '|' + c.title; }
+  function teamStackCard() {
+    var A = el('article', 'gr-card gr-cta');
+    A.insertAdjacentHTML('beforeend', '<span class="sk-team-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 19.5c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c.5-.1 1-.2 1.5-.2 2.6 0 4.5 1.8 4.5 4.6"/></svg></span>');
+    A.appendChild(el('h3', 'gr-cta-h', 'See how your team stacks up.'));
+    A.appendChild(el('p', 'gr-cta-p', 'SightLift shows every team on these same five dimensions, and what would lift each one.'));
+    var go = el('a', 'sk-team-go', 'Book a call today →');
+    go.href = 'https://sightlift.ai/?src=work-with-ai#demo';
+    go.target = '_blank';
+    go.rel = 'noopener noreferrer';
+    A.appendChild(go);
+    return A;
+  }
   // Every dimension card starts at the height of the tallest closed one; an opened check grows its own card alone (Michael, 2026-12-18).
   function evenDimCards() {
-    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc'));
+    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc, #gradeCards .gr-cta'));
     cs.forEach(function (c) { c.style.minHeight = ''; });
     var max = 0;
     cs.forEach(function (c) {

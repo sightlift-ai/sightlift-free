@@ -280,6 +280,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // Every dimension card starts at one height.
   const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
   assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
+  assert.match(await o.f.textContent('#gradeCards .gr-cta'), /See how your team stacks up/, 'the sixth card is the team offer');
   const adoption = o.f.locator('[data-dim="Adoption"]');
   await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
