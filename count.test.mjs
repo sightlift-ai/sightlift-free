@@ -1098,3 +1098,35 @@ test('a scheduled task says when it runs from its newest runs, late runs and all
   // Every day, a few runs late.
   assert.equal(words(on([0, 1, 2, 3, 4, 5, 6], 20, 7, 4, (i) => (i % 5 === 0 ? 14 : 0))), 'Around 7:04 am');
 });
+
+test('each automation says what to check: a stop, a folder the person left, or its share of the spend, and never the same advice twice', () => {
+  const store = C.newStore();
+  const day = 864e5;
+  const run = (id, name, at, cwd, model, tokens) => {
+    const s = { ...C.newSession(id, 'code'), scheduled: name, runAt: at, cwd };
+    s.usage.set('m' + id, { model, ts: at, input: tokens, output: tokens / 10, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0, cacheWrite5m: 0 });
+    store.sessions.set(id, s);
+  };
+  // A task in a folder the person left in September, on Opus, taking most of the spend.
+  for (let i = 0; i < 20; i++) run('a' + i, 'stock-check', NOW - i * day - 3600e3, 'stocks', 'claude-opus-5-5', 400000);
+  // A task that stopped in August.
+  for (let i = 0; i < 6; i++) run('b' + i, 'old-digest', NOW - (120 + i) * day, 'work', 'claude-sonnet-5', 20000);
+  // A cheap one in the folder the person still works in, on Opus too.
+  for (let i = 0; i < 20; i++) run('c' + i, 'inbox-sort', NOW - i * day - 7200e3, 'work', 'claude-opus-5-5', 30000);
+  // The person's own work: in work this week, and in stocks last on Sep 1.
+  const own = (id, at, cwd) => {
+    const s = { ...C.newSession(id, 'code'), cwd };
+    s.prompts.push({ text: 'Look over this and tell me what you think of it ' + id, ts: at, words: 10 });
+    store.sessions.set(id, s);
+  };
+  own('o1', NOW - 2 * day, 'work');
+  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'stocks');
+  const r = C.finish(store, NOW);
+  const by = Object.fromEntries(r.automated.groups.map((g) => [g.name, g.checks]));
+  const stock = by['Stock check'].map((c) => c.kind);
+  assert.deepEqual(stock, ['left', 'model'], 'the stock check runs where the person left, and takes most of the spend on Opus');
+  assert.match(by['Stock check'][0].say, /still runs in stocks, where your own last work was on Sep 1/);
+  assert.match(by['Stock check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
+  assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
+  assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
+});

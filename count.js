@@ -236,7 +236,7 @@
   }
 
   function newSession(id, source) {
-    return { id: id, source: source || 'code', cowork: '', custom: '', meta: '', ai: '', summary: '', agent: '', scheduled: '', runAt: 0,
+    return { id: id, source: source || 'code', cowork: '', custom: '', meta: '', ai: '', summary: '', agent: '', scheduled: '', runAt: 0, cwd: '',
       steps: 0, prompts: [], replies: [], n: 0, opening: '', openingWords: 0, skills: [], sent: 0, auto: false, launch: false,
       usage: new Map(), tools: [], effort: {}, compacts: 0, plan: 0, refused: 0, refusedBy: {}, stops: 0, sensitive: {} };
   }
@@ -330,6 +330,8 @@
       return;
     }
     if (head.indexOf('"isSidechain":true') >= 0) return;
+    // The folder the session ran in, by its last name only, so an automation can be checked against the person's own work there.
+    if (!sess.cwd) { var cw = /"cwd":"([^"]{1,400})"/.exec(head); if (cw) sess.cwd = cw[1].split(/[\\/]+/).filter(Boolean).pop() || ''; }
     var m = head.indexOf('"message":{');
     if (m < 0) return;
     var t = head.indexOf('"type":"user"');
@@ -1519,7 +1521,7 @@
     // So are runs of work a program started, which are no conversation of the person's.
     var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent, autoRuns), now);
     var skillsUsed = skillsUsedOf(convs, now, numberOf), scheduled = scheduledOf(runs, store.defs, now), savedSkills = savedSkillsOf(store.defs);
-    var automated = automatedSummary(auto.groups, runs, scheduled, now);
+    var automated = automatedSummary(auto.groups, runs, scheduled, now, convs);
     var grade = gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, retyped.concat(tasks), numberOf, auto.groups.length);
     tasks.forEach(function (x) { x.titles = numbers(x.convs); delete x.convs; });
     return {
@@ -1671,7 +1673,7 @@
   }
   // The automated work, for the page: each automation with its runs, clock and spend, then each run as a row the charts can count.
   // A scheduled task Claude marked is one too, under its own name. Only counts, titles and the start of the message the program sends.
-  function automatedSummary(groups, taskRuns, scheduled, now) {
+  function automatedSummary(groups, taskRuns, scheduled, now, own) {
     var d30 = now - 30 * 864e5, d60 = now - 60 * 864e5, byDay = {}, tokensByDay = {}, rows = [], out = [];
     var cost = costsOf(groups.reduce(function (a, g) { return a.concat(g.convs); }, []).concat(taskRuns));
     function addRun(c, at, group, title) {
@@ -1685,8 +1687,10 @@
     groups.forEach(function (g, i) {
       var x = { name: g.ask, kind: 'pattern', clock: clockWords(g.clock), runs: g.convs.length, last30: 0, prior30: 0, steps: 0, usd: 0, tokens: 0,
         days: new Set(), first: '', last: '' };
+      x.cwds = {}; x.models = {}; x.recent = 0;
       g.convs.forEach(function (c) {
         var at = c.prompts[0].ts, k = addRun(c, at, i, titleOf(c));
+        tally(x, c, k, at);
         if (at > d30 && at <= now) x.last30 += 1; else if (at > d60 && at <= d30) x.prior30 += 1;
         x.steps += c.steps; x.usd += k.usd; x.tokens += k.tokens || 0; x.days.add(dayKey(at));
       });
@@ -1696,10 +1700,11 @@
     });
     scheduled.filter(function (t) { return t.runs > 0; }).forEach(function (t) {
       var i = out.length, x = { name: taskName(t.name), kind: 'task', clock: '', runs: t.runs, last30: t.last30, prior30: t.prior30, steps: t.steps,
-        usd: t.usd, tokens: 0, days: new Set(), first: t.first, last: t.last }, ats = [];
+        usd: t.usd, tokens: 0, days: new Set(), first: t.first, last: t.last, cwds: {}, models: {}, recent: 0 }, ats = [];
       taskRuns.forEach(function (c) {
         if (c.scheduled.toLowerCase() !== t.name.toLowerCase()) return;
         var k = addRun(c, c.runAt, i, taskName(t.name));
+        tally(x, c, k, c.runAt);
         x.tokens += k.tokens || 0;
         x.days.add(dayKey(c.runAt));
         ats.push(c.runAt);
@@ -1711,12 +1716,61 @@
       out.push(x);
     });
     out.forEach(function (x) { x.days = x.days.size; x.usd = Math.round(x.usd * 100) / 100; });
+    // What to check on each automation, from its own runs and the person's own work (Tim, 2026-12-18: "how to improve my automations").
+    var ownLast = {};
+    (own || []).forEach(function (c) {
+      var at = c.prompts.length ? c.prompts[c.prompts.length - 1].ts : 0;
+      if (c.cwd && at > (ownLast[c.cwd] || 0)) ownLast[c.cwd] = at;
+    });
+    var allUsd = out.reduce(function (t, x) { return t + x.usd; }, 0);
+    out.forEach(function (x) { x.checks = checksOf(x, ownLast, allUsd, out.length, now); delete x.cwds; delete x.models; delete x.recent; });
     var order = out.map(function (x, i) { return i; }).sort(function (a, b) { return out[b].runs - out[a].runs; }), at = {};
     order.forEach(function (i, j) { at[i] = j; });
     rows.forEach(function (r) { r.group = at[r.group]; });
     rows.sort(function (a, b) { return a.first < b.first ? -1 : a.first > b.first ? 1 : 0; });
     return { conversations: rows.length, spotted: groups.length, groups: order.map(function (i) { return out[i]; }), rows: rows, byDay: byDay, tokensByDay: tokensByDay,
       usd: Math.round(out.reduce(function (t, x) { return t + x.usd; }, 0) * 100) / 100 };
+  }
+
+  // One run's folder and model, tallied for its automation; `recent` is the newest run.
+  function tally(x, c, k, at) {
+    if (c.cwd) x.cwds[c.cwd] = (x.cwds[c.cwd] || 0) + 1;
+    if (k.model) x.models[k.model] = (x.models[k.model] || 0) + (k.usd || 0.0001);
+    if (at > x.recent) x.recent = at;
+  }
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function modelLabel(m) {
+    var x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?(?:-\d{8})?$/.exec(m || '');
+    return x ? x[1][0].toUpperCase() + x[1].slice(1) + ' ' + x[2] + (x[3] ? '.' + x[3] : '') : m;
+  }
+  function topKey(o) { var b = ''; Object.keys(o).forEach(function (k) { if (!b || o[k] > o[b]) b = k; }); return b; }
+  var AUTO_QUIET_DAYS = 21;   // an automation that ran often and not in this many days has stopped
+  var AUTO_LEFT_DAYS = 30;    // a folder with no work of the person's own in this many days is one they have left
+  // At most two things to check on one automation, the most useful first; each states only what the read measured.
+  // A count that grew is no check: a daily task in its first month always looks like it doubled.
+  // Each is { kind, say }: kind names it for the page, and say is one sentence to the person.
+  function checksOf(x, ownLast, allUsd, n, now) {
+    var out = [], day = 864e5, dir = topKey(x.cwds), model = topKey(x.models), lastAt = x.recent;
+    var since = function (t) { var d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate(); };
+    if (x.runs >= 3 && lastAt && now - lastAt > AUTO_QUIET_DAYS * day) {
+      out.push({ kind: 'stopped', say: 'Last ran ' + since(lastAt) + '. If you are done with it, delete it, so it never starts again by surprise.' });
+      return out;
+    }
+    if (dir && x.last30 > 0 && x.cwds[dir] >= 0.6 * x.runs) {
+      var mine = ownLast[dir] || 0;
+      if (!mine || now - mine > AUTO_LEFT_DAYS * day) {
+        out.push({ kind: 'left', say: 'It still runs in ' + dir + ', where ' + (mine ? 'your own last work was on ' + since(mine) : 'you have done no work of your own') +
+          '. If you have moved on, turn it off.' });
+      }
+    }
+    // Spend: the automation that takes a large share of what the automations spent, with its model when it runs on Opus.
+    // Every other Opus automation gets no note, so the same advice is never said five times (Michael's read, 2026-12-18).
+    var share = allUsd > 0 ? x.usd / allUsd : 0, opus = familyOf(model) === 3 && x.last30 >= 4;
+    if (n > 1 && share >= 0.25 && x.usd >= 5) {
+      out.push({ kind: opus ? 'model' : 'costly', say: Math.round(100 * share) + '% of what your automations spent' + (opus ? ', on ' + modelLabel(model) +
+        '. A routine run may do as well on Sonnet for less: try it on a few runs and compare.' : '.') });
+    }
+    return out.slice(0, 2);
   }
 
   // Each scheduled task's runs: how many, when, the steps Claude took, and the spend at list prices.

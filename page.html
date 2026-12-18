@@ -557,6 +557,8 @@ table.t .sub { display: block; font-size: 12.5px; }
 .auto-note button { font: inherit; color: var(--ink); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 #autoList tr { cursor: pointer; }
 #autoList .auto-kind { display: block; font-size: 12px; color: var(--muted); }
+#autoList .auto-check { display: block; position: relative; margin-top: 6px; padding-left: 14px; font-size: 13px; line-height: 1.4; color: var(--ink); max-width: 46ch; }
+#autoList .auto-check::before { content: ""; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent, #C2410C); }
 .toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--panel-2); }
 .toggle button { border: 0; background: none; font: 600 11px var(--sans); padding: 3px 9px; border-radius: 5px; color: var(--muted); cursor: pointer; }
 .toggle button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
@@ -4309,6 +4311,8 @@ self.onmessage = async function (ev) {
       var tr = el('tr'), td = el('td');
       td.appendChild(el('span', null, autoName(g)));
       td.appendChild(el('span', 'auto-kind', g.kind === 'task' ? 'A scheduled task' : 'The same message, on a clock'));
+      // What to check on it, from count.js checksOf: a stop, a folder the person left, or its share of the spend (Tim, 2026-12-18).
+      list(g.checks).forEach(function (c) { td.appendChild(el('span', 'auto-check', c.say)); });
       tr.appendChild(td);
       tr.appendChild(el('td', null, g.clock || 'Too few runs to tell'));
       tr.appendChild(el('td', 'n', num(g.runs)));

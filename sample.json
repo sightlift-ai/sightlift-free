@@ -1582,7 +1582,13 @@
      "tokens": 1173744,
      "days": 49,
      "first": "2026-09-29",
-     "last": "2026-12-04"
+     "last": "2026-12-04",
+     "checks": [
+      {
+       "kind": "left",
+       "say": "It still runs in pipeline-digest, where your own last work was on Oct 14. If you have moved on, turn it off."
+      }
+     ]
     }
    ],
    "rows": [
