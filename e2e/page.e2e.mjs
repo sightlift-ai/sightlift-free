@@ -76,7 +76,8 @@ after(async () => {
 // Opens a page and returns the frame to drive, with the errors and requests it made.
 // where: 'site' (sightlift.ai, top level, its policy) or 'claude' (framed on another origin).
 // picker: 'select' gives the page a Select window that returns `pick`; 'none' takes it away; 'native' leaves the browser's own.
-async function open(html, { where = 'site', picker = 'none', pick = null, viewport = { width: 1280, height: 860 } } = {}) {
+// downloads: 'accept' or 'declined' gives the page Claude's save as a viewer that declares it gives it; window.__dl sets the answer.
+async function open(html, { where = 'site', picker = 'none', pick = null, viewport = { width: 1280, height: 860 }, downloads = null } = {}) {
   const context = await browser.newContext({ viewport });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: where === 'site' ? 'https://sightlift.ai' : 'https://artifact.test' });
   const problems = [];
@@ -90,6 +91,17 @@ async function open(html, { where = 'site', picker = 'none', pick = null, viewpo
     problems.push('asked for ' + url);
     return route.abort();
   });
+  if (downloads) {
+    await context.addInitScript((answer) => {
+      window.__dl = answer;
+      window.__saves = [];
+      const save = ({ filename, data }) => {
+        window.__saves.push({ filename, size: data.size });
+        return window.__dl === 'accept' ? Promise.resolve({ status: 'saved' }) : Promise.reject({ code: window.__dl, message: 'no' });
+      };
+      window.claude = { use: (name) => Promise.resolve(name === 'downloads' ? Object.freeze({ save }) : null) };
+    }, downloads);
+  }
   if (picker === 'none') await context.addInitScript(() => { delete window.showDirectoryPicker; });
   if (picker === 'select') {
     await context.addInitScript((given) => {
@@ -447,4 +459,38 @@ test('the page Claude makes from a read opens on its story, then the report with
   assert.equal(await o.f.isVisible('#reachMore'), false, 'a page Claude made has no drop button');
   clean(o);
   await o.close();
+});
+
+test('in Claude a save goes through the viewer\'s own save, and a no says it did not save', async () => {
+  const out = path.join(root, 'out-dl');
+  const cli = path.join(here, 'cli.mjs');
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const html = fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8');
+  const o = await open(html, { where: 'claude', picker: 'native', downloads: 'accept' });
+  await reportOpens(o.f);
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  const ex = o.f.locator('#pane-explore .chart-ex').first();
+  await ex.click();
+  await o.f.waitForFunction(() => window.__saves.length === 1);
+  const saved = await o.f.evaluate(() => window.__saves[0]);
+  assert.match(saved.filename, /^sightlift-free-.+\.csv$/);
+  assert.ok(saved.size > 0, 'the file has the figures in it');
+  await o.f.waitForFunction(() => /^Saved as /.test(document.querySelector('#pane-explore .chart-ex').dataset.tip));
+  // The person says no in the viewer's prompt: the page says so, and not that it cannot save.
+  await o.f.evaluate(() => { window.__dl = 'declined'; });
+  await ex.click();
+  await o.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'Not saved.');
+  clean(o);
+  await o.close();
+  // A viewer that does not declare downloads: the page says it cannot save there, rather than offer a link that does nothing.
+  const n = await open(html, { where: 'claude', picker: 'native' });
+  await reportOpens(n.f);
+  await n.f.click('.rail .nav[data-tab="explore"]');
+  await n.f.locator('#pane-explore .chart-ex').first().click();
+  await n.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'This page cannot save a file here.');
+  clean(n);
+  await n.close();
 });

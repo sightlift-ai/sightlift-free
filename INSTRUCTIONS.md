@@ -88,7 +88,11 @@ It writes `work-with-ai/work-with-ai.html`, a page that opens on a short story o
   In chat and Cowork with no such tool, share the file so it opens in the conversation.
 - In Claude Code with no such tool, open it in the person's browser: `open` on a Mac, `start` on Windows, `xdg-open` on Linux.
 
-The page's download and save buttons use the viewer's own save where it offers one, and otherwise say on the page that they cannot save there.
+The page's save buttons, for its PDF, its picture and its spreadsheet files, use the viewer's own save, which works only where the artifact declares the `downloads` capability.
+So if you have a tool that declares an artifact's capabilities, such as `declare_capabilities`, declare `downloads: true` on the page.
+On a new page, publish first and declare after.
+On a page you update, read its declaration first, then declare it with `downloads: true` added to what it already declares, and publish after.
+With no such tool, the page says on its own that it cannot save there.
 Do not add a download link of your own, and do not tell the person about downloads.
 
 Then say in one or two sentences what the read shows.

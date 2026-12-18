@@ -3879,8 +3879,8 @@ self.onmessage = async function (ev) {
       }).join(','));
     });
     var csvName = fileName('conversations ' + (dState.what || 'all'));
-    saveFile(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), csvName + '.csv', function (ok) {
-      $('drillExport').title = ok ? 'Saved as ' + csvName + '.csv' : 'This page cannot save a file here.';
+    saveFile(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), csvName + '.csv', function (ok, why) {
+      $('drillExport').title = ok ? 'Saved as ' + csvName + '.csv' : notSaved(why, 'This page cannot save a file here.');
     });
   }
   // A file's name says what it holds and which read it came from: sightlift-free-conversations-sales-2026-12-09.
@@ -3936,8 +3936,8 @@ self.onmessage = async function (ev) {
       b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
       b.addEventListener('click', function () {
         var name = fileName(what);
-        saveFile(new Blob([CHART_CSV[id][1]().map(csvLine).join('\n') + '\n'], { type: 'text/csv' }), name + '.csv', function (ok) {
-          b.dataset.tip = ok ? 'Saved as ' + name + '.csv' : 'This page cannot save a file here.';
+        saveFile(new Blob([CHART_CSV[id][1]().map(csvLine).join('\n') + '\n'], { type: 'text/csv' }), name + '.csv', function (ok, why) {
+          b.dataset.tip = ok ? 'Saved as ' + name + '.csv' : notSaved(why, 'This page cannot save a file here.');
         });
       });
       P.classList.add('has-ex');
@@ -3948,9 +3948,16 @@ self.onmessage = async function (ev) {
   function saveFile(blob, name, done) {
     // In Claude, the viewer's own save, which asks the person first; opened as a file, the browser's download.
     use('downloads').then(function (dl) {
-      if (dl) { dl.save({ filename: name, data: blob }).then(function () { done(true); }, function () { done(false); }); return; }
+      // The artifact declares downloads when it is published; the person may still say no, or have a save already waiting.
+      if (dl) { dl.save({ filename: name, data: blob }).then(function () { done(true); }, function (e) { done(false, e && e.code); }); return; }
       anchorSave(blob, name, done);
     });
+  }
+  // What a save that did not happen says: the person's own no, a save already waiting, or otherwise, that the page cannot save here.
+  function notSaved(why, otherwise) {
+    if (why === 'declined') return 'Not saved.';
+    if (why === 'rate_limited') return 'A save is already waiting for your answer.';
+    return otherwise;
   }
   // Claude's viewer shows the page in a frame that blocks a link's download, so there the page says it cannot save,
   // rather than offer a link that does nothing (Jason's read, 2026-12-16).
@@ -4601,8 +4608,8 @@ self.onmessage = async function (ev) {
   function storyPdf(told) {
     var pdfName = fileName('my story with claude') + '.pdf';
     function saved(imgs, W, H) {
-      saveFile(pdfOf(imgs, W, H), pdfName, function (ok) {
-        told(ok, 'Saved as ' + pdfName + ', ' + plural(imgs.length, 'page', 'pages') + '.', 'This page cannot save a file here. Open it in your browser to save the PDF.');
+      saveFile(pdfOf(imgs, W, H), pdfName, function (ok, why) {
+        told(ok, 'Saved as ' + pdfName + ', ' + plural(imgs.length, 'page', 'pages') + '.', notSaved(why, 'This page cannot save a file here. Open it in your browser to save the PDF.'));
       });
     }
     function jpeg(cv) {
@@ -4647,16 +4654,11 @@ self.onmessage = async function (ev) {
   function copyImage(cv, report) {
     var shared = report;
     function save(blob) {
-      // A page that may not copy an image saves it instead, outside Claude's frame, where a download goes through.
-      if (FRAMED) { shared(false, '', 'This page cannot copy the picture here. Right-click the card and choose Copy image.'); return; }
-      var a = document.createElement('a'), url = URL.createObjectURL(blob);
-      a.href = url;
-      a.download = 'my-work-with-ai.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      shared(true, 'Saved as my-work-with-ai.png. Post it with ' + SITE + ', so people can click through. If no file appeared, right-click the card and choose Copy image.');
+      // A page that may not copy an image saves it instead: through Claude's save in its viewer, else as a download.
+      saveFile(blob, 'my-work-with-ai.png', function (ok, why) {
+        if (ok) shared(true, 'Saved as my-work-with-ai.png. Post it with ' + SITE + ', so people can click through. If no file appeared, right-click the card and choose Copy image.');
+        else shared(false, '', notSaved(why, 'This page cannot copy the picture here. Right-click the card and choose Copy image.'));
+      });
     }
     cv.toBlob(function (blob) {
       if (!blob) { shared(false, '', 'Right-click the card and choose Copy image.'); return; }
