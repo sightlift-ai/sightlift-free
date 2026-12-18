@@ -55,6 +55,11 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   Every other chat has no tool steps: reading Claude's replies to count them would add 200,000 characters or more to a read of 150 chats, and half the replies need a second call (a test in Claude chat, 2026-12-17).
   Claude tags a one-message chat Simple or Medium from its first message.
   A chat read in Claude chat took under 5 minutes on 44 chats, 2 of them reading 22 chats whole (a timing test, 2026-12-17).
+- Chats are read only in Claude chat and Cowork, and Claude Code's history only in Claude Code: Cowork refuses `~/.claude` and the Claude app's folder inside Library as protected locations, without asking the person (a test in Cowork, 2026-12-18).
+  So one page holds both through `saved-read.json`, which each read publishes beside the page: each chat's title, day, and count of turns under a key made from its address, and how many Claude Code conversations the page holds.
+  It has no message text and no chat address, so it shows nothing the page does not, wherever the page is shared.
+  A read in Claude Code takes it back with `--saved` and counts the saved chats with its own history; `read_file` with `paths` saves it as a file, so Claude copies none of it by hand.
+  A read in chat cannot read Claude Code, so on a page that holds Claude Code it publishes only `saved-read.json`, and Claude Code's next read adds the newer chats.
   Counted chats and the chats Claude read get rows with those counts.
   The rest count toward topics and days, and get no row, no complexity, and no output: a title says what a chat was about, not how much work it took or what it made.
 - Complexity goes by the person's messages first: one message is Simple, or Medium past 15 tool steps, however many steps Claude took.

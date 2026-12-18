@@ -186,16 +186,21 @@
   function addListed(store, rows) {
     (Array.isArray(rows) ? rows : []).forEach(function (row) {
       var ts = row && Date.parse(row.updated_at), m = row && /\/chat\/([0-9a-f-]{36})/.exec(String(row.url || ''));
-      if (!m || !(ts > 0)) return;
-      var id = 'chat:' + m[1];
+      // A chat saved by an earlier read in chat comes back with a key in place of its address, so a read in Claude Code keeps it.
+      var key = !m && row && row.saved === true && /^[0-9a-f]{16}$/.test(String(row.key)) ? row.key : '';
+      if (!(m || key) || !(ts > 0)) return;
+      var id = 'chat:' + (m ? m[1] : '#' + key);
       if (store.sessions.has(id)) return;
       // A chat with no turns is empty: no conversation.
       var turns = row.turns === undefined || row.turns === null ? NaN : Math.round(Number(row.turns));
       if (turns === 0) { store.empty = (store.empty || 0) + 1; return; }
       var s = newSession(id, 'chat');
       s.custom = typeof row.title === 'string' ? row.title.trim() : '';
-      s.link = m[1];
+      if (m) s.link = m[1];
+      else { s.saved = true; s.key = key; }
       s.listed = true;
+      s.at = ts;
+      s.turns = turns > 0 && turns <= 100000 ? turns : 0;
       // Claude's quick pass reads a chat's first turn and its count of turns, which alternate between the person and Claude.
       // The chat then counts as the person's messages, its first one in their words; the others are counted, not read.
       // None has a time of its own, only the chat's last update, so none counts toward the hours a person works.
@@ -214,6 +219,20 @@
       store.sessions.set(id, s);
       store.listed += 1;
     });
+  }
+
+  // The chats a read keeps, for the next read to carry: no message text and no address, only a title, a day, and a count.
+  // The address goes as a link for the command to turn into a key; a chat already saved keeps its key.
+  function savedChats(store) {
+    var out = [];
+    store.sessions.forEach(function (s) {
+      if (!s.listed || s.out) return;
+      var row = { title: s.custom, updated_at: new Date(s.at).toISOString() };
+      if (s.turns) row.turns = s.turns;
+      if (s.link) row.link = s.link; else row.key = s.key;
+      out.push(row);
+    });
+    return out;
   }
 
   function newSession(id, source) {
@@ -1102,7 +1121,7 @@
         return;
       }
       // The conversation that runs this read is not part of it, nor is an earlier run.
-      if (s.launch || s.prompts.some(function (p) { return LAUNCH.test(p.text); })) { if (s.listed) runsLeft += 1; return; }
+      if (s.launch || s.prompts.some(function (p) { return LAUNCH.test(p.text); })) { if (s.listed) runsLeft += 1; s.out = true; return; }
       if (s.cowork) s.meta = store.titles.get(s.cowork) || '';
       var sub = store.subagents.get(s.id);
       if (sub) sub.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
@@ -1130,7 +1149,7 @@
       var k = cost.get(c) || { usd: 0, model: '' };
       // A chat Claude listed by title carries no messages here: its count is 0 and it is marked listed, never shown as one message.
       return { title: titleOf(c), source: c.source, steps: c.steps, prompts: c.listed && !c.counted ? 0 : c.prompts.length, tools: toolsOf(c),
-        listed: !!c.listed, counted: !!c.counted, wrote: wroteOf(c), ask: firstOf(c),
+        listed: !!c.listed, counted: !!c.counted, saved: !!c.saved, wrote: wroteOf(c), ask: firstOf(c),
         first: dayKey(c.prompts[0].ts), last: dayKey(c.prompts[c.prompts.length - 1].ts), usd: k.usd, model: k.model, effort: effortOf(c) };
     };
     // The work the person repeats is found first, across the whole history, so the read can go deep where the skills are.
@@ -1336,7 +1355,7 @@
       'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
         'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
       'Tag every conversation from what you have of it: its text, or its line. ' +
-        'A chat with an id and no message count that you did not read gets no tag.',
+        'A chat with no message count that you did not read gets no tag.',
       '',
       '"wins": up to three things their AI work delivered that the conversations show, each ' +
         '{"head": a short sentence that names the result, which the page sets in bold, "sentence": one more sentence on what it took}. ' +
@@ -1782,7 +1801,7 @@
   root.SLCount = {
     NAMES: NAMES, COMPLEXITY: COMPLEXITY, OUTPUTS: OUTPUTS, promptFor: promptFor, listWords: listWords, transcriptOf: transcriptOf,
     dayKey: dayKey, isTranscript: isTranscript, SKIP_DIRS: SKIP_DIRS, sortLocally: sortLocally, BROAD: BROAD, complexityOf: complexityOf, wanted: wanted, pickFiles: pickFiles,
-    newStore: newStore, addListed: addListed, newSession: newSession, scanFile: scanFile,
+    newStore: newStore, addListed: addListed, savedChats: savedChats, newSession: newSession, scanFile: scanFile,
     readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf,
     SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName
   };

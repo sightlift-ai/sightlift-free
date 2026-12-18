@@ -2454,7 +2454,7 @@ self.onmessage = async function (ev) {
       return { n: i + 1, title: t.title, source: t.source, last: t.last, first: t.first, steps: t.steps, prompts: t.prompts,
         whole: t.whole, usd: t.usd || 0, model: t.model || '',
         effort: Object.prototype.hasOwnProperty.call(EFFORT_NAMES, t.effort) ? t.effort : '', tools: list(t.tools), topic: '', sub: '', complexity: '', output: '',
-        listed: !!t.listed, counted: !!t.counted, read: false, titleOnly: !!t.listed && !t.counted };
+        listed: !!t.listed, counted: !!t.counted, saved: !!t.saved, read: false, titleOnly: !!t.listed && !t.counted };
     });
     // A chat Claude listed with its own tool has counts only when its quick pass counted it (the newest 150).
     // Claude reads some of them whole and counts each one's messages and tool steps; those rows get its numbers.
@@ -2721,17 +2721,23 @@ self.onmessage = async function (ev) {
     if (src.cowork) line(plural(src.cowork, 'Cowork task', 'Cowork tasks') + ' from this computer');
     if (src.chat) {
       var counted = t.filter(function (x) { return x.source === 'chat' && x.counted; }).length;
-      line(plural(src.chat, 'chat', 'chats') + (r.listed && counted < r.listed ? ': the newest ' + num(counted) + ' counted, the rest by title' : ''));
+      // Chats a read in Claude Code kept from the page's last read in chat, where they were listed.
+      var kept = t.some(function (x) { return x.source === 'chat' && x.saved; });
+      // A chat is by title alone when it is past the newest the quick pass counts, or when Claude could not open it.
+      line(plural(src.chat, 'chat', 'chats') + (kept ? ' from your last read in a Claude chat' : '') +
+        (r.listed && counted < r.listed ? ': ' + num(counted) + ' counted, ' + num(r.listed - counted) + ' by title alone' : ''));
       if (r.listed) line('Chats in projects may be missing');
     }
     line(day(r.span.from, true) + ' to ' + day(r.span.to, true));
     // One short line each, so the strip reads at a glance (Michael, 2026-12-17).
+    // Chats are read only in Claude's chat or Cowork, and Claude Code's history only in Claude Code (Cowork refuses its folder, 2026-12-18),
+    // so the page holds both when a read in chat comes first and Claude Code's read adds to it.
     var add;
     if (example) add = 'This history is made up. Start over to read your own.';
     else if (!filledPage) add = 'Drop another history folder here.';
-    else if (src.chat && !src.code) add = 'To add Claude Code, paste the line from sightlift.ai/free into Cowork.';
-    else if (!src.chat) add = 'To add your chats, paste the line from sightlift.ai/free into Cowork.';
-    else add = 'For newer work, paste the line from sightlift.ai/free again.';
+    else if (src.chat && !src.code) add = 'To add Claude Code, paste the line from sightlift.ai/free into Claude Code. It keeps these chats.';
+    else if (!src.chat) add = 'To add your chats, paste the line from sightlift.ai/free into a Claude chat, then into Claude Code again.';
+    else add = 'For newer chats, paste the line from sightlift.ai/free into a Claude chat, then into Claude Code.';
     add = [add];
     var A = $('reachAdd');
     A.textContent = '';
@@ -2754,7 +2760,7 @@ self.onmessage = async function (ev) {
     var gap = !!(r.sources.chat && !r.sources.code);
     $('ovGap').hidden = !gap;
     if (gap) $('ovGap').textContent = 'Your Claude Code history is not in this read: Claude Code keeps it on your computer, where this read could not reach it. ' +
-      'If you use Claude Code, paste the same line from sightlift.ai/free into Claude Code to read that work too.';
+      'If you use Claude Code, paste the same line from sightlift.ai/free into Claude Code: it adds that work to this page and keeps these chats.';
     renderReach(r);
     var S = $('strip');
     S.textContent = '';
@@ -3576,8 +3582,8 @@ self.onmessage = async function (ev) {
     var seg = el('div', 'seg mini');
     var known = segBar(seg, items, true, function (k) { drill(Object.assign({ complexity: k }, pick)); });
     [].forEach.call(seg.children, function (x) { x.dataset.opens = label + ', ' + x.title; x.removeAttribute('title'); });
-    // A topic of older chats Claude knows only by title has no complexity to draw, and says why instead of leaving a blank.
-    td4.appendChild(known || !items.length ? seg : el('span', 'seg-older', 'Older chats, by title'));
+    // A topic of chats Claude knows only by title has no complexity to draw, and says why instead of leaving a blank.
+    td4.appendChild(known || !items.length ? seg : el('span', 'seg-older', 'Chats known by title'));
     var top = countBy(items, 'output')[0];
     td5.textContent = top ? top[0] : '';
     [td1, td2, td3, td4, td5].forEach(function (td) { tr.appendChild(td); });
@@ -3653,7 +3659,7 @@ self.onmessage = async function (ev) {
     var on = Object.keys(dState.f).length;
     $('drillHead').textContent = plural(shown.length, 'conversation', 'conversations') + (dState.what ? ': ' + dState.what : '') + (on ? ' (filtered)' : '');
     D.textContent = '';
-    if (dState.titleOnly) D.appendChild(el('p', 'sub dv-older', plural(dState.titleOnly, 'older chat', 'older chats') + ' in this view ' +
+    if (dState.titleOnly) D.appendChild(el('p', 'sub dv-older', plural(dState.titleOnly, 'chat', 'chats') + ' in this view ' +
       (dState.titleOnly === 1 ? 'is' : 'are') + ' known by title only. ' + (dState.titleOnly === 1 ? 'It counts' : 'They count') +
       ' in your topics, with no row here.'));
     if (!all.length) {

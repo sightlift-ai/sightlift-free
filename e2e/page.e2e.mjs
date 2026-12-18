@@ -340,9 +340,9 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   await o.f.waitForSelector('#story', { state: 'hidden' });
   await o.f.click('.rail .nav[data-tab="explore"]');
   assert.match(await o.f.textContent('#topicNote'), /Claude read 2 in full and 10 by summary\./);
-  assert.match(await o.f.textContent('#reachHas'), /12 chats: the newest 6 counted, the rest by title/);
+  assert.match(await o.f.textContent('#reachHas'), /12 chats: 6 counted, 6 by title alone/);
   assert.match(await o.f.textContent('#reachHas'), /Chats in projects may be missing/);
-  assert.match(await o.f.textContent('#reachAdd'), /To add Claude Code, paste the line from sightlift\.ai\/free into Cowork\./);
+  assert.match(await o.f.textContent('#reachAdd'), /To add Claude Code, paste the line from sightlift\.ai\/free into Claude Code\. It keeps these chats\./);
   await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
@@ -353,12 +353,12 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   await o.f.click('#drillClear');
   // A topic of chats known only by title draws no complexity and no output from its titles.
   const board = o.f.locator('#work tr[data-topic="Board work"]');
-  assert.match(await board.textContent(), /Older chats, by title/);
+  assert.match(await board.textContent(), /Chats known by title/);
   assert.ok(!/Code/.test(await board.textContent()), 'a title-only chat gets no output');
   assert.ok(!(await o.f.textContent('#byOutput')).includes('Code'));
   await o.f.click('#work button.lnk.bold:has-text("Board work")');
   await o.f.waitForSelector('#drill:not([hidden])');
-  assert.match(await o.f.textContent('.dv-older'), /3 older chats in this view are known by title only/);
+  assert.match(await o.f.textContent('.dv-older'), /3 chats in this view are known by title only/);
   clean(o);
   await o.close();
 });
@@ -455,7 +455,7 @@ test('the page Claude makes from a read opens on its story, then the report with
   await o.f.click('.rail .nav[data-tab="explore"]');
   assert.equal(await o.f.isVisible('#reach'), true);
   assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
-  assert.match(await o.f.textContent('#reachAdd'), /To add your chats, paste the line from sightlift\.ai\/free into Cowork\./);
+  assert.match(await o.f.textContent('#reachAdd'), /To add your chats, paste the line from sightlift\.ai\/free into a Claude chat, then into Claude Code again\./);
   assert.equal(await o.f.isVisible('#reachMore'), false, 'a page Claude made has no drop button');
   clean(o);
   await o.close();
@@ -493,4 +493,26 @@ test('in Claude a save goes through the viewer\'s own save, and a no says it did
   await n.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'This page cannot save a file here.');
   clean(n);
   await n.close();
+});
+
+test('a read in Claude Code that keeps the chats a read in chat saved shows both on one page', async () => {
+  const out = path.join(root, 'out-both');
+  const cli = path.join(here, 'cli.mjs');
+  const savedFile = path.join(root, 'saved-read.json');
+  fs.writeFileSync(savedFile, JSON.stringify({ v: 1, code: null, chats: [
+    { title: 'Pricing email', updated_at: at(2), turns: 6, key: '0123456789abcdef' },
+    { title: 'Board deck', updated_at: at(5), key: 'fedcba9876543210' }] }));
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--saved', savedFile, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  await reportOpens(o.f);
+  assert.equal(await o.f.isVisible('#ovGap'), false, 'the page has Claude Code, so it says nothing is missing');
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
+  assert.match(await o.f.textContent('#reachHas'), /2 chats from your last read in a Claude chat: 1 counted, 1 by title alone/);
+  assert.match(await o.f.textContent('#reachAdd'), /For newer chats, paste the line from sightlift\.ai\/free into a Claude chat, then into Claude Code\./);
+  clean(o);
+  await o.close();
 });
