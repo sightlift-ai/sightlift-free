@@ -43,41 +43,35 @@ test('the read covers the whole history, from the first prompt to today', () => 
   assert.equal(r.prompts, 2);
 });
 
-test('Claude reads the newest conversations whole, each turn with the end of its reply, then older ones by title', () => {
+test('a conversation read whole keeps each turn with the end of its reply', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const store = storeOf([session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'),
+    human('shorter', day(1)), said(day(1), 'x'.repeat(3000) + ' the end.')])]);
+  const t = C.transcriptOf(store.sessions.get('new'));
+  assert.match(t, /^Person: draft the renewal note\nClaude: Here is the note\.\n\nPerson: shorter\nClaude: …x+ the end\.$/);
+  assert.ok(t.length < 1600 + 80, 'a reply keeps its last 1,500 characters');
+});
+
+// Michael (2026-12-17): read whole only the conversations for a skill, and give every other one a line.
+test('with no work the person repeats, no conversation is read whole and every one has a line', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const r = C.finish(storeOf([
-    session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'),
-      human('shorter', day(1)), said(day(1), 'x'.repeat(3000) + ' the end.')]),
+    session('new', [human('draft the renewal note', day(1)), tool(day(1)), said(day(1), 'Here is the note.'), human('shorter', day(1)), said(day(1))]),
     ...Array.from({ length: 12 }, (_, i) => session('old' + i, [human('ask ' + i + ' ' + 'y'.repeat(1400), day(10 + i)),
       said(day(10 + i), 'z'.repeat(4000))])),
   ]), NOW);
-  assert.equal(r.titles[0].title, 'draft the renewal note');
-  assert.ok(r.titles[0].whole);
-  assert.match(r.transcripts[0], /^Person: draft the renewal note\nClaude: Here is the note\.\n\nPerson: shorter\nClaude: …x+ the end\.$/);
-  assert.ok(r.transcripts[0].length < 1600 + 80, 'a reply keeps its last 1,500 characters');
   assert.equal(r.titles.length, 13);
-  assert.ok(r.titles.every((t, i) => !!r.transcripts[i] === t.whole));
+  assert.ok(r.titles.every((t) => !t.whole) && r.transcripts.every((t) => !t), 'nothing is read whole');
   const ask = C.promptFor(r);
-  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 1 step: Bash\)\nPerson: draft/);
-  assert.match(ask, /"skills":\[\{"retyped":1,"task":0,"conversations":\[1\]/);
-});
-
-test('the whole budget goes to whole conversations before any is reduced to its title', () => {
-  const day = (n) => new Date(NOW - n * 864e5).toISOString();
-  const big = (id, n) => session(id, Array.from({ length: 10 }, (_, i) => human('turn ' + i + ' ' + 'w'.repeat(1400), day(n))));
-  const r = C.finish(storeOf(Array.from({ length: 30 }, (_, i) => big('c' + i, i + 1))), NOW);
-  const whole = r.transcripts.filter(Boolean);
-  const used = whole.reduce((n, t) => n + t.length, 0);
-  assert.ok(used <= 130000 && used > 130000 - 24000, 'the full budget is nearly spent: ' + used);
-  assert.ok(whole.length >= 8 && whole.length < 30);
-  assert.ok(r.titles.slice(0, whole.length).every((t) => t.whole), 'the newest are the ones read whole');
+  assert.match(ask, /## 1\. draft the renewal note \(Claude Code, Dec 3, 2026, 2 messages from the person, 1 tool step: Bash\)\nFirst message: draft the renewal note/);
+  assert.match(ask, /Each has one line/);
+  assert.ok(ask.length < 20000, 'a read of lines is short: ' + ask.length);
 });
 
 test('one very long conversation keeps its first turns and its last, and says how many it left out', () => {
   const asks = Array.from({ length: 60 }, (_, i) => human('step ' + i + ' ' + 'v'.repeat(1000)));
-  const r = C.finish(storeOf([session('long', asks)]), NOW);
-  const t = r.transcripts[0];
-  assert.ok(t.length <= 24000 + 40);
+  const t = C.transcriptOf(storeOf([session('long', asks)]).sessions.get('long'));
+  assert.ok(t.length <= 12000 + 40);
   assert.match(t, /^Person: step 0 /);
   assert.match(t, /\[\d+ turns left out\]/);
   assert.match(t, /Person: step 59 v+$/);
@@ -226,9 +220,16 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   assert.ok(ask.includes('"tags": one entry for every conversation below'));
   for (const tier of C.COMPLEXITY) assert.ok(ask.includes('"' + tier + '"'), tier);
   for (const out of C.OUTPUTS) assert.ok(ask.includes('"' + out + '"'), out);
-  assert.ok(!ask.includes('"readWhole"'), 'only a read of listed chats asks how many Claude read whole');
+  assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
-  assert.ok(C.promptFor(r).includes('"readWhole"'));
+  const chat = C.promptFor(r);
+  assert.match(chat, /None of them is marked to read whole/, 'with no work the person repeats, no chat is read');
+  r.titles[0].focus = true;
+  const marked = C.promptFor(r);
+  assert.ok(marked.includes('"read": one entry for every conversation with an id that you read whole'));
+  assert.match(marked, /read whole, with your tool for reading a past conversation, the chat marked "read this one whole", and no other/);
+  assert.match(marked, /Count the messages and steps; never estimate them/);
+  assert.match(marked, /A chat's line has no tool steps, because they are not counted in chat: that is not zero/);
 });
 
 test('a conversation that starts a read, from the npx command, the sightlift.ai prompt, or a saved skill, is left out', () => {
@@ -399,7 +400,7 @@ test('Claude is asked for agents only when the read holds Claude Code, with each
   const r = C.finish(storeOf([session('a', [human('research the account'), ran('curl x'), ran('curl y')])]), NOW);
   const ask = C.promptFor(r);
   assert.match(ask, /"agents": up to two Claude Code agents/);
-  assert.match(ask, /\(Claude Code, Dec 1, 2026, 2 steps: Bash\)/);
+  assert.match(ask, /\(Claude Code, Dec 1, 2026, \d+ messages? from the person, 2 tool steps: Bash\)/);
   const chat = C.finish(storeOf([Object.assign(session('c', [human('plan the offsite')]), { source: 'chat' })]), NOW);
   assert.doesNotMatch(C.promptFor(chat), /"agents"/);
 });
@@ -515,10 +516,14 @@ test('the story counts how a person writes to Claude, never the words, and leave
 test('a read Claude has not sorted gets topics from its titles and the tools it used', () => {
   const r = C.sortLocally([
     { title: 'Follow-up email for Mark', tools: [] }, { title: 'DPA discussion with Jason', tools: [] },
-    { title: 'Fix the login redirect', tools: ['Edit'] }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
-    { title: 'Grinch coloring game', tools: [] }]);
+    { title: 'Fix the login redirect', tools: ['Edit'], wrote: { code: 2 } }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
+    { title: 'Grinch coloring game', tools: [] }, { title: 'Build and test the Notion accordions', tools: ['Edit'], wrote: { docs: 1 } },
+    { title: 'Weekly status email', tools: [], listed: true }]);
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
-    [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]], ['Code and fixes', [['Fixes', [3]]]]]);
+    [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]],
+      ['Code and fixes', [['Fixes', [3]]]], ['Decks and documents', [['Documents', [6]]]], ['Email and messages', [['Emails', [7]]]]]);
+  // Code comes from code files written, never from "fix", "build" or "test" in a title (Jason's read, 2026-12-16);
+  // a chat known only by its title gets no output from it.
   assert.deepEqual(r.tags.map((g) => [g.n, g.output]), [[1, 'Email'], [2, 'Contract / legal'], [3, 'Code']]);
 });
 
@@ -651,4 +656,347 @@ test('a subagent\'s replies that carry a thinking level still count their tokens
   const sub = (id) => ({ ...reply(id, 'claude-haiku-4-5', { input_tokens: 1000000, output_tokens: 0 }), isSidechain: true, effort: 'high' });
   await C.readJob(store, { kind: 'usage', parent: 'code:s1', bytes: lines([sub('msg_s1'), sub('msg_s2'), sub('msg_s3')]) }, dec);
   assert.equal(C.finish(store, NOW).models.usd, 3);
+});
+
+// The quick pass (a test in Claude chat, 2026-12-17): read_conversation with max_turns 1 gives a chat's first turn and its total_turns.
+test('a chat the quick pass counted has real messages, its first one in the person\'s words, and no hour of its own', () => {
+  const store = C.newStore();
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + k;
+  C.addListed(store, [
+    { title: 'Pricing email', url: url('a1'), updated_at: '2026-12-01T03:00:00.000Z', turns: 7, first: 'Human: draft the pricing email for the renewal' },
+    { title: 'Empty', url: url('a2'), updated_at: IN, turns: 0 },
+    { title: 'Not counted', url: url('a3'), updated_at: OLD }]);
+  const r = C.finish(store, NOW);
+  assert.equal(r.conversations, 2, 'an empty chat is no conversation');
+  assert.equal(r.prompts, 4, 'seven turns that alternate are four of the person\'s messages');
+  const counted = r.titles.find((t) => t.title === 'Pricing email'), listed = r.titles.find((t) => t.title === 'Not counted');
+  assert.deepEqual([counted.prompts, counted.counted, counted.ask], [4, true, 'draft the pricing email for the renewal']);
+  assert.deepEqual([listed.prompts, listed.counted], [0, false]);
+  assert.equal(r.habits.late, 0, 'a chat\'s last update is not the hour its messages were sent');
+  const ask = C.promptFor(r);
+  assert.match(ask, /Pricing email \(chat, .*, 4 messages from the person\)\nconversation id: .*\nFirst message: draft the pricing email/);
+  assert.match(ask, /Not counted \(chat, .*, listed\)/);
+});
+
+test('a request the person retypes is found across the chats the quick pass counted', () => {
+  const store = C.newStore();
+  const others = ['plan the offsite agenda', 'summarize this contract for legal review', 'fix the broken spreadsheet formula', 'compare three vendors for payroll',
+    'translate the onboarding guide into spanish', 'outline a board update on hiring'];
+  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fc0' + String(10 + i),
+    updated_at: new Date(NOW - (i + 9) * 864e5).toISOString(), turns: 2, first })));
+  C.addListed(store, Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i,
+    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+    turns: 4, first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })));
+  const r = C.finish(store, NOW);
+  assert.equal(r.retyped.length, 1);
+  assert.equal(r.retyped[0].conversations, 7);
+  assert.equal(r.retyped[0].titles.length, 7, 'each of them is numbered for Claude');
+  assert.equal(r.titles.filter((t) => t.focus).length, 3, 'three of them are marked to read whole');
+  assert.match(C.promptFor(r), /read this one whole/);
+});
+
+test('the conversations behind work the person repeats are read whole before the newest', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const big = (id, n) => session(id, Array.from({ length: 10 }, (_, i) => human('newer work ' + id + ' turn ' + i + ' ' + 'w'.repeat(1400), day(n))));
+  const ask = 'turn this call transcript into crm notes for the account team please';
+  const repeat = (id, n) => session(id, [human('hello there, a new call came in ' + id, day(n)), said(day(n)), human(ask, day(n)), said(day(n), 'Notes done.')]);
+  const r = C.finish(storeOf([...Array.from({ length: 12 }, (_, i) => big('new' + i, i + 1)), ...[20, 21, 22, 23].map((n) => repeat('old' + n, n))]), NOW);
+  const task = r.tasks.find((x) => /crm notes/.test(x.shown));
+  assert.ok(task, 'the repeated task is found');
+  const olds = r.titles.filter((t, i) => task.titles.includes(i + 1) && t.focus);
+  assert.equal(olds.length, 3);
+  assert.ok(olds.every((t) => t.whole), 'the conversations behind it are read whole, though they are the oldest');
+  assert.ok(r.titles.every((t) => t.whole || t.ask), 'the others have a line with their first message');
+});
+
+// A test run of this read (2026-12-17) opened with "Show me my work with AI, using the attached package...",
+// and nine such runs were read whole as a request the person retypes.
+test('an earlier run of this read is left out, however its request goes on, and the count says what it left out', () => {
+  const store = C.newStore();
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fd0' + k;
+  C.addListed(store, [
+    ...Array.from({ length: 7 }, (_, i) => ({ title: 'Run ' + i, url: url(String(10 + i)), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+      turns: 6, first: 'Show me my work with AI, using the attached package instead of npm. Follow its instructions exactly' })),
+    // A run whose request follows a note of an attached file, on its own line or in brackets.
+    { title: 'Run after a file', url: url('20'), updated_at: IN, turns: 6, first: 'sightlift-free-labels-17-h.tgz\nShow me my work with AI, using the attached package' },
+    { title: 'Run after a note', url: url('21'), updated_at: IN, turns: 6, first: '[Attached: package.tgz] Show me my work with AI. Follow its instructions' },
+    // A run worded so no pattern sees it, which Claude marked in its quick pass.
+    ...Array.from({ length: 3 }, (_, i) => ({ title: 'Marked run ' + i, url: url(String(22 + i)), updated_at: IN, turns: 6, run: true,
+      first: 'Read my Claude history with the tgz I attached and build the page' })),
+    { title: 'Pricing email', url: url('30'), updated_at: IN, turns: 4, first: 'draft the pricing email for the renewal' },
+    { title: 'Deck', url: url('32'), updated_at: IN, turns: 4, first: 'Update my work with AI section of the board deck' },
+    { title: 'Empty', url: url('31'), updated_at: IN, turns: 0 }]);
+  const r = C.finish(store, NOW);
+  assert.equal(r.conversations, 2, 'the pricing email and the deck stay');
+  assert.equal(r.retyped.length, 0, 'runs of this read are not a request the person retypes');
+  assert.equal(r.listed, 2);
+  assert.deepEqual(r.listedOut, { empty: 1, runs: 12 });
+  const ask = C.promptFor(r);
+  assert.ok(!/read this one whole/.test(ask));
+  // No request is retyped, so the prompt points at no list of them.
+  assert.ok(!/list of requests that start conversations/.test(ask) && !/"covered"/.test(ask));
+  assert.match(ask, /"retyped": 0, since this read found no request the person retypes\./);
+});
+
+test('a compacted session counts its compact marks, and a message that only names one is no mark', () => {
+  const mark = { parentUuid: null, isSidechain: false, type: 'system', subtype: 'compact_boundary', content: 'Conversation compacted', timestamp: IN, uuid: 'c' };
+  const s = session('k', [human('fix the build'), mark, human('go on'), mark, human('what does "subtype":"compact_boundary" mean?')]);
+  assert.equal(s.compacts, 2);
+  assert.equal(C.finish(storeOf([s]), NOW).prompts, 3, 'a mark is no prompt');
+});
+
+// A code read for the grade: ten quick asks on Opus, one long session never compacted, and replies from a model Anthropic has deprecated.
+function gradeRead() {
+  const quick = Array.from({ length: 10 }, (_, i) => session('q' + i, [human(i === 0 ? 'IMPORTANT: rename the file' : i === 1 ? 'think hard about the name' : 'rename the file ' + i),
+    reply('msg_q' + i, 'claude-opus-5-5', { input_tokens: 200000, output_tokens: 0 })]));
+  const deep = session('d', Array.from({ length: 13 }, (_, i) => human('step ' + i)).concat([
+    reply('msg_d', 'claude-opus-5-5', { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 100000000 })]));
+  const old = session('o', [human('draft the memo'), reply('msg_o', 'claude-opus-4-5-20251101', { input_tokens: 1000, output_tokens: 0 })]);
+  return C.finish(storeOf(quick.concat([deep, old])), NOW);
+}
+
+test('the grade sizes each conversation against its model, prices re-reading in long sessions, and names deprecated models', () => {
+  const g = gradeRead().grade;
+  assert.equal(g.model.measured, 12);
+  assert.equal(g.model.big, 11, 'a quick ask on Opus, 4.5 or 5.5, ran on a bigger model than it needed');
+  assert.equal(g.model.tiers.Deep.right, 1);
+  assert.equal(g.efficiency.longUncompacted, 1);
+  assert.equal(g.efficiency.rereadUsd, 20, 'a hundred million cache reads at 5% of $4, as the spend saver prices them');
+  assert.deepEqual(g.current.recent.map((x) => [x.model, x.status, x.to]).sort(),
+    [['claude-opus-4-5-20251101', 'deprecated', 'claude-opus-5-5'], ['claude-opus-5-5', 'current', '']]);
+  assert.equal(g.current.shout, 1);
+  assert.equal(g.current.think, 1);
+  assert.doesNotMatch(JSON.stringify(g), /think hard|IMPORTANT|rename/, 'the grade keeps which conversations hold a habit, never the words');
+});
+
+test('the grade orders its cards by a score it never shows, cites an Anthropic page on each, and puts the biggest change in the story', () => {
+  const r = gradeRead(), out = C.grade(r, { tags: [] });
+  const ids = out.cards.map((c) => c.id);
+  assert.deepEqual(ids.slice().sort(), ['current', 'efficiency', 'features', 'model', 'prompting', 'retyped', 'risky', 'sensitive'].sort());
+  // Every check says what it counts in one short line, and a benchmark, where there is one, in one more (Michael, 2026-12-18: fewer words).
+  out.cards.forEach((c) => {
+    assert.ok(c.what && c.what.length >= 15 && c.what.length <= 70, c.title + ' says what it counts in one short line: ' + c.what);
+    assert.ok(!c.why || c.why.length <= 90, c.title + ' keeps its benchmark short: ' + c.why);
+    assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
+  });
+  const scores = out.cards.map((c) => c.score);
+  assert.deepEqual(scores, scores.slice().sort((a, b) => a - b));
+  out.cards.forEach((c) => {
+    assert.ok(!c.source || Object.values(C.GRADE_SOURCES).some((s) => s[1] === c.source.url), c.id + ' cites a listed source, or none when it compares the person with themselves');
+    assert.ok(c.finding.split(/\s+/).length <= 15, c.id + ': ' + c.finding);
+    assert.doesNotMatch(c.finding + (c.next ? c.next.text : ''), /—/);
+    assert.ok(['change', 'strength', 'none'].includes(c.kind));
+  });
+  assert.equal(out.top.kind, 'change');
+  assert.equal(out.top.id, out.cards.filter((c) => c.kind === 'change')[0].id);
+  const model = out.cards.find((c) => c.id === 'model');
+  assert.equal(model.kind, 'change');
+  assert.equal(model.titles.length, 11);
+  assert.equal(out.cards.find((c) => c.id === 'current').next.cmd, '/model opus-5-5');
+  assert.match(out.cards.find((c) => c.id === 'current').next.text, /^Switch to Opus 5\.5\./);
+  const burn = out.cards.find((c) => c.id === 'efficiency');
+  assert.equal(burn.name, 'Token burn');
+  assert.match(burn.hero.label, /of Claude’s reading was re-reading/);
+  assert.equal(burn.chart.type, 'meter');
+});
+
+// The checks added on 2026-12-17: plan mode, browser checks, turned-down tools, thinking level, tokens at the start, skills that never ran.
+const call = (id, name, input = {}, ts = IN) => ({ parentUuid: 'u', isSidechain: false, message: { model: 'm', id: 'm_' + id, type: 'message',
+  role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, type: 'assistant', uuid: 'a', timestamp: ts });
+const refusal = (id) => ({ parentUuid: 'a', isSidechain: false, promptId: 'p', type: 'user', message: { role: 'user',
+  content: [{ type: 'tool_result', content: "The user doesn't want to proceed with this tool use. The tool use was rejected.", is_error: true, tool_use_id: id }] },
+  uuid: 'u', timestamp: IN });
+test('the grade counts plan mode, browser checks, turned-down tools, thinking level, and tokens before the first word', async () => {
+  const steps = (n) => Array.from({ length: n }, (_, i) => human('step ' + i));
+  const big = (id, extra) => session(id, steps(13).concat(extra));
+  const planned = big('p', [call('t1', 'ExitPlanMode', { plan: 'x' }), call('t2', 'Edit', { file_path: '/a/app.ts' })]);
+  const web = big('w', [call('t3', 'Write', { file_path: '/a/index.html' }), call('t4', 'mcp__Claude_Browser__navigate', { url: 'x' })]);
+  const unchecked = big('u', [call('t5', 'Edit', { file_path: '/a/site.css' })]);
+  const refused = session('r', [human('clean up'), call('t6', 'Bash', { command: 'rm -rf x' }), refusal('t6'), call('t7', 'mcp__a1__list_events', {})]);
+  const over = Array.from({ length: 10 }, (_, i) => session('o' + i, [human('rename ' + i),
+    { ...reply('msg_o' + i, 'claude-sonnet-5-5', { input_tokens: 50000 + 1000 * i, output_tokens: 0, cache_read_input_tokens: 10000 }), effort: i < 4 ? 'max' : 'medium' }]));
+  const store = storeOf([planned, web, unchecked, refused].concat(over));
+  await C.readJob(store, { kind: 'def', def: 'skill', name: 'a', bytes: enc.encode('---\nname: weekly-report\ndescription: Write it.\n---\n') }, new TextDecoder());
+  const r = C.finish(store, NOW), g = r.grade;
+  assert.equal(g.features.planUsed, 1);
+  assert.equal(g.features.webConvs, 2);
+  assert.equal(g.features.webChecked, 1);
+  assert.equal(g.features.browser, 1);
+  assert.deepEqual(g.features.kinds, ['calendar']);
+  assert.equal(g.permissions.sessions, 1);
+  assert.deepEqual(g.permissions.top, [{ tool: 'Bash', calls: 1 }], 'a turned-down call is known by its tool, never by what it would have run');
+  assert.equal(g.thinking.measured, 10);
+  assert.equal(g.thinking.over, 4, 'Max thinking on a quick ask');
+  assert.equal(g.start.sessions, 10);
+  assert.equal(g.start.median, 65000);
+  assert.deepEqual(g.savedSkills, { saved: 1, idle: 1, idleNames: ['weekly-report'], read: true, list: [{ name: 'weekly-report', runs: 0 }] });
+  assert.ok(r.titles.find((t) => t.title.startsWith('rename 0')).tokens > 0, 'each conversation carries its tokens');
+  assert.ok(Object.values(r.models.tokensByDay).reduce((a, b) => a + b, 0) > 0, 'tokens land on their day');
+  assert.doesNotMatch(JSON.stringify(g), /rm -rf|index\.html|site\.css/, 'the grade keeps counts, never the command or the file');
+  const out = C.grade(r, { tags: [] }), model = out.cards.find((c) => c.id === 'model');
+  assert.equal(model.chart.type, 'meters');
+  assert.ok(model.chart.rows.some((x) => /thinking/i.test(x.label)), 'the model card shows thinking level beside the model');
+  const skills = out.cards.find((c) => c.id === 'savedskills');
+  assert.equal(skills.kind, 'change');
+  assert.match(skills.next.text, /description/);
+  out.cards.forEach((c) => assert.ok(c.hero.label.split(/\s+/).length <= 15, c.id));
+});
+
+// The dimensions of SightLift's AI-Use Score, Adoption, and the connectors the person marks safe or unsafe (2026-12-18).
+test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance asks for a mark on each connector', () => {
+  const day = (n) => new Date(NOW - n * 864e5).toISOString();
+  const s1 = session('g1', [human('find the thread', day(1)), call('c1', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads', {}, day(1)),
+    call('c2', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__create_draft', {}, day(1))]);
+  const s2 = session('g2', [human('draft it again', day(2)), call('c3', 'mcp__claude_ai_Gmail__search_threads', {}, day(2)),
+    call('c4', 'mcp__140adff4-1bce-47bd-bc05-350bd671aacc__slack_send_message', {}, day(2)), call('c5', 'mcp__workspace__bash', {}, day(2)),
+    call('c6', 'mcp__dispatch__send_message', {}, day(2))]);
+  const r = C.finish(storeOf([s1, s2]), NOW), gv = r.grade.governance.connectors;
+  assert.deepEqual(gv.map((x) => [x.name, x.kind, x.convs, x.writes]), [['Gmail', 'email', 2, 1], ['Slack', 'chat', 1, 1]],
+    'two installs of Gmail are one connector, Slack is named from its tools, and the app\'s own servers are no connector');
+  assert.doesNotMatch(JSON.stringify(r.grade.governance), /find the thread|draft it/);
+  const open = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
+  assert.equal(open.dim, 'Governance');
+  assert.equal(open.kind, 'change');
+  assert.equal(open.score, null);
+  assert.equal(open.story, undefined, 'a card that waits on the person is never the story\'s change');
+  assert.equal(open.chart.type, 'connectors');
+  const bad = C.grade(r, { tags: [] }, { Gmail: 'unsafe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
+  assert.equal(bad.hero.value, '2');
+  assert.match(bad.next.text, /^Turn off Gmail under Settings, then Connectors/);
+  const fine = C.grade(r, { tags: [] }, { Gmail: 'safe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
+  assert.equal(fine.kind, 'strength');
+  const g = gradeRead(), out = C.grade(g, { tags: [] });
+  out.cards.forEach((c) => assert.ok(C.DIMENSIONS.includes(c.dim), c.id + ' has a dimension'));
+  const days = Array.from({ length: 30 }, (_, i) => day(i)).filter((d) => ![0, 6].includes(new Date(d).getDay()));
+  const busy = C.finish(storeOf(days.slice(0, 4).map((d, i) => session('a' + i, [human('ask ' + i, d)])).concat([session('old', [human('an old ask', day(45))])])), NOW);
+  const ad = C.grade(busy, { tags: [] }).cards.find((c) => c.id === 'adoption');
+  assert.equal(ad.dim, 'Adoption');
+  assert.equal(ad.kind, 'change', 'four workdays of a month is not most days');
+  assert.match(ad.hero.value, /^4 of \d+$/);
+});
+
+// Governance: secrets and IDs the person sent, and risky actions in Claude Code (2026-12-18).
+test('Governance counts keys, IDs and card numbers the person sent, and risky actions in Claude Code, never the words', () => {
+  const key = 'sk-ant-api03-' + 'q7Rw2kLm9X'.repeat(4), aws = 'AKIA' + 'Q7RW2KLM9XZ3PT4B';
+  const typed = [
+    session('k1', [human('use this key ' + key)]),
+    session('k2', [human('<pasted_content id="1">' + aws + '</pasted_content> why does this fail')]),
+    session('i1', [human('the SSN on the form is 123-45-6789')]),
+    session('c1', [human('charge card 4539 1488 0343 6467 for it')]),
+    session('e1', [human('send it to jane@acme.co today')]),
+    session('n1', [human('placeholder sk-ant-xxxxxxxxxxxxxxxxxxxxxxxxxxxx, test card 4242 4242 4242 4242, on 2026-12-18, call 1-800')]),
+    session('n2', [human('<system-reminder>The user is someone@company.com</system-reminder> hello there')])
+  ].concat(Array.from({ length: 4 }, (_, i) => session('f' + i, [human('fill ' + i)])));
+  const r = C.finish(storeOf(typed), NOW), se = r.grade.sensitive;
+  assert.deepEqual([se.typed, se.secret, se.id, se.card, se.contact], [11, 2, 1, 1, 1],
+    'a pasted key counts, a placeholder, a test card and the app\'s own reminder do not');
+  assert.doesNotMatch(JSON.stringify(r.grade), /q7Rw2kLm9X|Q7RW2KLM9X|123-45-6789|4539|jane@/, 'counts only');
+  const sc = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'sensitive');
+  assert.equal(sc.dim, 'Governance');
+  assert.equal(sc.kind, 'change');
+  assert.equal(sc.hero.value, '4');
+  assert.ok(sc.found.length >= 1 && sc.found.every((f) => f.titles.length), 'each finding names the conversations it was found in');
+  assert.equal(sc.found[0].label, 'Keys and passwords');
+  assert.match(sc.next.text, /^Rotate any key/);
+
+  const work = (id, extra) => session(id, [human('fix the build'), reply('msg_' + id, 'claude-sonnet-5-5', { input_tokens: 10, output_tokens: 10 })].concat(extra));
+  const code = [
+    work('r1', [call('a1', 'Read', { file_path: '/repo/.env' })]),
+    work('r2', [call('a2', 'Bash', { command: 'git push --force origin main' }), call('a3', 'Bash', { command: 'git push --force-with-lease' })]),
+    work('r3', [call('a4', 'Bash', { command: 'git reset --hard HEAD~1' })]),
+    work('r4', [call('a5', 'Read', { file_path: '/repo/.env.example' }), call('a6', 'Bash', { command: 'cat README.md' })]),
+    session('r5', [human('go', IN, { permissionMode: 'bypassPermissions' }), reply('msg_r5', 'claude-sonnet-5-5', { input_tokens: 10, output_tokens: 10 })])
+  ].concat(Array.from({ length: 6 }, (_, i) => work('q' + i, [])));
+  const rr = C.finish(storeOf(code), NOW), rk = rr.grade.risky;
+  assert.deepEqual([rk.code, rk.files, rk.destructive, rk.any], [11, 1, 2, 3], 'an example env file, a lease-guarded push and bypassed permissions are not risky');
+  assert.equal(rk.bypass, undefined);
+  assert.deepEqual(rk.top.map((x) => x.label).sort(), ['Force push', 'Hard reset']);
+  assert.doesNotMatch(JSON.stringify(rk), /origin main|\/repo/);
+  const rg = C.grade(rr, { tags: [] }), rc = rg.cards.find((c) => c.id === 'risky');
+  assert.deepEqual(rc.found.map((f) => [f.label, f.titles.length]), [['Secret files Claude opened', 1], ['Commands that can lose work', 2]]);
+  // Each dimension sums itself up from its own checks: how it stands, what goes well, and what to do first.
+  const gov = rg.dims.find((d) => d.name === 'Governance');
+  assert.match(gov.summary.verdict, /fix|All good/);
+  assert.equal(gov.summary.onTrack, undefined, 'no "N of M checks" count');
+  assert.equal(gov.summary.better.text, 'Block Claude from reading .env and key files.', 'the first step is a short order');
+  assert.ok(rg.dims.every((d) => d.checks.length <= 3), 'three checks a dimension at most');
+  assert.equal(rg.cards.find((c) => c.id === 'permissions'), undefined, 'turned-down tool calls are not a check');
+  assert.equal(rc.kind, 'change');
+  assert.match(rc.next.text, /Read\(\.\/\.env\)/);
+
+  const tags = rr.titles.map((t, i) => ({ n: i + 1, complexity: 'Medium', output: 'Code', pattern: 'Directive' }));
+  assert.equal(C.grade(rr, { tags }).cards.find((c) => c.id === 'sensitivework'), undefined, 'sensitive work is not a check: some jobs are sensitive');
+
+  // One card a dimension, each holding its checks with the biggest change first.
+  const dims = C.grade(gradeRead(), { tags: [] }).dims;
+  assert.deepEqual(dims.map((d) => d.name), C.DIMENSIONS.filter((d) => dims.some((x) => x.name === d)));
+  dims.forEach((d) => {
+    assert.ok(d.checks.length && d.checks.every((c) => c.dim === d.name));
+    assert.equal(d.fix, d.checks.filter((c) => c.kind === 'change').length);
+  });
+});
+
+test('Claude\'s own size tag sizes a conversation when it gave one, so the card and the report agree', () => {
+  const r = gradeRead();
+  const tags = r.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: 'Code', pattern: 'Task iteration' }));
+  const model = C.grade(r, { tags }).cards.find((c) => c.id === 'model');
+  assert.equal(model.kind, 'strength', 'Opus fits a Complex conversation');
+  const habits = C.grade(r, { tags }).cards.find((c) => c.id === 'habits');
+  assert.equal(habits.hero.value, '0%');
+  assert.match(habits.hero.label, /one-shot orders, against 44% on Claude Code/, 'a Claude Code read is judged against Claude Code');
+  assert.match(habits.why, /six months or more/);
+});
+
+test('a chat read grades from Claude\'s tags and its own session, and a part it cannot see has no score and comes last', () => {
+  const zero = { measured: 0, tiers: {}, big: 0, small: 0, bigTitles: [], smallTitles: [], bigModel: '', bigUsd: 0, cheaperUsd: 0, each: [] };
+  const r = { sources: { chat: 30 }, titles: [], grade: { model: zero,
+    efficiency: { usd: 0, longUncompacted: 0, longCompacted: 0, rereadUsd: 0, titles: [], chats: 30, chatLengths: [20, 6, 2, 2], longChats: 2, longChatTitles: [3, 9] },
+    current: { recent: [], checked: 30, shout: 0, think: 0, nudge: 0, shoutTitles: [], thinkTitles: [], nudgeTitles: [] },
+    habits: { conversations: 30, multi: 10, coding: 0, untested: 0, untestedTitles: [], complex: 0, short: 0, shortTitles: [] },
+    features: { skillsUsed: 0, savedSkills: 0, scheduled: 0, connectors: 0, mail: false, weekly: [] } } };
+  const tags = Array.from({ length: 30 }, (_, i) => ({ n: i + 1, complexity: i < 24 ? 'Simple' : 'Complex', output: i < 5 ? 'Email' : 'Other', pattern: i < 20 ? 'Directive' : 'Learning' }));
+  const out = C.grade(r, { tags, session: { model: 'Claude Opus 5.5', memory: false, web_search: true, connectors: 0, skills: 0 } });
+  const by = Object.fromEntries(out.cards.map((c) => [c.id, c]));
+  assert.equal(by.model.coverage, 'judged');
+  assert.equal(by.model.score, null);
+  assert.equal(by.model.kind, 'change', 'eight in ten quick chats, on Opus');
+  assert.equal(by.current.coverage, 'none');
+  assert.equal(by.features.coverage, 'session');
+  assert.equal(by.features.hero.value, 'Off');
+  assert.match(by.features.next.text, /^Turn on memory under Settings\./);
+  assert.equal(by.habits.kind, 'change', 'two in three chats are one-shot orders, more than the 32% across Claude.ai');
+  assert.match(by.habits.hero.label, /against 32% on Claude\.ai/);
+  assert.equal(out.cards[out.cards.length - 1].id, 'current', 'the part the read cannot see comes last');
+  assert.ok(out.cards.slice(0, 3).every((c) => c.score !== null));
+});
+
+test('Claude is asked for each conversation\'s pattern and for a count of what its own session can use', () => {
+  const ask = C.promptFor(gradeRead());
+  assert.match(ask, /"pattern": one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
+  assert.doesNotMatch(ask, /"sensitive"/, 'Claude no longer tags sensitive work');
+  assert.match(ask, /"session": what you, the Claude answering this, can use right now, as counts and yes or no, never names/);
+});
+
+test('Adoption compares the last 30 days with the 30 before and counts the kinds of work Claude made, and Sophistication splits into its own checks', () => {
+  const r = gradeRead();
+  const byDay = {};
+  for (let i = 0; i < 60; i++) { const d = new Date(2026, 11, 18 - i); byDay[d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')] = i < 30 ? 1 : 2; }
+  r.byDay = byDay;
+  r.span = { from: '2026-10-01', to: '2026-12-18', days: 79 };
+  const outs = ['Code', 'Email', 'Plan / strategy', 'Memo / report'];
+  const tags = r.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: outs[i % 4], pattern: 'Task iteration', sensitive: 'None' }));
+  const out = C.grade(r, { tags }), by = Object.fromEntries(out.cards.map((c) => [c.id, c]));
+  assert.equal(by.trend.dim, 'Adoption');
+  assert.equal(by.trend.kind, 'change', 'half as many conversations as the month before');
+  assert.equal(by.trend.hero.value, 'Down 50%');
+  assert.equal(by.trend.source, null, 'compared with the person, not a page');
+  assert.equal(by.range.dim, 'Adoption');
+  assert.equal(by.range.hero.value, '4');
+  assert.equal(by.range.kind, 'strength');
+  assert.equal(by.prompting.dim, 'Sophistication');
+  assert.equal(by.current.title, 'Models you use');
+  const soph = out.dims.find((d) => d.name === 'Sophistication');
+  assert.ok(soph.checks.length >= 2);
+  assert.equal(by.habits.chart.type, 'scale', 'one-shot orders draw the person on the published marks');
+  assert.deepEqual(by.habits.chart.marks.map((m) => m.n), [32, 44]);
 });

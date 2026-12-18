@@ -43,14 +43,14 @@ test('count, then page, gives one page with the read and Claude\'s answer in it'
   const c = run(['count', '--dir', 'out', 'projects'], root);
   assert.equal(c.status, 0, c.stderr);
   assert.match(c.stdout, /Read 3 conversations \(3 in Claude Code\)/);
-  assert.match(c.stdout, /3 conversations in full, 0 more by title/);
+  assert.match(c.stdout, /0 conversations in full, 3 more as a line each/);
   const savedText = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8'), saved = JSON.parse(savedText);
   assert.equal(saved.read.conversations, 3);
   assert.equal(saved.read.transcripts, undefined);
   assert.ok(!savedText.includes('and run the tests'), 'read.json holds no prompt text beyond the titles, phrases, and the start of a retyped request');
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
   assert.doesNotMatch(ask, /"tries"/, 'the page shows no things to try, so the request does not ask Claude for them');
-  assert.match(ask, /Person: and run the tests/);
+  assert.match(ask, /First message: keep one sentence per line in the plan/);
   assert.match(ask, /"keep one sentence per line", in 3 conversations/);
 
   fs.writeFileSync(path.join(root, 'out', 'claude.json'), JSON.stringify({
@@ -59,7 +59,7 @@ test('count, then page, gives one page with the read and Claude\'s answer in it'
   const p = run(['page', '--dir', 'out'], root);
   assert.equal(p.status, 0, p.stderr);
   const html = fs.readFileSync(path.join(root, 'out', 'work-with-ai.html'), 'utf8');
-  assert.ok(!html.includes('and run the tests'), 'the page carries no conversation text');
+  assert.ok(!html.includes('and run the tests'), 'the page carries no conversation text beyond titles');
   const filled = html.match(/<script type="application\/json" id="sl-read">([\s\S]*?)<\/script>/);
   assert.ok(filled, 'the read sits in its own script tag');
   const data = JSON.parse(filled[1]);
@@ -149,6 +149,53 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 
+test('the count says how many chats Claude reads whole with its own tool, besides the ones in full in ask-claude.txt', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + k;
+  fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
+    ...Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i, url: url(String(10 + i)), updated_at: at(1 + i), turns: 4,
+      first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })),
+    { title: 'Pricing email', url: url('30'), updated_at: at(9), turns: 2, first: 'draft the pricing email for the renewal' },
+  ]));
+  const c = run(['count', '--dir', 'out', '--chats', 'chats.json'], root);
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /0 conversations in full, 8 more as a line each, 3 of them chats for you to read whole\)/);
+  assert.match(c.stdout, /read whole with that tool only the 3 marked to read whole/);
+});
+
+test('a read in chat saves its chats beside the page, and a read in Claude Code adds them to one page', () => {
+  const root = fixture();
+  const id = (n) => '4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(n).padStart(2, '0');
+  fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
+    { title: 'Pricing email', url: 'https://claude.ai/chat/' + id(1), updated_at: at(2), turns: 6, first: 'draft the pricing email for the renewal' },
+    { title: 'Board deck', url: 'https://claude.ai/chat/' + id(2), updated_at: at(9) },
+    { title: 'A run', url: 'https://claude.ai/chat/' + id(3), updated_at: at(1), turns: 4, run: true, first: 'run this' },
+  ]));
+  // In chat: the chats alone, saved by key, with no address and no message text.
+  const chat = run(['count', '--dir', 'chat', '--chats', 'chats.json'], root);
+  assert.equal(chat.status, 0, chat.stderr);
+  const savedText = fs.readFileSync(path.join(root, 'chat', 'saved-read.json'), 'utf8'), saved = JSON.parse(savedText);
+  assert.equal(saved.code, null);
+  assert.deepEqual(saved.chats.map((c) => c.title).sort(), ['Board deck', 'Pricing email'], 'a run of this read is not saved');
+  assert.ok(saved.chats.every((c) => /^[0-9a-f]{16}$/.test(c.key)));
+  assert.equal(saved.chats.find((c) => c.title === 'Pricing email').turns, 6);
+  assert.ok(!savedText.includes(id(1)) && !savedText.includes('renewal'), 'no chat address and no message text');
+  // In Claude Code: its history and the saved chats, in one read.
+  const code = run(['count', '--dir', 'code', '--saved', 'chat/saved-read.json', 'projects'], root);
+  assert.equal(code.status, 0, code.stderr);
+  assert.match(code.stdout, /Read 5 conversations \(3 in Claude Code, 2 in chat\)/);
+  assert.match(code.stdout, /2 chats came from the page's saved read, by title and count: none of them is read whole here\./);
+  const both = JSON.parse(fs.readFileSync(path.join(root, 'code', 'saved-read.json'), 'utf8'));
+  assert.equal(both.code.conversations, 3);
+  assert.deepEqual(both.chats.map((c) => c.key).sort(), saved.chats.map((c) => c.key).sort(), 'the next read keeps the same chats');
+  assert.ok(JSON.parse(fs.readFileSync(path.join(root, 'code', 'read.json'), 'utf8')).read.titles.some((t) => t.saved && t.title === 'Pricing email'));
+  // In chat again, on that page: its Claude Code stays, and only the saved chats are updated.
+  const again = run(['count', '--dir', 'again', '--chats', 'chats.json', '--page-code', String(both.code.conversations)], root);
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /The page you update holds 3 Claude Code conversations, which only Claude Code reads: publish only saved-read\.json to it/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'again', 'saved-read.json'), 'utf8')).code.conversations, 3);
+});
+
 test('the package ships what the command needs and runs no install script', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8'));
   for (const f of pkg.files) assert.ok(fs.existsSync(path.join(here, f)), f + ' is in the package');
@@ -168,9 +215,9 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   const c = run(['count', '--dir', 'out', '--chats', 'chats.json'], root);
   assert.equal(c.status, 0, c.stderr);
   assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
-  assert.match(c.stdout, /2 conversations came from your tool for past chats/);
+  assert.match(c.stdout, /2 conversations came from your tool for past chats: none is marked to read whole, so read none of them with that tool\./);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
-  assert.match(ask, /read the newest of them whole with your tool/);
+  assert.match(ask, /None of them is marked to read whole/);
   assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
   assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');

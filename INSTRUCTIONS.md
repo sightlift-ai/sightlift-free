@@ -31,28 +31,33 @@ What you can reach depends on where you are running.
   1. List every conversation: ask the listing tool for 20 at a time, then again with `before` set to the oldest `updated_at` it returned, until it returns none.
      Do not stop early: a read of the newest few hundred chats misses the work before them.
   2. Leave out this conversation.
-  3. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the tool gave them.
+  3. Count the newest 150 of them: read each with your tool for reading a past conversation, asking for its first turn only (`max_turns` 1).
+     Ask for 40 of them at once, then the next 40, so it takes a minute or two.
+     From each, keep its total number of turns and the first 100 characters of its first turn, without the `Human:` label or any note of an attached file before the person's words.
+     Note too whether it was an earlier run of this read: its first turn asks to see, read, or update the person's work with AI, or runs this package, `work-with-ai`, or sightlift.ai/free, however it is worded.
+     Do not read them further here: step 4 says which to read whole.
+  4. Save the list as `work-with-ai/chats.json`: a JSON array with one object per conversation, `{"title": "...", "url": "https://claude.ai/chat/<id>", "updated_at": "..."}`, as the listing tool gave them.
+     For each one you counted, add `"turns"`: its total number of turns, and `"first"`: the start of its first turn.
+     For an earlier run of this read, add `"run": true`, so the count leaves it out.
   Chats inside a Claude project may not come through these tools when this conversation is outside that project.
   If the listing tool can list or search a project's chats, list those too, in the same file; if it cannot, say in one line, after the page, that chats inside projects are not in this read.
   If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
   Do not ask for a chat export: on a work account, most people cannot make one.
-- **Cowork**, for its older tasks: since Cowork moved into the Claude app, its tasks are kept with the person's account and come through the tools above.
-  Its older tasks are on the computer, in `~/Library/Application Support/Claude/local-agent-mode-sessions` on a Mac.
-  Ask for access to that folder with your own folder-access tool, so the person only approves it.
-  If the folder cannot be opened from here, as Cowork may refuse folders inside Library, go on without it (see "When a history is out of reach").
-- **Cowork**, for Claude Code's history: Claude Code keeps its conversations on the computer, in `~/.claude/projects` (on Windows, `%USERPROFILE%\.claude\projects`).
-  If the person uses Claude Code, this is often most of their work with AI.
-  Ask for access to that folder with your own folder-access tool, in the same request as the folder above if you can, so the person approves once.
-  Ask for `projects` only, not all of `~/.claude`, which also holds their settings.
-  Pass its path to `count` with the others: the count reads it as Claude Code's history.
-  If it is not there, or cannot be opened from here, go on without it, and the report says that Claude Code's history is not in the read.
+- **Cowork**: since Cowork moved into the Claude app, its tasks are kept with the person's account and come through the tools above.
+  Do not ask for Claude Code's history or Cowork's older tasks on the computer: Cowork refuses both folders, `~/.claude` and the Claude app's folder inside Library, as protected locations, without asking the person.
+  Claude Code reads both.
 - **Claude Code**, with access to the person's files: run `work-with-ai find`, which lists where this computer keeps Claude Code's and Cowork's history.
   Tell the person in one line what it found, and read all of it once they allow it.
   The read leaves out the conversation running it on its own, when the person started it with this tool's prompt, its sightlift.ai page's prompt, or the saved skill.
-- In chat, tell them in one line that Claude Code's history lives on their computer, out of reach from chat, and that running this same prompt in Claude Code reads it, if they use Claude Code.
+- In chat, tell them in one line that Claude Code's history lives on their computer, out of reach from chat, and that running this same prompt in Claude Code adds it to their page, if they use Claude Code.
   The report says this too, at the top of its overview, whenever a read has chats but no Claude Code history.
 
 ## 3. Count
+
+First, if you have tools to list and read the person's artifacts, such as `list_files` and `read_file`, look for the page an earlier read left: an artifact titled "Your work with AI" that is private to them.
+If it has a file `saved-read.json`, an earlier read saved what this one keeps there: chats are read only in chat and Cowork, and Claude Code's history only in Claude Code, so one page holds both when each read keeps the other's.
+- In Claude Code, get it as a file, with `read_file` given `paths: ["saved-read.json"]`, copy it to `work-with-ai/earlier-saved-read.json`, and add `--saved work-with-ai/earlier-saved-read.json` to the count, so the read keeps the chats it saved.
+- In chat and Cowork, read it, and if its `code` names a number of `conversations`, add `--page-code` and that number to the count, so the read keeps the page's Claude Code.
 
 Run `work-with-ai count` with `--dir work-with-ai`, `--chats work-with-ai/chats.json` if you saved one, and each folder path:
 
@@ -60,13 +65,13 @@ Run `work-with-ai count` with `--dir work-with-ai`, `--chats work-with-ai/chats.
 work-with-ai count --dir work-with-ai --chats work-with-ai/chats.json PATH...
 ```
 
-It writes `work-with-ai/read.json` and `work-with-ai/ask-claude.txt`.
+It writes `work-with-ai/read.json`, `work-with-ai/ask-claude.txt`, and `work-with-ai/saved-read.json`.
 If it reports a problem, tell the person in plain words and help them fix it.
 
 ## 4. Write the read's words
 
 Read all of `work-with-ai/ask-claude.txt` and do what it asks yourself.
-It holds the person's newest conversations in full, so it can run to 200 KB, about 70,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
+It holds the conversations behind the work the person repeats in full, and a line on every other one, so it can run to 200 KB, about 50,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
 Do not show the person the JSON.
 Read nothing of the history beyond what `ask-claude.txt` holds, and the conversations it asks you to read with your tool for past chats.
@@ -77,13 +82,21 @@ Run `work-with-ai page --dir work-with-ai`.
 It writes `work-with-ai/work-with-ai.html`, a page that opens on a short story of their work, then the report: the skills and agents to make first, their work, what they delivered, what they can pass on, and a page about SightLift.
 
 - In chat, Cowork, and Claude Code, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
+  Publish `work-with-ai/saved-read.json` with it, in the same publish, served as `saved-read.json`, so the next read keeps what this one read.
+  It holds each chat's title, day, and count of messages, and how many Claude Code conversations the page holds: no message text and no chat address.
+  If the count said to publish only `saved-read.json`, publish that file alone to the page, leave its `index.html` as it is, and say what the count said in one line.
   If the person already has an artifact titled "Your work with AI" from an earlier read that is private to them, and you have a tool that publishes a new version of an artifact, update that one instead, so their link stays the same.
   If that page is shared with anyone, publish a new private page and say so in one line, since an update would show this read to the people it is shared with.
   Give the person its link, and tell them it is private to them until they share it.
   In chat and Cowork with no such tool, share the file so it opens in the conversation.
 - In Claude Code with no such tool, open it in the person's browser: `open` on a Mac, `start` on Windows, `xdg-open` on Linux.
 
-The page's download and save buttons use the viewer's own save where it offers one, and otherwise say on the page that they cannot save there.
+The page's save buttons, for its PDF, its picture and its spreadsheet files, use the viewer's own save, which works only where the artifact declares the `downloads` capability.
+So if you have a tool that declares an artifact's capabilities, such as `declare_capabilities`, declare `downloads: true` on the page.
+On a new page, publish first and declare after.
+On a page you update, read its declaration first.
+If it already declares `downloads`, leave it as it is; otherwise declare it with `downloads: true` added to what it already declares, and publish after.
+With no such tool, the page says on its own that it cannot save there.
 Do not add a download link of your own, and do not tell the person about downloads.
 
 Then say in one or two sentences what the read shows.
@@ -133,7 +146,7 @@ Never ask the person to open Terminal, run a command, install anything, or copy,
 The read must cost them no more than approving access.
 When a folder or file cannot be read, try these in order, and stop at the first that works:
 
-1. Ask for access with your own tool, so the person approves rather than finds it.
+1. Ask for access with your own tool, so the person approves rather than finds it, except for the folders Cowork refuses, above.
 2. If you can run commands on the person's computer itself, as in Claude Code, read it there.
 3. Go on with the histories you have.
    Say in one line which history the read leaves out and why, in plain words.
