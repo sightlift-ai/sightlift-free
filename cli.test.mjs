@@ -149,6 +149,20 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 
+test('the count says how many chats Claude reads whole with its own tool, besides the ones in full in ask-claude.txt', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + k;
+  fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
+    ...Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i, url: url(String(10 + i)), updated_at: at(1 + i), turns: 4,
+      first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })),
+    { title: 'Pricing email', url: url('30'), updated_at: at(9), turns: 2, first: 'draft the pricing email for the renewal' },
+  ]));
+  const c = run(['count', '--dir', 'out', '--chats', 'chats.json'], root);
+  assert.equal(c.status, 0, c.stderr);
+  assert.match(c.stdout, /0 conversations in full, 8 more as a line each, 3 of them chats for you to read whole\)/);
+  assert.match(c.stdout, /read whole with that tool only the 3 marked to read whole/);
+});
+
 test('the package ships what the command needs and runs no install script', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8'));
   for (const f of pkg.files) assert.ok(fs.existsSync(path.join(here, f)), f + ' is in the package');
@@ -168,7 +182,7 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   const c = run(['count', '--dir', 'out', '--chats', 'chats.json'], root);
   assert.equal(c.status, 0, c.stderr);
   assert.match(c.stdout, /Read 2 conversations \(2 in chat\)/);
-  assert.match(c.stdout, /2 conversations came from your tool for past chats/);
+  assert.match(c.stdout, /2 conversations came from your tool for past chats: none is marked to read whole, so read none of them with that tool\./);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
   assert.match(ask, /None of them is marked to read whole/);
   assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);

@@ -248,7 +248,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
 
 test('the story plays every screen, and its cost screen says the figure is tokens, not money paid', async () => {
   const o = await example();
-  await o.f.click('#railStory, #heroShare');
+  await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count();
   assert.ok(n >= 5, 'the story has its screens');
@@ -268,7 +268,7 @@ test('the story plays every screen, and its cost screen says the figure is token
 // Jason (2026-12-16): the story moved on before he could read it. It waits for a click or an arrow key, and says so.
 test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
   const o = await example();
-  await o.f.click('#railStory, #heroShare');
+  await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   assert.equal(await o.f.locator('#stPause').count(), 0, 'nothing plays, so nothing pauses');
   assert.match(await o.f.textContent('#stActs'), /for the next screen/);

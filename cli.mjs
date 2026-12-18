@@ -150,17 +150,21 @@ async function count(flags, paths) {
   fs.writeFileSync(path.join(dir, 'read.json'), JSON.stringify({ read: kept, failed }, null, 1));
   fs.writeFileSync(path.join(dir, 'ask-claude.txt'), ask);
   const whole = transcripts.filter(Boolean).length;
+  // A chat to read whole is not in ask-claude.txt in full: Claude reads it with its own tool, so the count says how many there are.
+  const toRead = read.titles.filter((t) => t.focus && t.listed && !t.whole).length;
   const by = Object.entries(read.sources).map(([k, n]) => `${n} in ${C.NAMES[k]}`).join(', ');
   process.stdout.write([
     `Read ${read.conversations} conversations (${by}) from ${read.span.from} to ${read.span.to}, ` +
       `in ${((Date.now() - started) / 1000).toFixed(1)} s` + (failed ? `; ${failed} files could not be read` : '') + '.',
     `Wrote ${path.join(dir, 'read.json')} and ${path.join(dir, 'ask-claude.txt')} ` +
-      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more as a line each).`,
+      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more as a line each` +
+      (toRead ? `, ${toRead} of them chats for you to read whole` : '') + ').',
     'Read all of ask-claude.txt, in parts if your file tool shows only some of it.',
     ...(read.listed || read.listedOut && (read.listedOut.empty || read.listedOut.runs) ? [`${read.listed} conversations came from your tool for past chats` +
       (read.listedOut && (read.listedOut.empty || read.listedOut.runs) ? ', leaving out ' + [read.listedOut.empty ? read.listedOut.empty + ' empty' : '',
         read.listedOut.runs ? read.listedOut.runs + ' that ran this read' : ''].filter(Boolean).join(' and ') : '') + ': ' +
-      'read whole with that tool only those marked to read whole, as ask-claude.txt says.'] : []),
+      (toRead ? `read whole with that tool only the ${toRead === 1 ? 'one' : toRead} marked to read whole, as ask-claude.txt says.`
+        : 'none is marked to read whole, so read none of them with that tool.')] : []),
     `Next: answer the request in ask-claude.txt yourself, save your JSON answer as ${path.join(dir, 'claude.json')}, ` +
       'then run this command\'s "page" step with the same --dir.',
   ].join('\n') + '\n');

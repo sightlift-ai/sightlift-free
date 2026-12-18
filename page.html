@@ -1300,9 +1300,6 @@ tr.pick td { background: var(--track); }
 .app .top { position: sticky; top: 0; z-index: 6; padding: 12px 0 10px; margin-top: -12px; background: color-mix(in srgb, var(--bg) 92%, transparent);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); align-items: center; }
 .top-r { position: relative; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.play-pill { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font: 700 12px var(--sans); color: var(--accent); }
-.play-pill svg { width: 11px; height: 11px; fill: currentColor; }
-.play-pill:hover { border-color: var(--accent); }
 .rail-cta span { opacity: .85; }
 .rail-cta .rail-cta-h { display: block; font-size: 16.5px; line-height: 1.15; letter-spacing: -.015em; }
 .rail-cta .rail-cta-h em { font-style: normal; color: #FFC94D; }
@@ -1632,7 +1629,6 @@ tr.pick td { background: var(--track); }
     <div class="appbody">
     <div class="phonebar"><button type="button" class="menu" id="menu" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><b>SightLift</b></div>
     <div class="top"><h1 id="ptitle">Overview</h1><div class="top-r">
-      <button type="button" class="pill play-pill" id="heroShare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Play your story</button>
       <span class="pill" id="span"></span>
       <button type="button" class="talk-pill" id="talkPill" data-go="talk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 6 9-6"/></svg>Talk to SightLift</button>
     </div></div>
@@ -4669,7 +4665,6 @@ self.onmessage = async function (ev) {
       } else save(blob);
     }, 'image/png');
   }
-  $('heroShare').addEventListener('click', function () { openStory(0); });
   $('railStory').addEventListener('click', function () { openRail(false); openStory(0); });
 
   // ---- The story ----
