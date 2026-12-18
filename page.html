@@ -22,14 +22,14 @@
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
   src: url(data:font/woff2;base64,@JAKARTA@) format('woff2'); }
 :root { --bg: #FFFFFF; --panel: #FFFFFF; --panel-2: #F4EFE6; --text: #2B2722; --muted: #6B6357;
-  --accent: #A8590F; --border: #E7DFD0; color-scheme: light;
+  --accent: #A8590F; --border: #E7DFD0; --calm: #D9CCB8; color-scheme: light;
   --sans: 'Plus Jakarta Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 :root[data-theme="dark"] { --bg: #2B2722; --panel: #35302A; --panel-2: #423C34; --text: #FBF8F2;
-  --muted: #B8AE9F; --accent: #E0892E; --border: #4A423A; color-scheme: dark; }
+  --muted: #B8AE9F; --accent: #E0892E; --border: #4A423A; --calm: #6A5E4F; color-scheme: dark; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --bg: #2B2722; --panel: #35302A; --panel-2: #423C34; --text: #FBF8F2;
-    --muted: #B8AE9F; --accent: #E0892E; --border: #4A423A; color-scheme: dark; } }
+    --muted: #B8AE9F; --accent: #E0892E; --border: #4A423A; --calm: #6A5E4F; color-scheme: dark; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 var(--sans); }
@@ -519,7 +519,9 @@ table.t .sub { display: block; font-size: 12.5px; }
 .cal .wk { align-self: center; white-space: nowrap; }
 .cal .hd { text-align: left; white-space: nowrap; overflow: visible; }
 .bars .row { display: grid; grid-template-columns: minmax(120px, 46%) 1fr 34px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
-.bars .bar { height: 14px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .bar { height: 14px; background: var(--calm); border-radius: 0 4px 4px 0; min-width: 2px; }
+/* A plain bar chart is calm, and only its largest bar wears the accent, so the eye lands on what the panel found (Tim, 2026-12-18: "the colors compete"). */
+.bars .bar.top { background: var(--accent); }
 .bars .row .n { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bars .row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; justify-self: start; max-width: 100%; }
 .bars + .grp { margin-top: 14px; }
@@ -2946,6 +2948,7 @@ self.onmessage = async function (ev) {
       } else lbl.title = p[0];
       b.style.width = Math.max(1, 100 * p[1] / max) + '%';
       if (colors) b.style.background = colors(p[0], i);
+      else if (p[1] === max && p[1] > 0) b.classList.add('top');
       r.appendChild(lbl);
       var wrap = el('div');
       wrap.appendChild(b);
