@@ -312,6 +312,9 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
   assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
   assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
+  // Credit first: a dimension with a fix and a strength says what goes well above the order (Tim and Michael, 2026-12-18).
+  const reuseSum = o.f.locator('[data-dim="Reuse"] .gr-sum > *');
+  assert.deepEqual((await reuseSum.evaluateAll((xs) => xs.map((x) => x.className))).slice(0, 2), ['gr-sum-do strength gr-sum-good', 'gr-sum-do change'], 'the green line comes before the order');
   // The order names the check it comes from, a click opens that check, and the box is never green when it holds one.
   const reuseFrom = o.f.locator('[data-dim="Reuse"] .gr-sum-from');
   if (await reuseFrom.count()) {

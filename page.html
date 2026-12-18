@@ -1385,6 +1385,7 @@ em.free { font-style: normal; }
 .gr-sum-do .gi.badge { margin-top: -1px; }
 .gr-sum-do.change .gi.badge { background: var(--gr-cost); } .gr-sum-do.look .gi.badge { background: var(--gr-look); } .gr-sum-do.strength .gi.badge { background: var(--gr-benefit); }
 .gr-sum-do.strength b { color: var(--gr-benefit); }
+.gr-sum-good { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--st) 22%, transparent); }
 .gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
 .gr-sum-ok { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
 .gr-sum-ok .gi { color: var(--gr-benefit); margin: 1px 2px 0; }
@@ -3546,6 +3547,13 @@ self.onmessage = async function (ev) {
       // The box wears the dimension's state, never its tint, so an order never sits on green (Michael, 2026-12-18).
       var SM = el('div', 'gr-sum ' + (sm.better ? (sm.better.label === 'Check' ? 'look' : 'change') : 'strength'));
       if (sm.better) {
+        // Credit first: one thing that goes well, in green, then the order (Tim, 2026-12-18: what you do well, then what is next).
+        if (sm.good.length) {
+          var GD = el('p', 'gr-sum-do strength gr-sum-good');
+          GD.appendChild(gi('check', 'badge'));
+          GD.appendChild(el('b', null, sm.good[0]));
+          SM.appendChild(GD);
+        }
         // The one thing to do, as an order, and a link to the check below it comes from.
         var BT = el('p', 'gr-sum-do ' + (sm.better.label === 'Check' ? 'look' : 'change'));
         BT.appendChild(gi('arrow', 'badge'));
@@ -3558,9 +3566,7 @@ self.onmessage = async function (ev) {
         FR.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
         FR.addEventListener('click', function () { gradeOpen[d.name] = sm.better.id + '|' + sm.better.title; renderGrade(); });
         SM.appendChild(FR);
-      } else {
       }
-      // What goes well shows in the box only when there is nothing to do; otherwise the green rows below say it.
       // With nothing to do, the green box holds what goes well as plain lines: the rows below already carry the checks.
       if (!sm.better) sm.good.forEach(function (t) { SM.appendChild(el('p', 'gr-sum-ok', t)); });
       A.appendChild(SM);
