@@ -13,7 +13,8 @@ It needs Node 18 or later and no packages.
 | `cli.mjs` | The command line |
 | `page.html` | The page, with `@COUNT@`, `@JAKARTA@`, `@SAMPLE@`, and `@READ@` where the build and the command line fill it in |
 | `sample.json` | A read of a made-up history, which the page with no read in it shows as an example |
-| `build.mjs` | Writes `dist/page.html` for the command line's `page` step, `dist/index.html`, the same page with no read and with the start film, for its `start` step, and `dist/web.html`, the same page with the film sightlift.ai already serves, which sightlift.ai/free/start serves; it refuses a page that names another host or calls anything that writes or runs a program, and ships the page without its comments and indentation |
+| `build.mjs` | Writes `dist/page.html` for the command line's `page` step, `dist/index.html`, the same page with no read and with the start film, for its `start` step, and `dist/web.html`, the same page with the film sightlift.ai already serves, which sightlift.ai/free/start serves; it refuses a page that names another host or calls anything that writes or runs a program, and ships the page without its comments and indentation, and fails if a comment survives in any of the three |
+| `strip_comments.mjs` | Takes the HTML, CSS and JS comments out of the built page, and finds any left. sightlift-ai/sightlift-site holds the same file as `tools/strip_comments.mjs`, which strips sightlift.ai on every deploy, so a fix to one belongs in the other |
 | `INSTRUCTIONS.md` | What Claude follows |
 | `SKILL.md` | The skill Claude offers to save, which runs the read again on request |
 | `*.test.mjs` | Tests on made-up histories |
