@@ -19,10 +19,11 @@ if (html.includes('—')) throw new Error('the page holds an em dash');
 // the page itself requests nothing, and neither link carries anything from the read.
 const links = html.match(/https?:\/\/(?!www\.w3\.org)[^\s"'<>)]*/g) || [];
 // The checks each link the page they are judged by (count.js, GRADE_SOURCES), opened only by a click, carrying nothing from the read:
-// an Anthropic page, or Gallup's survey of AI use at work, the one outside benchmark (Michael, 2026-12-18).
+// an Anthropic page, Gallup's survey of AI use at work, or Harmonic Security's report on what employees paste into AI tools,
+// the published research the benchmarks cite (Michael, 2026-12-18 and 2026-12-21).
 await import(new URL('count.js', here));
 const sources = Object.values(globalThis.SLCount.GRADE_SOURCES).map((x) => x[1]);
-if (sources.some((u) => !/^https:\/\/(platform\.claude\.com|code\.claude\.com|support\.claude\.com|claude\.com|www\.anthropic\.com|www\.gallup\.com)\/[^?#]*$/.test(u))) throw new Error('a grade source is not an Anthropic page or Gallup');
+if (sources.some((u) => !/^https:\/\/(platform\.claude\.com|code\.claude\.com|support\.claude\.com|claude\.com|www\.anthropic\.com|www\.gallup\.com|www\.harmonic\.security)\/[^?#]*$/.test(u))) throw new Error('a grade source is not an Anthropic page, Gallup or Harmonic Security');
 const OUT = ['https://sightlift.ai/for-companies?src=work-with-ai', 'https://sightlift.ai/?src=work-with-ai#demo', 'https://sightlift.ai/free', 'https://sightlift.ai/free/start', ...sources];
 if (links.some((u) => !OUT.includes(u))) throw new Error('the page names another host');
 const mails = html.match(/mailto:[^\s"'<>)]*/g) || [];

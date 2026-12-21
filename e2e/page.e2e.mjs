@@ -134,10 +134,10 @@ async function reportOpens(f) {
   assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
   await f.click('#stSkip');
   await f.waitForSelector('#story', { state: 'hidden' });
-  // The report opens on How you stack up when it has findings, else on At a glance (beta feedback, 2026-12-17).
+  // The report opens on How you stack up when it has findings, else on What you work on (beta feedback, 2026-12-17; At a glance is out for now, Michael, 2026-12-21).
   const graded = await f.$eval('.rail [data-tab="grade"]', (b) => !b.hidden);
-  assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-overview'), true, 'Skip lands on the first tab');
-  if (graded) await f.$eval('.rail [data-tab="overview"]', (b) => b.click());
+  assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-explore'), true, 'Skip lands on the first tab');
+  if (graded) await f.$eval('.rail [data-tab="explore"]', (b) => b.click());
   return f.textContent('#span');
 }
 async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }
@@ -221,9 +221,10 @@ async function example(opts) {
 
 test('the report has no Ask tab, and every tab opens', async () => {
   const o = await example();
-  assert.equal(await o.f.isVisible('#pane-overview'), true);
+  assert.equal(await o.f.isVisible('#pane-explore'), true);
+  assert.equal(await o.f.locator('.rail .nav[data-tab="overview"]').isHidden(), true, 'At a glance is out of the rail for now (Michael, 2026-12-21)');
   assert.equal(await o.f.locator('#ovGap').isHidden(), true, 'a read with Claude Code history has no note that it is missing');
-  const tabs = await o.f.locator('.rail .nav[data-tab]').evaluateAll((b) => b.map((x) => x.dataset.tab));
+  const tabs = await o.f.locator('.rail .nav[data-tab]:not([hidden])').evaluateAll((b) => b.map((x) => x.dataset.tab));
   assert.ok(!tabs.includes('ask'), 'Michael removed the Ask tab, 2026-12-14');
   for (const t of tabs) {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
@@ -252,10 +253,13 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // What you delivered is the end of Your work, and its Overview link opens it there (Michael, 2026-12-17).
   assert.equal(await o.f.locator('.rail .nav[data-tab="shipped"]').count(), 0, 'What you delivered has no place of its own');
   assert.equal(await o.f.isVisible('#pane-explore #shippedPart'), true);
-  await o.f.click('.rail .nav[data-tab="overview"]');
-  await o.f.click('#ovGrow .ov-go');
-  assert.equal(await o.f.isVisible('#pane-explore'), true, 'the link opens Your work');
-  assert.equal(await o.f.textContent('#ptitle'), 'What you work on');
+  // A chart that an area of How you stack up judges links to it, such as Work by complexity to Sophistication (Michael, 2026-12-21).
+  const links = await o.f.locator('#pane-explore h2[data-stack] .stack-link').evaluateAll((b) => b.map((x) => x.closest('h2').dataset.stack));
+  assert.ok(links.length >= 3, 'the charts link to How you stack up: ' + links);
+  await o.f.click('#pane-explore h2[data-stack="Sophistication"] .stack-link');
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  await o.f.waitForSelector('#gradeCards .gr-card.flash[data-dim="Sophistication"]');
+  await o.f.click('.rail .nav[data-tab="explore"]');
   assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Show your team');
   // Get more from Claude: one chart card for each part of the grade the read can see, and no score anywhere (Michael, 2026-12-17).
   await o.f.click('.rail .nav[data-tab="grade"]');
@@ -269,7 +273,9 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
   assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
-  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /^\d of \d spot on\. Fix .+ for a perfect \d\.$|^\d for \d\.|Easy wins/, 'one line sums up all five');
+  // The line says what the count counts, and the next one names the area to start with (Michael, 2026-12-21: "1 of 5 spot on" said 1 of 5 what?).
+  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /^(All \d areas of how you use Claude are working well\.|\d of \d areas of how you use Claude (is|are) working well\.|Each of the \d areas of how you use Claude has something to try\.)$/, 'one line sums up all five');
+  assert.match(await o.f.textContent('#gradeCards .gr-over-next'), /^(Next up, (Efficiency|Sophistication|Reuse|Adoption|Governance): .+\.|Your report shows what works in each one\.)$/, 'the next line names where to start');
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
   for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
     assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
@@ -302,13 +308,13 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.match(await govCard.locator('.gr-check.open').textContent(), /Rotate any key/);
   assert.match(await govCard.locator('.gr-check.open .gr-found').textContent(), /Found in[\s\S]*Keys and passwords/, 'the conversation with the key is named');
   assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
-  await govCard.locator('.gr-ctop', { hasText: 'Connectors Claude used' }).click();
+  // Governance counts what Claude changed through connectors, with no marks for the person to set (Michael, 2026-12-21).
+  await govCard.locator('.gr-ctop', { hasText: 'Changes made through connectors' }).click();
   const gov = govCard.locator('.gr-check.open');
-  assert.match(await gov.textContent(), /not marked safe or unsafe/);
-  const rows = gov.locator('.gr-conn');
-  for (let i = 0; i < await rows.count(); i++) await govCard.locator('.gr-check.open .gr-conn').nth(i).locator('button', { hasText: /^Safe$/ }).click();
-  await govCard.locator('.gr-check.open .gr-conn').first().locator('button', { hasText: 'Unsafe' }).click();
-  assert.match(await govCard.locator('.gr-check.open').textContent(), /Turn off Gmail under Settings, then Connectors/);
+  assert.doesNotMatch(await gov.textContent(), /safe or unsafe|Unsafe/);
+  assert.equal(await gov.locator('.gr-conn button').count(), 0, 'no buttons to mark a connector');
+  assert.ok(await gov.locator('.gr-conn .gr-conn-bar').count() > 0, 'each connector draws its reads and changes');
+  assert.match(await gov.textContent(), /\d+ changes?|Read only/);
   await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
   assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
   assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
@@ -356,7 +362,12 @@ test('Your work shows the person\'s own work, the automated work, or both, and l
   assert.match(await o.f.textContent('#autoList'), /Pull this week’s open deals|Pull this week's open deals/);
   assert.match(await o.f.textContent('#autoList'), /Around 8:00 am on weekdays/);
   assert.equal(await o.f.locator('#topicLegend').textContent(), 'Automated work');
-  await o.f.locator('#autoList tr').first().click();
+  // Each automation is a row of its numbers that opens to its detail, and the detail opens its runs (Michael, 2026-12-21).
+  assert.equal(await o.f.locator('#autoList .au-body').count(), 0, 'every automation starts closed');
+  await o.f.locator('#autoList .au-head').first().click();
+  assert.equal(await o.f.locator('#autoList .au.open .au-fact').count(), 4, 'its detail has its runs, steps and spend');
+  assert.equal(await o.f.getAttribute('#autoList .au.open .au-head', 'aria-expanded'), 'true');
+  await o.f.locator('#autoList .au.open .au-body .lnk').click();
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('#drill'), /Pipeline digest for/);
   await o.f.click('#drillClear');
@@ -411,24 +422,34 @@ test('the story plays every screen, and its one thing to change names its source
   const ph = seen.find((s) => /^In your own words/.test(s));
   assert.ok(ph, 'the story has the phrases screen');
   assert.match(ph, /“call transcript into CRM notes”\s*7 conversations/);
-  // One pitch, on the last screen, after the payoff (beta feedback, 2026-12-18): it thanks the person and says what SightLift does for a team.
-  const cta = seen.filter((s) => /AI-native|Book a/.test(s));
-  assert.equal(cta.length, 1, 'the story pitches once');
-  assert.equal(cta[0], seen[seen.length - 1], 'on its last screen');
-  assert.match(cta[0], /Thanks for using SightLift Free/);
-  assert.match(cta[0], /Now make every team AI-native\./);
-  assert.match(cta[0], /same five dimensions/);
-  assert.match(cta[0], /You asked Claude for /, 'led by the person\'s own repeat work');
-  assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
-  // Beta feedback (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
-  const at = seen.findIndex((s) => /^How you stack up/.test(s));
-  assert.ok(at > 0 && at < seen.indexOf(grade), 'How you stack up comes before the one change');
-  assert.match(seen[at], /spot on|for \d\.|Easy wins/, 'it says how the person stacks up in one line');
-  assert.equal(await o.f.locator('#stBody .st-dims').count(), 0, 'the tiles leave with their screen');
+  assert.doesNotMatch(ph, /skill/i, 'a phrase is a habit, not a skill to make (Michael, 2026-12-21)');
+  // The last screen is How you stack up, with no pitch box (Michael, 2026-12-21): it says what was graded, where to start, and that the report shows how.
+  const last = seen[seen.length - 1];
+  assert.equal(seen.findIndex((s) => /^How you stack up/.test(s)), seen.length - 1, 'How you stack up is the last screen, and the only one');
+  assert.ok(seen.indexOf(grade) < seen.length - 1, 'the one change comes before it');
+  assert.match(last, /areas of how you use Claude/, 'it says what the count counts');
+  assert.match(last, /Next up, \w+: |Your report shows what works/, 'it names where to start');
+  assert.match(last, /See how to do more/, 'its card says the report shows how');
+  assert.ok(!seen.some((s) => /AI-native|Book a call|spot on|grade/i.test(s)), 'no pitch box, no bare count, and no grading');
+  assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen stays out');
+  assert.equal(await o.f.locator('#stBody .st-dims .gr-over-t').count(), 5, 'the five tiles are on it');
+  assert.ok(await o.f.locator('#stBody .gr-over-t.start .gr-over-tag').count() <= 1, 'one tile at most says Start here');
+  // Its card opens the report on How you stack up.
+  await o.f.click('#stBody .st-next');
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up', 'the card opens the report on How you stack up');
+  // A tile on it opens the same tab, at its top (Michael, 2026-12-21).
+  await o.f.click('#railStory');
+  await o.f.waitForSelector('#story:not([hidden])');
+  for (let i = 0; i < n - 1; i++) await o.f.click('#story [aria-label*="ext"]');
+  const tile = o.f.locator('#stBody .st-dims .gr-over-t').nth(2);
+  assert.match(await tile.getAttribute('aria-label'), /^See how to do more in \w+, in your report$/);
+  await tile.click();
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up', 'a tile opens the report on How you stack up');
+  assert.equal(await o.f.evaluate(() => Math.round(window.scrollY)), 0, 'at the top of the tab, not one area\'s card (Michael, 2026-12-21)');
   assert.ok(!seen.some((s) => /^(What you made most|Shipped)/.test(s)), 'the made and commits screens stay in the report');
   // A change is the person's to act on, not to post.
-  await o.f.press('#story', 'Escape');
-  await o.f.waitForSelector('#story', { state: 'hidden' });
   await o.f.click('.rail .nav[data-tab="share"]');
   const names = [];
   const shown = await o.f.locator('#picker .steplab').textContent();
@@ -630,7 +651,7 @@ test('the page Claude makes from a read opens on its story, then the report with
   assert.equal(p.status, 0, p.stderr);
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   assert.match(await reportOpens(o.f), /8 conversations/);
-  assert.match(await o.f.textContent('#pane-overview'), /Team updates/);
+  assert.match(await o.f.textContent('#pane-explore'), /Team updates/);
   // The days panel says what the read covers and how to add the rest (Michael, 2026-12-17).
   await o.f.click('.rail .nav[data-tab="explore"]');
   assert.equal(await o.f.isVisible('#reach'), true);

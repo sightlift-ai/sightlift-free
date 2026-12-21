@@ -216,6 +216,8 @@ function page(flags) {
     try { c = JSON.parse(fs.readFileSync(claudeFile, 'utf8')); } catch (err) { fail(`claude.json is not JSON: ${err.message}`); }
     const problem = checkClaude(c);
     if (problem) fail(`claude.json does not have the shape ask-claude.txt asks for: ${problem}.`);
+    // Tags come as short lines, which the page reads as the objects they stand for.
+    if (Array.isArray(c.tags)) c.tags = C.expandTags(c.tags);
     filled.claude = c;
   }
   const template = fs.readFileSync(path.join(here, 'dist', 'page.html'), 'utf8');
