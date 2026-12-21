@@ -1390,18 +1390,19 @@ em.free { font-style: normal; }
 .bdg-f { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit;
   transition: transform .55s cubic-bezier(.2,.85,.25,1.1); -webkit-tap-highlight-color: transparent; }
 button.bdg-f { cursor: pointer; }
-.bdg-f .bdg-seal { width: 100%; height: 100%; transition: translate .2s; }
+.bdg-f .bdg-art { width: 100%; height: 100%; transition: translate .2s; }
 .bdg-f[data-off="0"] { z-index: 3; }
 .bdg-f[data-off="-1"] { transform: translateX(-56%) scale(.58) rotate(-9deg); z-index: 2; }
 .bdg-f[data-off="1"] { transform: translateX(56%) scale(.58) rotate(9deg); z-index: 2; }
 .bdg-f[data-off="-2"] { transform: translateX(-92%) scale(.42) rotate(-16deg); z-index: 1; }
 .bdg-f[data-off="2"] { transform: translateX(92%) scale(.42) rotate(16deg); z-index: 1; }
-button.bdg-f:not([data-off="0"]):hover .bdg-seal, button.bdg-f:not([data-off="0"]):focus-visible .bdg-seal { translate: 0 -7%; }
+button.bdg-f:not([data-off="0"]):hover .bdg-art, button.bdg-f:not([data-off="0"]):focus-visible .bdg-art { translate: 0 -7%; }
 .bdg-f:focus-visible { outline: 3px solid color-mix(in srgb, var(--acc) 75%, transparent); outline-offset: 3px; }
-.bdg-f[data-off="0"] .bdg-seal { animation: bdg-pop .5s cubic-bezier(.2,.9,.3,1.3); }
+.bdg-f[data-off="0"] .bdg-art { animation: bdg-pop .5s cubic-bezier(.2,.9,.3,1.3); }
 @keyframes bdg-pop { from { scale: .84; } }
-.bdg-yours { position: absolute; left: 50%; bottom: -5%; z-index: 1; translate: -50% 0; rotate: -3deg; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.5;
-  padding: 1px 10px; border-radius: 999px; color: #FFFFFF; box-shadow: 0 0 0 2.5px #FFFFFF; transition: opacity .2s; }
+/* The person's own wears a small tag in the pitch button's sun yellow, at its shoulder, clear of its name. */
+.bdg-yours { position: absolute; right: -9%; top: 3%; z-index: 1; rotate: 10deg; font-style: normal; font-size: 12.5px; font-weight: 800; line-height: 1;
+  padding: 5px 10px 6px; border-radius: 999px; background: #FFC94D; color: #2B2722; border: 2px solid #2B2722; box-shadow: 0 2.5px 0 #2B2722; transition: opacity .2s; }
 .bdg-f:not([data-off="0"]) .bdg-yours { opacity: 0; }
 .bdg-nav { position: absolute; top: 50%; z-index: 4; translate: 0 -50%; display: grid; place-items: center; width: 34px; height: 34px; padding: 0 0 2px; border-radius: 50%;
   border: 1px solid var(--border); background: var(--panel); color: var(--text); font: 700 20px/1 var(--sans); cursor: pointer; box-shadow: var(--shadow); }
@@ -1431,19 +1432,26 @@ button.bdg-f:not([data-off="0"]):hover .bdg-seal, button.bdg-f:not([data-off="0"
 .bdg-more { border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
 .bdg-more:hover, .bdg-more:focus-visible { border-color: var(--acc); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 30%, transparent); }
 .bdg-cap { grid-column: 1; margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
-/* A badge is a sticker like the story's: a scalloped edge in its tint, a stitched ring, and its dimension's drawing in white on the deep of the tint. */
-.bdg-seal { flex: none; display: block; width: 44px; height: 44px; }
-.bdg-seal svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 9px color-mix(in srgb, var(--glow, #8195DE) 45%, transparent)); }
-.bdg-sheen { opacity: 0; }
-.bdg-f[data-off="0"] .bdg-sheen { opacity: .3; animation: bdg-sheen 5s ease-in-out 1.2s infinite; }
-@keyframes bdg-sheen { 0% { transform: translateX(0); } 32%, 100% { transform: translateX(210px); } }
+/* A badge is a sticker like the story's, cut to the start film's starburst: a white rim, rays in the deep of its tint, its tint and the film's sun yellow,
+   and the SightLift mark on paper in the middle. The one in front says its name on a speech bubble, as the film's burst says "Yes, really!". */
+.bdg-art { position: relative; flex: none; display: block; width: 44px; height: 44px; }
+.bdg-art > svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(var(--s, 44px) * .04) calc(var(--s, 44px) * .04) rgba(43,39,34,.34)); }
+.bdg-rays { transform-origin: 50px 50px; }
+.bdg-f[data-off="0"] .bdg-rays { animation: bdg-sway 5s ease-in-out 1s infinite alternate; }
+@keyframes bdg-sway { to { rotate: 7deg; } }
+.bdg-say { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; rotate: -5deg; white-space: nowrap; font-style: normal; font-size: calc(var(--s, 44px) * .098);
+  font-weight: 800; letter-spacing: -.015em; line-height: 1; padding: .42em .85em .46em; border-radius: 999px; background: #FFF8EC; color: var(--deep, #4A5BB0);
+  border: calc(var(--s, 44px) * .0135) solid #2B2722; transition: opacity .2s; }
+.bdg-say::before { content: attr(data-name); }
+.bdg-say svg { position: absolute; right: 15%; top: 100%; width: 1.05em; height: .84em; overflow: visible; }
+.bdg-f:not([data-off="0"]) .bdg-say { opacity: 0; }
 @media (max-width: 860px) { .bdg-card { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 16px; }
   .bdg-card::before { background: radial-gradient(360px 230px at 50% 116px, color-mix(in srgb, var(--acc) 30%, transparent), transparent 72%); }
   .bdg-cap { order: 3; margin-top: 8px; } }
 @media (max-width: 480px) { .bdg-stage { --s: 128px; height: 196px; align-items: flex-start; padding-top: 6px; } .bdg-nav { top: auto; bottom: 0; translate: none; }
   .bdg-name { font-size: 27px; } .bdg-acts { width: 100%; } .bdg-go, .bdg-more { flex: 1 1 auto; } }
-@media (prefers-reduced-motion: reduce) { .bdg-f, .bdg-f .bdg-seal, .bdg-yours { transition: none; }
-  .bdg-f[data-off="0"] .bdg-seal, .bdg-f[data-off="0"] .bdg-sheen, .bdg-conf i, .bdg-x { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bdg-f, .bdg-f .bdg-art, .bdg-yours, .bdg-say { transition: none; }
+  .bdg-f[data-off="0"] .bdg-art, .bdg-f[data-off="0"] .bdg-rays, .bdg-conf i, .bdg-x { animation: none; } }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .gr-over-x b { font-size: 15.5px; font-weight: 800; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
@@ -3563,43 +3571,85 @@ self.onmessage = async function (ev) {
     Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
-  // A badge is drawn as a seal: twelve scallops round a stitched ring, with its dimension's drawing inside.
-  // All five share the one shape and the one size, and each wears its dimension's own tint, so none looks like a level above another (Michael, 2026-12-21).
-  var SEAL = (function () {
-    var pts = [], n = 12;
-    for (var i = 0; i <= n; i++) { var t = i / n * 2 * Math.PI - Math.PI / 2; pts.push((50 + 43 * Math.cos(t)).toFixed(1) + ' ' + (50 + 43 * Math.sin(t)).toFixed(1)); }
-    return 'M' + pts[0] + pts.slice(1).map(function (q) { return 'A13 13 0 0 1 ' + q; }).join('') + 'Z';
-  })();
-  var SEAL_GLOSS = 'M29.5 45A21 21 0 0 1 52 29';
-  // The story's five tints by name, each as its accent and its deep, as .story.t1 to .story.t5 set them.
-  var SEAL_TONE = { t1: ['#F08A24', '#A8590F'], t2: ['#F0654A', '#B8432C'], t3: ['#8195DE', '#4A5BB0'], t4: ['#3BBFAD', '#23786C'], t5: ['#4BC47D', '#2E7D4F'] };
-  function mixHex(a, b, t) {
-    var out = '#';
-    for (var i = 1; i < 7; i += 2) {
-      var x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16), v = Math.round(x + (y - x) * t).toString(16);
-      out += v.length < 2 ? '0' + v : v;
+  // A badge is the start film's starburst, cut out as a sticker with a white rim, and on it the SightLift mark with a heart of the badge's own.
+  // All five share the one shape and the one size, and each wears its dimension's own tint round the film's sun yellow,
+  // so none looks like a level above another (Michael, 2026-12-21).
+  // The burst's points, in a 100 box, as the pitch's "Yes, really!" burst cuts them.
+  var BURST = [50, 0, 58.7, 12, 71.7, 5, 74.3, 19.5, 89.1, 18.8, 85.1, 33.1, 98.7, 38.9, 89, 50, 98.7, 61.1, 85.1, 66.9, 89.1, 81.2, 74.3, 80.5, 71.7, 95, 58.7, 88,
+    50, 100, 41.3, 88, 28.3, 95, 25.7, 80.5, 10.9, 81.2, 14.9, 66.9, 1.3, 61.1, 11, 50, 1.3, 38.9, 14.9, 33.1, 10.9, 18.8, 25.7, 19.5, 28.3, 5, 41.3, 12];
+  function burstPath(r) {
+    var d = '';
+    for (var i = 0; i < BURST.length; i += 2) d += (i ? 'L' : 'M') + (50 + (BURST[i] - 50) / 50 * r).toFixed(2) + ' ' + (50 + (BURST[i + 1] - 50) / 50 * r).toFixed(2);
+    return d + 'Z';
+  }
+  var BADGE_INK = '#2B2722', BADGE_SUN = '#FFC94D', BADGE_PAPER = '#FFF8EC';
+  // The mark is drawn in a 48 box round its middle: a ring with part of it in the accent, a ring inside it and a dot.
+  // Every badge keeps the ring and its accent, and has its own heart: a bolt, a compass star, a loop, a sun, a shield.
+  // Each part is a path with a kind, and the kind says how it is inked.
+  var HEART = (function () {
+    function pt(r, a) { return (24 + r * Math.cos(a * Math.PI / 180)).toFixed(2) + ' ' + (24 + r * Math.sin(a * Math.PI / 180)).toFixed(2); }
+    function arc(r, a0, a1) { return 'M' + pt(r, a0) + 'A' + r + ' ' + r + ' 0 ' + (((a1 - a0 + 360) % 360) > 180 ? 1 : 0) + ' 1 ' + pt(r, a1); }
+    function ring(r) { return 'M' + (24 - r) + ' 24a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z'; }
+    // An arrowhead where an arc of radius r, drawn clockwise, ends at angle a.
+    function head(r, a) {
+      var t = (a + 90) * Math.PI / 180, x = 24 + r * Math.cos(a * Math.PI / 180), y = 24 + r * Math.sin(a * Math.PI / 180), d = '';
+      [-1, 1].forEach(function (side) {
+        var back = t + Math.PI + side * .62;
+        d += 'M' + x.toFixed(2) + ' ' + y.toFixed(2) + 'L' + (x + 6.4 * Math.cos(back)).toFixed(2) + ' ' + (y + 6.4 * Math.sin(back)).toFixed(2);
+      });
+      return d;
     }
-    return out;
+    var rays = '';
+    for (var i = 0; i < 8; i++) rays += 'M' + pt(9.6, i * 45) + 'L' + pt(12.8, i * 45);
+    return {
+      Efficiency: [['ring', ring(18)], ['arc', arc(18, -90, 150)], ['fill', 'M26.4 13.6L17.6 25.6h5.6l-1.6 8.8 8.8-12h-5.6Z']],
+      Sophistication: [['ring', ring(18)], ['arc', arc(18, -90, 0)], ['in', ring(8.2)],
+        ['fill', 'M24 9.5L26.6 21.4 38.5 24 26.6 26.6 24 38.5 21.4 26.6 9.5 24 21.4 21.4Z'], ['pip', ring(2.3)]],
+      Reuse: [['ring', arc(18, -62, 74) + head(18, 74)], ['arc', arc(18, 118, 254) + head(18, 254)], ['in', ring(8.2)], ['dot', ring(3.2)]],
+      Adoption: [['ring', ring(18)], ['arc', arc(18, 180, 0)], ['thin', rays], ['fill', ring(5.6)]],
+      Governance: [['ring', ring(18)], ['arc', arc(18, -90, 0)], ['fill', 'M24 12.4l8.6 3.2v6.4c0 5.4-3.8 8.8-8.6 10-4.8-1.2-8.6-4.6-8.6-10v-6.4Z'], ['thin', 'M20.4 22.4l2.8 2.8 4.8-5']]
+    };
+  })();
+  // A heart's parts with their ink: what fills each, what lines it and how thick, for the page's drawing and the picture's alike.
+  function heartParts(dim, acc) {
+    return (HEART[dim] || HEART.Sophistication).map(function (q) {
+      var k = q[0];
+      return { d: q[1], fill: k === 'fill' || k === 'dot' ? acc : k === 'pip' ? BADGE_INK : null, line: k === 'arc' ? acc : k === 'dot' || k === 'pip' ? null : BADGE_INK,
+        w: k === 'ring' || k === 'arc' ? 3.4 : k === 'in' ? 2.7 : k === 'thin' ? 2.4 : 1.9 };
+    });
   }
-  // A badge's colours, from its dimension's tint: the edge runs light to deep, and the middle is the deep of the tint.
-  function sealLook(dim) {
-    var look = DIM_LOOK[dim] || ['t3', ''], c = SEAL_TONE[look[0]];
-    return { tone: look[0], acc: c[0], kick: c[1], hi: mixHex(c[0], '#FFFFFF', .5), lo: mixHex(c[0], c[1], .55), top: mixHex(c[1], c[0], .35), d: look[1] };
+  // The story's five tints by name, each as its accent and its deep, as .story.t1 to .story.t5 set them.
+  var BADGE_TONE = { t1: ['#F08A24', '#A8590F'], t2: ['#F0654A', '#B8432C'], t3: ['#8195DE', '#4A5BB0'], t4: ['#3BBFAD', '#23786C'], t5: ['#4BC47D', '#2E7D4F'] };
+  // Each burst sits at its own small tilt, like a sticker put on by hand. The mark on it stays upright.
+  var BADGE_TILT = { Efficiency: -11, Sophistication: 7, Reuse: -6, Adoption: 10, Governance: -9 };
+  // The burst's three rings of rays, the paper disc under the mark, and the mark's size on it, in the 100 box.
+  var BADGE_R = [46, 39.5, 32.5, 26], BADGE_MARK = 1.08;
+  // A badge's colours and tilt, from its dimension: its tint, the deep of its tint for the rim of rays and for its name.
+  function badgeLook(dim) {
+    var look = DIM_LOOK[dim] || ['t3', ''], c = BADGE_TONE[look[0]];
+    return { tone: look[0], acc: c[0], kick: c[1], tilt: BADGE_TILT[dim] || 0 };
   }
-  var sealN = 0;
-  function seal(dim) {
-    var w = el('span', 'bdg-seal'), k = sealLook(dim), id = 'bdg' + (sealN += 1);
-    w.style.setProperty('--glow', k.acc);
-    w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
-      '<linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + k.hi + '"/><stop offset=".5" stop-color="' + k.acc + '"/><stop offset="1" stop-color="' + k.lo + '"/></linearGradient>' +
-      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + k.top + '"/><stop offset="1" stop-color="' + k.kick + '"/></linearGradient>' +
-      '<clipPath id="' + id + 'c"><path d="' + SEAL + '"/></clipPath></defs>' +
-      '<path class="bdg-s" d="' + SEAL + '" fill="url(#' + id + 'a)" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>' +
-      '<circle cx="50" cy="50" r="34" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="2.2 3"/>' +
-      '<circle cx="50" cy="50" r="28.5" fill="url(#' + id + 'b)" stroke="#FFFFFF" stroke-width="2.6"/>' +
-      '<path d="' + SEAL_GLOSS + '" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3.6" stroke-linecap="round"/>' +
-      '<g transform="translate(32.6 32.6) scale(1.45)"><path d="' + k.d + '" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>' +
-      '<g clip-path="url(#' + id + 'c)"><g transform="rotate(20 50 50)"><rect class="bdg-sheen" x="-70" y="-30" width="30" height="160" fill="#FFFFFF"/></g></g></svg>';
+  // The badge as a drawing. With a name, the name rides under it on a speech bubble, as "Yes, really!" does in the film.
+  // The name is drawn from an attribute, so a screen's own words still start with its heading.
+  function badgeArt(dim, name) {
+    var w = el('span', 'bdg-art'), k = badgeLook(dim), at = 50 - 24 * BADGE_MARK;
+    w.style.setProperty('--tint', k.acc);
+    w.style.setProperty('--deep', k.kick);
+    // The tilt is the outer group's and the sway is the inner one's, so each turns about the badge's middle.
+    w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(' + k.tilt + ' 50 50)"><g class="bdg-rays">' +
+      '<path class="bdg-s" d="' + burstPath(BADGE_R[0]) + '" fill="' + k.kick + '" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="' + burstPath(BADGE_R[1]) + '" fill="' + k.acc + '"/><path d="' + burstPath(BADGE_R[2]) + '" fill="' + BADGE_SUN + '"/></g></g>' +
+      '<circle cx="50" cy="50" r="' + BADGE_R[3] + '" fill="' + BADGE_PAPER + '"/>' +
+      '<g transform="translate(' + at + ' ' + at + ') scale(' + BADGE_MARK + ')">' + heartParts(dim, k.acc).map(function (q) {
+        return '<path d="' + q.d + '" fill="' + (q.fill || 'none') + '" stroke="' + (q.line || 'none') + '" stroke-width="' + q.w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      }).join('') + '</g></svg>';
+    if (name) {
+      var say = el('em', 'bdg-say');
+      say.setAttribute('data-name', name);
+      say.setAttribute('aria-hidden', 'true');
+      say.innerHTML = '<svg viewBox="0 0 20 16" aria-hidden="true"><path d="M2.5 0L18 14.5 12.5 0" fill="' + BADGE_PAPER + '" stroke="' + BADGE_INK + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+      w.appendChild(say);
+    }
     return w;
   }
   // The five badges as a fan: one in front at full size and the other four tucked behind it, two a side.
@@ -3612,9 +3662,9 @@ self.onmessage = async function (ev) {
         f.type = 'button';
         f.addEventListener('click', function () { pick(i); });
         // The report marks the person's own, so they find it again after looking at the others.
-        if (a.mine) { var y = el('em', 'bdg-yours', 'Yours'); y.style.background = sealLook(a.dim).kick; f.appendChild(y); }
+        if (a.mine) f.appendChild(el('em', 'bdg-yours', 'Yours'));
       }
-      f.insertBefore(seal(a.dim), f.firstChild);
+      f.insertBefore(badgeArt(a.dim, a.name), f.firstChild);
       F.appendChild(f);
       return f;
     });
@@ -3631,7 +3681,7 @@ self.onmessage = async function (ev) {
   var CONFETTI = [[-1.34, -.34, 12, -20], [-1.02, -.56, 9, 35], [-.66, -.63, 10, 70], [-.3, -.7, 8, 10], [.34, -.7, 11, -40], [.7, -.6, 8, 25], [1.06, -.54, 10, 60],
     [1.36, -.3, 9, -15], [-1.4, .14, 8, 40], [-1.1, .5, 11, -30], [-.62, .64, 9, 15], [.6, .66, 10, -55], [1.04, .5, 8, 30], [1.4, .2, 11, 75]];
   function confetti() {
-    var W = el('span', 'bdg-conf'), cols = C.DIMENSIONS.map(function (d) { return sealLook(d).acc; });
+    var W = el('span', 'bdg-conf'), cols = C.DIMENSIONS.map(function (d) { return badgeLook(d).acc; });
     W.setAttribute('aria-hidden', 'true');
     CONFETTI.forEach(function (q, i) {
       var c = el('i', i % 3 === 1 ? 'dot' : null);
@@ -3660,7 +3710,7 @@ self.onmessage = async function (ev) {
       // The card stays as tall as it stands with the person's own badge, so the cards below do not jump.
       if (at === mine && S.offsetHeight) S.style.minHeight = S.offsetHeight + 'px';
       at = (i % n + n) % n;
-      var a = b.all[at], k = sealLook(a.dim);
+      var a = b.all[at], k = badgeLook(a.dim);
       if (a.mine) S.style.minHeight = '';
       S.style.setProperty('--bacc', k.acc);
       S.style.setProperty('--bkick', k.kick);
@@ -5307,36 +5357,57 @@ self.onmessage = async function (ev) {
   }
   // The badge as a picture, for a browser that cannot draw the story's screen: the person's badge in front of the other four,
   // its name and line, and why it is the person's.
-  function drawSeal(c, dim, cx, cy, size, turn) {
-    var k = sealLook(dim), u = size / 100, sp;
+  function drawBadgeArt(c, dim, cx, cy, size, turn, name) {
+    var k = badgeLook(dim), u = size / 100, out;
     if (!window.Path2D) return;
     c.save();
     c.translate(cx, cy);
     c.rotate((turn || 0) * Math.PI / 180);
     c.scale(u, u);
+    c.save();
+    c.rotate(k.tilt * Math.PI / 180);
     c.translate(-50, -50);
-    sp = new Path2D(SEAL);
-    var g = c.createLinearGradient(8, 8, 92, 92);
-    g.addColorStop(0, k.hi); g.addColorStop(.5, k.acc); g.addColorStop(1, k.lo);
-    c.shadowColor = k.acc + '73'; c.shadowBlur = size * .09; c.shadowOffsetY = size * .05;
-    c.fillStyle = g; c.fill(sp);
+    out = new Path2D(burstPath(BADGE_R[0]));
+    c.shadowColor = 'rgba(43,39,34,.34)'; c.shadowBlur = size * .05; c.shadowOffsetY = size * .04;
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(out);
     c.shadowColor = 'transparent';
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(sp);
-    c.save(); c.globalAlpha = .7; c.lineWidth = 1.4; c.setLineDash([2.2, 3]); c.beginPath(); c.arc(50, 50, 34, 0, Math.PI * 2); c.stroke(); c.restore();
-    var dg = c.createLinearGradient(0, 21.5, 0, 78.5);
-    dg.addColorStop(0, k.top); dg.addColorStop(1, k.kick);
-    c.fillStyle = dg; c.beginPath(); c.arc(50, 50, 28.5, 0, Math.PI * 2); c.fill();
-    c.lineWidth = 2.6; c.stroke();
-    c.lineCap = 'round';
-    c.save(); c.globalAlpha = .35; c.lineWidth = 3.6; c.stroke(new Path2D(SEAL_GLOSS)); c.restore();
-    c.translate(32.6, 32.6); c.scale(1.45, 1.45); c.lineWidth = 2; c.stroke(new Path2D(k.d));
+    c.fillStyle = k.kick; c.fill(out);
+    c.fillStyle = k.acc; c.fill(new Path2D(burstPath(BADGE_R[1])));
+    c.fillStyle = BADGE_SUN; c.fill(new Path2D(burstPath(BADGE_R[2])));
+    c.restore();
+    c.fillStyle = BADGE_PAPER; c.beginPath(); c.arc(0, 0, BADGE_R[3], 0, Math.PI * 2); c.fill();
+    c.save();
+    c.scale(BADGE_MARK, BADGE_MARK);
+    c.translate(-24, -24);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    heartParts(dim, k.acc).forEach(function (q) {
+      var h = new Path2D(q.d);
+      if (q.fill) { c.fillStyle = q.fill; c.fill(h); }
+      if (q.line) { c.strokeStyle = q.line; c.lineWidth = q.w; c.stroke(h); }
+    });
+    c.restore();
+    c.restore();
+    if (!name) return;
+    // Its name on the speech bubble under it, as on the page.
+    var fs = size * .098, bw = size * .0135, w, h = fs * 1.88;
+    c.save();
+    c.translate(cx, cy + size * .5 + size * .09 - h / 2);
+    c.rotate(-5 * Math.PI / 180);
+    kfont(c, 800, fs);
+    w = c.measureText(name).width + fs * 1.7;
+    c.lineJoin = 'round'; c.lineWidth = bw; c.strokeStyle = BADGE_INK; c.fillStyle = BADGE_PAPER;
+    c.beginPath(); c.moveTo(w * .5 - w * .15 - fs * .95, h / 2 - bw); c.lineTo(w * .5 - w * .15 - fs * .1, h / 2 + fs * .78); c.lineTo(w * .5 - w * .15 - fs * .4, h / 2 - bw); c.fill(); c.stroke();
+    rrect(c, -w / 2, -h / 2, w, h, h / 2); c.fill(); c.stroke();
+    c.fillRect(w * .5 - w * .15 - fs * .86, h / 2 - bw * 1.6, fs * .4, bw * 1.2);
+    c.fillStyle = k.kick; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(name, 0, fs * .04);
     c.restore();
   }
   function drawBadgeCard(c, card) {
     var b = card.badge, X = 84, Wd = K.w - 168, n = b.all.length, mine = 0, s = 204, cx = X + 236, cy = 316, tx = X + 500;
     b.all.forEach(function (a, i) { if (a.mine) mine = i; });
     cardFrame(c, (example ? 'Example · ' : '') + 'My badge with Claude', card);
-    var cols = C.DIMENSIONS.map(function (d) { return sealLook(d).acc; });
+    var cols = C.DIMENSIONS.map(function (d) { return badgeLook(d).acc; });
     CONFETTI.forEach(function (q, i) {
       if (Math.abs(q[0]) > 1.12) return;
       c.save();
@@ -5347,7 +5418,8 @@ self.onmessage = async function (ev) {
     });
     // The other four behind, two a side, then the person's own in front, as the fan stands on the page.
     [[-2, .42, -.92, -16], [2, .42, .92, 16], [-1, .58, -.56, -9], [1, .58, .56, 9], [0, 1, 0, 0]].forEach(function (q) {
-      drawSeal(c, b.all[((mine + q[0]) % n + n) % n].dim, cx + q[2] * s, cy, s * q[1], q[3]);
+      var a = b.all[((mine + q[0]) % n + n) % n];
+      drawBadgeArt(c, a.dim, cx + q[2] * s, cy, s * q[1], q[3], q[0] ? '' : a.name);
     });
     c.fillStyle = K.text;
     var nf = fitText(c, b.name, 800, [64, 56, 48, 42], Wd - 500, 1);
@@ -6014,7 +6086,7 @@ self.onmessage = async function (ev) {
     var b = C.grade(result, answer, connectorMarks).badge;
     if (!b) return null;
     // The screen wears the badge's own tint.
-    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, tone: Number(sealLook(b.dim).tone.slice(1)), id: 'badge', card: { kind: 'badge', badge: b } };
+    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, tone: Number(badgeLook(b.dim).tone.slice(1)), id: 'badge', card: { kind: 'badge', badge: b } };
   }
   function costSlide() {
     var w = saverWords();

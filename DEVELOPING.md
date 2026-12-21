@@ -171,10 +171,14 @@ The tab opens on the person's badge, one of five, one for each dimension (`BADGE
 | Governance | The Guardian | Keeps secrets out and Claude in its lane. |
 
 They are badges, not characters, and none is a level above another.
-Every badge is the same seal at the same size with its dimension's drawing inside, and each wears one of the story's five tints, its dimension's own (`DIM_LOOK`, `SEAL_TONE` and `seal` in page.html): orange, periwinkle, teal, green and coral.
+Every badge is the same sticker at the same size (`badgeArt` in page.html): the start film's starburst, the one that says "Yes, really!", cut out with a white rim (`BURST`), and on it the SightLift mark on a paper disc.
+The burst's rays run from the deep of the badge's tint, through the tint, to the film's sun yellow, and each badge wears one of the story's five tints, its dimension's own (`DIM_LOOK`, `BADGE_TONE`): orange, periwinkle, teal, green and coral.
+The mark keeps its ring, with part of it in the badge's tint, and has a heart of the badge's own (`HEART`): a bolt, a compass star, a loop, a sun, a shield.
+Each burst sits at its own small tilt (`BADGE_TILT`) and the mark stays upright; the one in front sways a little, and says its name on a speech bubble under it, as the film's burst does.
+The bubble's name is drawn from an attribute, so a story screen's own words still start with its heading.
 The dimension cards below keep their one periwinkle, so green, orange and red there still only mean how a check stands.
 On the tab the person's badge stands in front with the other four tucked behind it (`badgeFan`), not in a row of five cards like the dimensions.
-An arrow, a click on a badge, an arrow key or a swipe brings any one to the front, at the same size, with its own name and line and the dimension it goes with; nothing turns by itself, and a button goes back to the person's own, which is marked "Yours".
+An arrow, a click on a badge, an arrow key or a swipe brings any one to the front, at the same size, with its own name and line and the dimension it goes with; nothing turns by itself, and a button goes back to the person's own, which wears a "Yours" tag at its shoulder.
 Only the person's own badge says why and offers to share, and the card keeps its height as the fan turns.
 Confetti in the five tints sits round the fan at fixed places (`CONFETTI`), and flies out when the person's own badge comes to the front; with reduced motion nothing moves.
 The badge is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned as `grade`'s `badge`):
@@ -187,6 +191,6 @@ The badge is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, re
 
 The line that says why is that count in words, "All 3 of your Sophistication checks are on track.", and the card lists those checks with their own counts.
 The badge has a screen in the story, after How you stack up, in the badge's own tint: the same fan, standing still, then its name, its line and why.
-That screen is its picture in Show your team; a browser that cannot draw the story's screens gets the badge drawn as its own card (`drawBadgeCard`).
+That screen is its picture in Show your team; a browser that cannot draw the story's screens gets the badge drawn as its own card (`drawBadgeCard`), from the same burst and the same hearts (`drawBadgeArt`).
 It posts as its name, its line and the count, in the person's voice (`shareText`, kind `badge`).
 Nothing Claude writes names a badge: `LABEL` still leaves out any moment of Claude's that hands the person a type, a title, a badge or a rank.

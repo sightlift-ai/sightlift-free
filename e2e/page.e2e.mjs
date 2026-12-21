@@ -445,6 +445,7 @@ test('the story plays every screen, and its one thing to change names its source
 
 // The badge: one of five, one for each dimension, counted from the person's own checks (Michael, 2026-12-21).
 // They are badges, not characters, and none is a level above another: each wears its own brand tint, and any one comes to the front.
+// Each is the start film's starburst with the SightLift mark on it, and the mark has a heart of the badge's own.
 test('How you stack up opens on the person\'s badge in front of the other four, any one comes to the front, and it is in the story and in Share', async () => {
   const o = await example();
   await o.f.click('.rail .nav[data-tab="grade"]');
@@ -472,9 +473,24 @@ test('How you stack up opens on the person\'s badge in front of the other four, 
   assert.ok(right.l < front.r && far.l < right.r, 'the badges behind are tucked under the one in front');
   assert.ok(right.w < front.w && far.w < right.w, 'and only the one in front is at full size');
   // Each wears its own colour, one of the story's five tints, and none is dimmed.
-  assert.deepEqual(await fan.evaluateAll((fs) => fs.map((f) => f.querySelector('.bdg-seal').style.getPropertyValue('--glow'))),
+  assert.deepEqual(await fan.evaluateAll((fs) => fs.map((f) => f.querySelector('.bdg-art').style.getPropertyValue('--tint'))),
     ['#F08A24', '#8195DE', '#3BBFAD', '#4BC47D', '#F0654A']);
-  assert.deepEqual(await fan.evaluateAll((fs) => fs.map((f) => getComputedStyle(f).opacity + getComputedStyle(f.querySelector('.bdg-seal')).opacity)), Array(5).fill('11'));
+  assert.deepEqual(await fan.evaluateAll((fs) => fs.map((f) => getComputedStyle(f).opacity + getComputedStyle(f.querySelector('.bdg-art')).opacity)), Array(5).fill('11'));
+  // One burst for all five, in the badge's own tint round the film's sun yellow, and on it the mark with a heart of its own.
+  const art = await fan.evaluateAll((fs) => fs.map((f) => {
+    const g = f.querySelectorAll('.bdg-art > svg > g'), rays = [...g[0].querySelectorAll('path')], heart = [...g[1].querySelectorAll('path')];
+    return { burst: rays[0].getAttribute('d'), fills: rays.map((x) => x.getAttribute('fill')), ring: heart[0].getAttribute('stroke'), accent: heart[1].getAttribute('stroke'),
+      heart: heart.map((x) => x.getAttribute('d')).join(' ') };
+  }));
+  assert.equal(new Set(art.map((a) => a.burst)).size, 1, 'every badge is the one burst');
+  assert.deepEqual(art.map((a) => a.fills), [['#A8590F', '#F08A24', '#FFC94D'], ['#4A5BB0', '#8195DE', '#FFC94D'], ['#23786C', '#3BBFAD', '#FFC94D'],
+    ['#2E7D4F', '#4BC47D', '#FFC94D'], ['#B8432C', '#F0654A', '#FFC94D']]);
+  assert.deepEqual(art.map((a) => a.ring + ' ' + a.accent), ['#2B2722 #F08A24', '#2B2722 #8195DE', '#2B2722 #3BBFAD', '#2B2722 #4BC47D', '#2B2722 #F0654A'],
+    'the mark\'s ring is ink and part of it is the badge\'s tint');
+  assert.equal(new Set(art.map((a) => a.heart)).size, 5, 'and each mark has its own heart');
+  // The one in front says its name on its speech bubble; the four behind keep quiet.
+  assert.deepEqual(await fan.evaluateAll((fs) => fs.map((f) => { const b = f.querySelector('.bdg-say'); return b.dataset.name + ' ' + getComputedStyle(b).opacity; })),
+    ['The Optimizer 0', 'The Strategist 1', 'The Automator 0', 'The Daily Driver 0', 'The Guardian 0']);
   const LEVEL = /\b(level|tier|rank|stage|locked|unlock|beginner|advanced|expert|pro)\b|badge \d|\d of 5 badges/i;
   assert.doesNotMatch(await card.textContent(), LEVEL);
   assert.match(await card.textContent(), /No badge is above another\./);
@@ -484,13 +500,14 @@ test('How you stack up opens on the person\'s badge in front of the other four, 
     const f = card.locator('.bdg-f[data-off="0"]');
     turns.push({ name: await card.locator('.bdg-name').textContent(), line: await card.locator('.bdg-line').textContent(), k: await card.locator('.bdg-k').textContent(),
       w: Math.round((await f.boundingBox()).width), d: (await f.locator('.bdg-s').getAttribute('d')).length, tall: Math.round((await card.boundingBox()).height),
-      text: await card.textContent() });
+      says: await f.locator('.bdg-say').evaluate((b) => b.dataset.name + ' ' + getComputedStyle(b).opacity), text: await card.textContent() });
     await card.locator('.bdg-nav.next').click();
   }
   assert.deepEqual(turns.map((t) => t.name), ['The Strategist', 'The Automator', 'The Daily Driver', 'The Guardian', 'The Optimizer']);
   assert.deepEqual(turns.map((t) => t.line), ['Sets Claude up well, then checks the work.', 'Does a job once, then lets Claude repeat it.', 'Makes Claude part of the working day.',
     'Keeps secrets out and Claude in its lane.', 'Gets the most out of every token.']);
   assert.deepEqual(turns.map((t) => t.k), ['Your badge', 'One of the five badges', 'One of the five badges', 'One of the five badges', 'One of the five badges']);
+  assert.deepEqual(turns.map((t) => t.says), turns.map((t) => t.name + ' 1'), 'whichever badge is in front says its own name');
   assert.equal(new Set(turns.map((t) => t.w + ' ' + t.d)).size, 1, 'whichever badge is in front is drawn alike: ' + turns.map((t) => t.w + ' ' + t.d).join(' | '));
   assert.deepEqual(turns.map((t) => t.tall), Array(5).fill(tall), 'the card keeps its height, so the cards below stay put');
   turns.forEach((t) => assert.doesNotMatch(t.text, LEVEL, t.name));
@@ -556,7 +573,8 @@ test('How you stack up opens on the person\'s badge in front of the other four, 
   assert.equal(await o.f.getAttribute('#story', 'class'), 'story t3', 'the screen wears the badge\'s own tint');
   const stFan = o.f.locator('#stBody .st-fanw .bdg-f');
   assert.equal(await stFan.count(), 5, 'the screen opens on the badge, in front of the other four');
-  assert.equal(await o.f.locator('#stBody .bdg-f[data-off="0"] .bdg-seal').evaluate((e) => e.style.getPropertyValue('--glow')), '#8195DE', 'the person\'s own is in front');
+  assert.equal(await o.f.locator('#stBody .bdg-f[data-off="0"] .bdg-art').evaluate((e) => e.style.getPropertyValue('--tint')), '#8195DE', 'the person\'s own is in front');
+  assert.equal(await o.f.locator('#stBody .bdg-f[data-off="0"] .bdg-say').evaluate((b) => b.dataset.name + ' ' + getComputedStyle(b).opacity), 'The Strategist 1', 'and says its name');
   assert.equal(await o.f.locator('#stBody button').count(), 0, 'nothing on the screen takes a click of its own');
   assert.doesNotMatch(seen[at], /\b(level|tier|rank|score|grade)\b/i);
   assert.equal(await o.f.textContent('#stActs .st-btn'), 'Copy to share');
