@@ -76,7 +76,8 @@ after(async () => {
 // Opens a page and returns the frame to drive, with the errors and requests it made.
 // where: 'site' (sightlift.ai, top level, its policy) or 'claude' (framed on another origin).
 // picker: 'select' gives the page a Select window that returns `pick`; 'none' takes it away; 'native' leaves the browser's own.
-async function open(html, { where = 'site', picker = 'none', pick = null, viewport = { width: 1280, height: 860 } } = {}) {
+// downloads: 'accept' or 'declined' gives the page Claude's save as a viewer that declares it gives it; window.__dl sets the answer.
+async function open(html, { where = 'site', picker = 'none', pick = null, viewport = { width: 1280, height: 860 }, downloads = null } = {}) {
   const context = await browser.newContext({ viewport });
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: where === 'site' ? 'https://sightlift.ai' : 'https://artifact.test' });
   const problems = [];
@@ -90,6 +91,17 @@ async function open(html, { where = 'site', picker = 'none', pick = null, viewpo
     problems.push('asked for ' + url);
     return route.abort();
   });
+  if (downloads) {
+    await context.addInitScript((answer) => {
+      window.__dl = answer;
+      window.__saves = [];
+      const save = ({ filename, data }) => {
+        window.__saves.push({ filename, size: data.size });
+        return window.__dl === 'accept' ? Promise.resolve({ status: 'saved' }) : Promise.reject({ code: window.__dl, message: 'no' });
+      };
+      window.claude = { use: (name) => Promise.resolve(name === 'downloads' ? Object.freeze({ save }) : null) };
+    }, downloads);
+  }
   if (picker === 'none') await context.addInitScript(() => { delete window.showDirectoryPicker; });
   if (picker === 'select') {
     await context.addInitScript((given) => {
@@ -122,7 +134,10 @@ async function reportOpens(f) {
   assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
   await f.click('#stSkip');
   await f.waitForSelector('#story', { state: 'hidden' });
-  assert.equal(await f.isVisible('#pane-overview'), true, 'Skip lands on the Overview');
+  // The report opens on How you stack up when it has findings, else on At a glance (Alex, 2026-12-17).
+  const graded = await f.$eval('.rail [data-tab="grade"]', (b) => !b.hidden);
+  assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-overview'), true, 'Skip lands on the first tab');
+  if (graded) await f.$eval('.rail [data-tab="overview"]', (b) => b.click());
   return f.textContent('#span');
 }
 async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }
@@ -214,25 +229,167 @@ test('the report has no Ask tab, and every tab opens', async () => {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
     assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
   }
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  await o.f.locator('#work button.lnk.bold').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.ok(await o.f.locator('#drill th.c-steps').count() > 0, 'a read of Claude Code has a Tools column');
+  await o.f.click('#drillClear');
+  // One switch counts the whole tab by tokens instead of conversations, every chart on it (Michael, 2026-12-17).
+  assert.equal(await o.f.isVisible('#metricSwitch'), true);
+  const firstN = () => o.f.locator('#work td.n').first().textContent();
+  const byConv = await firstN();
+  await o.f.click('#metricSwitch button[data-v="tokens"]');
+  assert.equal(await o.f.textContent('#tiles .tile .k span:not(.ib) >> nth=0'), 'Tokens');
+  assert.match(await o.f.textContent('#pane-explore'), /Tokens by weekday/);
+  assert.match(await firstN(), /^[\d.]+[KMB]$/, 'the work table counts tokens');
+  assert.match(await o.f.locator('#cal .legend').textContent(), /Fewer tokens/);
+  assert.match(await o.f.locator('#byWeekday .n').first().textContent(), /[KMB]$|^0$/);
+  await o.f.click('#metricSwitch button[data-v="conversations"]');
+  assert.equal(await firstN(), byConv);
+  assert.match(await o.f.textContent('#pane-explore'), /Conversations by weekday/);
+  // What you delivered is the end of Your work, and its Overview link opens it there (Michael, 2026-12-17).
+  assert.equal(await o.f.locator('.rail .nav[data-tab="shipped"]').count(), 0, 'What you delivered has no place of its own');
+  assert.equal(await o.f.isVisible('#pane-explore #shippedPart'), true);
+  await o.f.click('.rail .nav[data-tab="overview"]');
+  await o.f.click('#ovGrow .ov-go');
+  assert.equal(await o.f.isVisible('#pane-explore'), true, 'the link opens Your work');
+  assert.equal(await o.f.textContent('#ptitle'), 'What you work on');
+  assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Show your team');
+  // Get more from Claude: one chart card for each part of the grade the read can see, and no score anywhere (Michael, 2026-12-17).
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  assert.match(await o.f.getAttribute('#ptip', 'data-tip'), /benchmark/, 'each tab title has its info bubble');
+  // One card for each dimension of the AI-Use Score, each holding its checks with the biggest change open (Michael, 2026-12-18).
+  assert.deepEqual(await o.f.locator('#gradeCards .gr-dname').allTextContents(), ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /score|grade|\/100|spend/i);
+  // Every check starts closed under a short summary, and a full-width card shows all five dimensions (Michael, 2026-12-18).
+  assert.equal(await o.f.locator('#gradeCards .gr-check.open').count(), 0, 'every check starts closed');
+  assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
+  assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
+  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /^\d of \d spot on\. Fix .+ for a perfect \d\.$|^\d for \d\.|Easy wins/, 'one line sums up all five');
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
+  for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
+    assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
+  }
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /Nailing|On track/, 'all-good is a check badge, not words');
+  assert.ok(await o.f.locator('#gradeCards .gr-pill.ok[aria-label="All good"] .gi.badge').count() >= 1, 'an all-good dimension shows a check badge');
+  // The tiles wear their state: green when nailing it, red with something to fix (Michael, 2026-12-18).
+  const tileBg = (k) => o.f.locator('.gr-over-t.' + k).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+  if (await o.f.locator('.gr-over-t.strength').count() && await o.f.locator('.gr-over-t.change').count()) {
+    const [g, r] = [await tileBg('strength'), await tileBg('change')].map((c) => c.match(/[\d.]+/g).map(Number));
+    assert.ok(g[1] > g[0] && r[0] > r[1], 'green tile, red tile: ' + g + ' / ' + r);
+  }
+  // Every dimension card starts at one height.
+  const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
+  assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
+  assert.match(await o.f.textContent('#gradeCards .gr-cta'), /See how your team stacks up/, 'the sixth card is the team offer');
+  const adoption = o.f.locator('[data-dim="Adoption"]');
+  await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
+  assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
+  assert.match(await adoption.locator('.gr-check.open').textContent(), /Gallup/);
+  const reuse = o.f.locator('[data-dim="Reuse"]');
+  await reuse.locator('.gr-ctop', { hasText: 'Saved skills in use' }).click();
+  assert.match(await reuse.locator('.gr-check.open').textContent(), /Saved skills in use/);
+  assert.equal(await reuse.locator('.gr-check.open').count(), 1, 'one check open at a time');
+  // Governance: keys and IDs sent, risky actions, and a mark on each connector; sensitive work and turned-down calls are gone.
+  const govCard = o.f.locator('[data-dim="Governance"]');
+  assert.match(await govCard.textContent(), /Secrets and IDs in your messages[\s\S]*Risky actions in Claude Code/);
+  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  assert.match(await govCard.locator('.gr-check.open').textContent(), /Rotate any key/);
+  assert.match(await govCard.locator('.gr-check.open .gr-found').textContent(), /Found in[\s\S]*Keys and passwords/, 'the conversation with the key is named');
+  assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
+  await govCard.locator('.gr-ctop', { hasText: 'Connectors Claude used' }).click();
+  const gov = govCard.locator('.gr-check.open');
+  assert.match(await gov.textContent(), /not marked safe or unsafe/);
+  const rows = gov.locator('.gr-conn');
+  for (let i = 0; i < await rows.count(); i++) await govCard.locator('.gr-check.open .gr-conn').nth(i).locator('button', { hasText: /^Safe$/ }).click();
+  await govCard.locator('.gr-check.open .gr-conn').first().locator('button', { hasText: 'Unsafe' }).click();
+  assert.match(await govCard.locator('.gr-check.open').textContent(), /Turn off Gmail under Settings, then Connectors/);
+  await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
+  assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
+  assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
+  // The order names the check it comes from, a click opens that check, and the box is never green when it holds one.
+  const reuseFrom = o.f.locator('[data-dim="Reuse"] .gr-sum-from');
+  if (await reuseFrom.count()) {
+    const from = (await reuseFrom.locator('b').textContent()).trim();
+    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.src .gr-ct').textContent(), new RegExp(from));
+    assert.equal(await o.f.locator('[data-dim="Reuse"] .gr-sum.strength').count(), 0);
+    await reuseFrom.click();
+    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.open .gr-ct').textContent(), new RegExp(from));
+  }
+  assert.equal(await o.f.locator('#gradeCards .gr-checks-h').count(), 5, 'each list of checks is labelled');
+  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  await govCard.locator('.gr-check.open .gr-found button.lnk').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  await o.f.click('#drillClear');
+  await o.f.click('#talkPill');
+  assert.equal(await o.f.isVisible('#pane-talk'), true, 'Talk to SightLift opens from the top right');
+  assert.equal(await o.f.textContent('#ptitle'), 'Talk to SightLift');
   clean(o);
   await o.close();
 });
 
-test('the story plays every screen, and its cost screen says the figure is tokens, not money paid', async () => {
+test('with nothing to change, the grade\'s tab says to keep going, not to fix', async () => {
+  const o = await open(dist('web.html'));
+  await o.f.evaluate(() => {
+    const was = window.SLCount.grade;
+    window.SLCount.grade = (r, a) => { const g = was(r, a); g.cards.forEach((c) => { if (c.kind === 'change') c.kind = 'strength'; }); return g; };
+  });
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  assert.equal((await o.f.textContent('.rail .nav[data-tab="grade"]')).trim(), 'How you stack up');
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
+  assert.equal(await o.f.textContent('#gradeNote'), 'Everything we checked is working.');
+  clean(o);
+  await o.close();
+});
+
+test('the story plays every screen, and its one thing to change names its source and stays out of Share', async () => {
   const o = await example();
-  await o.f.click('#railStory, #heroShare');
+  await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count();
   assert.ok(n >= 5, 'the story has its screens');
   const seen = [];
+  let art = 0;
   for (let i = 0; i < n; i++) {
-    seen.push(await o.f.textContent('#stBody'));
+    const t = await o.f.textContent('#stBody');
+    seen.push(t);
+    if (/One thing to change|Where you are ahead/.test(t)) art = await o.f.locator('#stBody .st-art').count();
     if (i < n - 1) await o.f.click('#story [aria-label*="ext"]');
   }
-  const cost = seen.find((s) => /\$/.test(s));
-  assert.ok(cost, 'the example has a cost screen');
-  assert.match(cost, /worth of tokens/);
-  assert.match(cost, /not what you paid/);
+  // The grade's screen replaced the spend screen (Michael, 2026-12-17): the biggest change, or where the person is ahead.
+  const grade = seen.find((s) => /One thing to change|Where you are ahead/.test(s));
+  assert.ok(grade, 'the example has the grade\'s screen');
+  assert.equal(art, 1, 'the grade\'s screen draws its number');
+  assert.doesNotMatch(grade, /Source|spend/i, 'it names no source, and says tokens, not spend');
+  // The CTA thanks the person and says what SightLift does, as sightlift.ai does (Michael, 2026-12-17).
+  const cta = seen.find((s) => /Thanks for using SightLift Free/.test(s));
+  assert.match(cta, /Now make every team AI-native\./);
+  assert.match(cta, /five dimensions: efficiency, sophistication, reuse, adoption and governance/);
+  assert.match(cta, /Book a demo/);
+  assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
+  // Alex (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
+  const at = seen.findIndex((s) => /^How you stack up/.test(s));
+  assert.ok(at > 0 && at < seen.indexOf(grade), 'How you stack up comes before the one change');
+  assert.match(seen[at], /spot on|for \d\.|Easy wins/, 'it says how the person stacks up in one line');
+  assert.equal(await o.f.locator('#stBody .st-dims').count(), 0, 'the tiles leave with their screen');
+  assert.ok(!seen.some((s) => /^(What you made most|Shipped)/.test(s)), 'the made and commits screens stay in the report');
+  // A change is the person's to act on, not to post.
+  await o.f.press('#story', 'Escape');
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  await o.f.click('.rail .nav[data-tab="share"]');
+  const names = [];
+  const shown = await o.f.locator('#picker .steplab').textContent();
+  const total = Number(/of (\d+)/.exec(shown)[1]);
+  for (let i = 0; i < total; i++) {
+    names.push(await o.f.locator('#picker .steplab').textContent());
+    if (i < total - 1) await o.f.click('#picker [aria-label="Next"]');
+  }
+  assert.ok(!names.some((x) => /One thing to change/.test(x)), 'Share offers no change: ' + names.join(', '));
+  assert.equal(names.filter((x) => /How you stack up/.test(x)).length, 1, 'Share offers How you stack up once: ' + names.join(', '));
   clean(o);
   await o.close();
 });
@@ -240,7 +397,7 @@ test('the story plays every screen, and its cost screen says the figure is token
 // Jason (2026-12-16): the story moved on before he could read it. It waits for a click or an arrow key, and says so.
 test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
   const o = await example();
-  await o.f.click('#railStory, #heroShare');
+  await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   assert.equal(await o.f.locator('#stPause').count(), 0, 'nothing plays, so nothing pauses');
   assert.match(await o.f.textContent('#stActs'), /for the next screen/);
@@ -274,6 +431,63 @@ test('a read from chat says on its report that Claude Code history is not in it'
   await reportOpens(o.f);
   assert.equal(await o.f.isVisible('#ovGap'), true);
   assert.match(await o.f.textContent('#ovGap'), /Claude Code history is not in this read/, 'a read from chat says it leaves out Claude Code');
+  clean(o);
+  await o.close();
+});
+
+// Jason's read (2026-12-16): Claude read 2 chats whole and 308 by title, and every row said 1 message and no tools.
+// Now Claude's quick pass counts the newest chats, the chats it reads whole get its counts, and a chat known only by its title never gets a row with numbers.
+test('a chat read counts the chats its quick pass reached, and shows no number for the rest', async () => {
+  const out = path.join(root, 'out-read');
+  const cli = path.join(here, 'cli.mjs');
+  fs.mkdirSync(out, { recursive: true });
+  const chats = path.join(out, 'chats.json');
+  const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
+  const titles = ['LinkedIn post on fundraising', 'LinkedIn post on hiring', 'LinkedIn post on pricing',
+    'Convert Notion sections to collapsible accordions', 'Build and test the Notion wiki layout', 'Notion table of contents',
+    'Board meeting agenda', 'Board update draft', 'Board deck outline', 'Recipe for dinner', 'Trip packing list', 'Gift ideas'];
+  // The quick pass reached the newest six: their count of turns and the start of the first message.
+  const turns = [11, 5, 5, 3, 2, 4];
+  fs.writeFileSync(chats, JSON.stringify(titles.map((title, i) => Object.assign({ title,
+    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(10 + i), updated_at: ago(1 + i * 7) },
+    i < 6 ? { turns: turns[i], first: 'Human: help me with ' + title.toLowerCase() } : {}))));
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  const topic = (label, a, b) => ({ label, sentence: 'You did it.', subtopics: [{ label: label + ' one', titles: [a] }, { label: label + ' two', titles: b }] });
+  fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
+    topics: [topic('LinkedIn posts', 1, [2, 3]), topic('Notion pages', 4, [5, 6]), topic('Board work', 7, [8, 9]), topic('Home life', 10, [11, 12])],
+    // Claude tags a chat it only knows by title anyway; the page keeps no number and no output for it.
+    tags: titles.map((t, i) => ({ n: i + 1, complexity: i % 2 ? 'Complex' : 'Simple', output: i >= 6 ? 'Code' : /Notion/.test(t) ? 'Documentation' : 'Social post' })),
+    read: [{ n: 1, messages: 6, steps: 4, tools: ['web_search'] }, { n: 2, messages: 3, steps: 0, tools: [] }] }));
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  await o.f.waitForSelector('#read:not([hidden])', { timeout: 20000 });
+  await o.f.waitForSelector('#story:not([hidden])', { timeout: 5000 });
+  assert.match(await o.f.textContent('#stBody'), /17 messages typed/, 'the story counts the messages the quick pass counted');
+  await o.f.click('#stSkip');
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.match(await o.f.textContent('#topicNote'), /Claude read 2 in full and 10 by summary\./);
+  assert.match(await o.f.textContent('#reachHas'), /12 chats: 6 counted, 6 by title alone/);
+  assert.match(await o.f.textContent('#reachHas'), /Chats in projects may be missing/);
+  assert.match(await o.f.textContent('#reachAdd'), /To add Claude Code, paste the line from sightlift\.ai\/free into Claude Code\. It keeps these chats\./);
+  await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
+  assert.equal(await o.f.locator('.dv-older').count(), 0);
+  const msgs = await o.f.$$eval('#drillRows td.c-prompts', (tds) => tds.map((t) => t.textContent.trim()).sort());
+  assert.deepEqual(msgs, ['3', '3', '6'], 'each row shows the messages counted: by Claude for a chat it read, from the turns for the rest');
+  assert.equal(await o.f.locator('#drill .c-steps').count(), 0, 'a view of chats alone has no Tools column');
+  await o.f.click('#drillClear');
+  // A topic of chats known only by title draws no complexity and no output from its titles.
+  const board = o.f.locator('#work tr[data-topic="Board work"]');
+  assert.match(await board.textContent(), /Chats known by title/);
+  assert.ok(!/Code/.test(await board.textContent()), 'a title-only chat gets no output');
+  assert.ok(!(await o.f.textContent('#byOutput')).includes('Code'));
+  await o.f.click('#work button.lnk.bold:has-text("Board work")');
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('.dv-older'), /3 chats in this view are known by title only/);
   clean(o);
   await o.close();
 });
@@ -315,6 +529,10 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   await o.f.click('.rail .nav[data-tab="skills"]');
   const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
   assert.equal(await typed.count(), 1, 'the retyped request has its card');
+  // The team offer is a green bar after the second skill, and the intro is icons, not paragraphs (Michael, 2026-12-18).
+  assert.equal(await o.f.locator('#skills .sk-bar').count(), 1);
+  assert.equal(await o.f.locator('#skills > :nth-child(3)').getAttribute('class'), 'sk-bar');
+  assert.equal(await o.f.locator('#skillIntro .sk-team-go').count(), 0, 'no call to action in the intro');
   for (const card of await o.f.locator('#skills .sk').all()) {
     assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
   }
@@ -322,8 +540,7 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   const ask = await o.page.evaluate(() => navigator.clipboard.readText());
   assert.match(ask, /"write the weekly update for the team"/, 'the ask names the request in the person\'s words');
   assert.match(ask, /I have typed it 8 times/);
-  await typed.locator('button', { hasText: 'Send it to a teammate' }).click();
-  assert.match(await o.page.evaluate(() => navigator.clipboard.readText()), /sightlift\.ai/, 'the teammate copy says where it came from');
+  assert.equal(await o.f.locator('#skills', { hasText: 'teammate' }).count(), 0, 'the skill builder has no teammate link');
   clean(o);
   await o.close();
 });
@@ -331,7 +548,8 @@ test('a request retyped with no draft from Claude still gets a card that builds 
 test('on sightlift.ai mail links become addresses to copy; in Claude they stay links', async () => {
   const site = await example();
   assert.equal(await site.f.locator('a[href^="mail"]').count(), 0);
-  await site.f.click('.rail .nav[data-tab="talk"]');
+  assert.equal(await site.f.locator('.rail .nav[data-tab="talk"]').count(), 0, 'Talk to SightLift is not in the rail');
+  await site.f.click('#talkPill');
   await site.f.click('#pane-talk .mailcopy');
   assert.equal(await site.page.evaluate(() => navigator.clipboard.readText()), 'support@sightlift.ai');
   clean(site);
@@ -366,6 +584,68 @@ test('the page Claude makes from a read opens on its story, then the report with
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
   assert.match(await reportOpens(o.f), /8 conversations/);
   assert.match(await o.f.textContent('#pane-overview'), /Team updates/);
+  // The days panel says what the read covers and how to add the rest (Michael, 2026-12-17).
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.equal(await o.f.isVisible('#reach'), true);
+  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
+  assert.match(await o.f.textContent('#reachAdd'), /To add your chats, paste the line from sightlift\.ai\/free into a Claude chat, then into Claude Code again\./);
+  assert.equal(await o.f.isVisible('#reachMore'), false, 'a page Claude made has no drop button');
+  clean(o);
+  await o.close();
+});
+
+test('in Claude a save goes through the viewer\'s own save, and a no says it did not save', async () => {
+  const out = path.join(root, 'out-dl');
+  const cli = path.join(here, 'cli.mjs');
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const html = fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8');
+  const o = await open(html, { where: 'claude', picker: 'native', downloads: 'accept' });
+  await reportOpens(o.f);
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  const ex = o.f.locator('#pane-explore .chart-ex').first();
+  await ex.click();
+  await o.f.waitForFunction(() => window.__saves.length === 1);
+  const saved = await o.f.evaluate(() => window.__saves[0]);
+  assert.match(saved.filename, /^sightlift-free-.+\.csv$/);
+  assert.ok(saved.size > 0, 'the file has the figures in it');
+  await o.f.waitForFunction(() => /^Saved as /.test(document.querySelector('#pane-explore .chart-ex').dataset.tip));
+  // The person says no in the viewer's prompt: the page says so, and not that it cannot save.
+  await o.f.evaluate(() => { window.__dl = 'declined'; });
+  await ex.click();
+  await o.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'Not saved.');
+  clean(o);
+  await o.close();
+  // A viewer that does not declare downloads: the page says it cannot save there, rather than offer a link that does nothing.
+  const n = await open(html, { where: 'claude', picker: 'native' });
+  await reportOpens(n.f);
+  await n.f.click('.rail .nav[data-tab="explore"]');
+  await n.f.locator('#pane-explore .chart-ex').first().click();
+  await n.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'This page cannot save a file here.');
+  clean(n);
+  await n.close();
+});
+
+test('a read in Claude Code that keeps the chats a read in chat saved shows both on one page', async () => {
+  const out = path.join(root, 'out-both');
+  const cli = path.join(here, 'cli.mjs');
+  const savedFile = path.join(root, 'saved-read.json');
+  fs.writeFileSync(savedFile, JSON.stringify({ v: 1, code: null, chats: [
+    { title: 'Pricing email', updated_at: at(2), turns: 6, key: '0123456789abcdef' },
+    { title: 'Board deck', updated_at: at(5), key: 'fedcba9876543210' }] }));
+  const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--saved', savedFile, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr);
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  await reportOpens(o.f);
+  assert.equal(await o.f.isVisible('#ovGap'), false, 'the page has Claude Code, so it says nothing is missing');
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
+  assert.match(await o.f.textContent('#reachHas'), /2 chats from your last read in a Claude chat: 1 counted, 1 by title alone/);
+  assert.match(await o.f.textContent('#reachAdd'), /For newer chats, paste the line from sightlift\.ai\/free into a Claude chat, then into Claude Code\./);
   clean(o);
   await o.close();
 });

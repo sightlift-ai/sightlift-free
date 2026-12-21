@@ -8,12 +8,17 @@
 //   work-with-ai instructions        what Claude follows, step by step
 //   work-with-ai skill               the skill that runs the read again on request, for Claude to propose
 //   work-with-ai find                where this computer keeps Claude Code's and Cowork's history
-//   work-with-ai count [--dir DIR] [--chats FILE] [--now TIME] PATH...   reads the history, writes read.json and ask-claude.txt
+//   work-with-ai count [--dir DIR] [--chats FILE] [--saved FILE] [--page-code N] [--now TIME] PATH...
+//                                    reads the history, writes read.json, ask-claude.txt, and saved-read.json
 //   work-with-ai page                fills the page with the read and Claude's answer
 //   work-with-ai start               writes the page with no read, where the person drops their Claude folder for the page to read
 //
 // Output folder: --dir (default ./work-with-ai). --chats names a list of past chats Claude pulled with its own tool:
 // a JSON array, or one object per line, each with a title, a url (claude.ai/chat/<id>), and an updated_at time.
+// --saved names the saved-read.json an earlier read left beside its page: a read with no chats of its own, as in Claude Code,
+// keeps the chats it saved. --page-code gives the Claude Code conversations the page being updated holds, when its saved read says so.
+// saved-read.json holds each chat's title, day, and count of turns, under a key made from its address: no message text and no address.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -93,7 +98,7 @@ function find() {
 }
 
 async function count(flags, paths) {
-  if (!paths.length && !flags.chats) {
+  if (!paths.length && !flags.chats && !flags.saved) {
     fail('Name at least one folder to read, such as ~/.claude, ' +
       'or give --chats with the list of conversations your tool for past chats returned.');
   }
@@ -107,6 +112,16 @@ async function count(flags, paths) {
       fail(`${flags.chats} is not a JSON list or one JSON object per line: ${err.message}`);
     }
   }
+  let saved = null;
+  if (flags.saved) {
+    if (!fs.existsSync(flags.saved)) fail(`Nothing is at ${flags.saved}.`);
+    try { saved = JSON.parse(fs.readFileSync(flags.saved, 'utf8')); } catch (err) { fail(`${flags.saved} is not JSON: ${err.message}`); }
+    if (!saved || !Array.isArray(saved.chats)) fail(`${flags.saved} is not a saved read: it has no "chats" list.`);
+  }
+  // A read with chats of its own lists them all afresh; one without, as in Claude Code, keeps the chats an earlier read saved.
+  const carried = saved && !flags.chats ? saved.chats.map((r) => ({ ...r, saved: true })) : [];
+  if (carried.length) listed = carried;
+  const heldCode = Number(flags['page-code']) > 0 ? Math.round(Number(flags['page-code'])) : (saved && saved.code && saved.code.conversations) || 0;
   const dir = path.resolve(flags.dir || 'work-with-ai');
   const list = [];
   for (const p of paths) {
@@ -131,7 +146,7 @@ async function count(flags, paths) {
     }
   }
   C.addListed(store, listed);
-  if (listed.length && !store.listed && !jobs.length) {
+  if (listed.length && !store.listed && !jobs.length && !carried.length) {
     fail(`None of the ${listed.length} rows in ${flags.chats} has a chat address (claude.ai/chat/<id>) and an updated_at time.`);
   }
   // --now pins the day the read runs to, so a test's answer does not depend on the day it runs.
@@ -148,17 +163,34 @@ async function count(flags, paths) {
   kept.tasks = tasks.map(({ conversations, titles }) => ({ conversations, titles }));
   const ask = C.promptFor(read) + '\n';
   fs.writeFileSync(path.join(dir, 'read.json'), JSON.stringify({ read: kept, failed }, null, 1));
+  // What the next read keeps: the chats, by key, and how many Claude Code conversations the page holds.
+  const keyOf = (link) => crypto.createHash('sha256').update(link).digest('hex').slice(0, 16);
+  const code = read.sources.code ? { conversations: read.sources.code, at: new Date(now).toISOString() }
+    : heldCode ? { conversations: heldCode, at: (saved && saved.code && saved.code.at) || null } : null;
+  fs.writeFileSync(path.join(dir, 'saved-read.json'), JSON.stringify({ v: 1, at: new Date(now).toISOString(), code,
+    chats: C.savedChats(store).map(({ link, ...r }) => (link ? { ...r, key: keyOf(link) } : r)) }));
+  // A read in chat cannot read Claude Code, so it leaves a page that holds Claude Code as it is, and saves its chats for the next read there.
+  const keepPage = !read.sources.code && heldCode > 0;
   fs.writeFileSync(path.join(dir, 'ask-claude.txt'), ask);
   const whole = transcripts.filter(Boolean).length;
+  // A chat to read whole is not in ask-claude.txt in full: Claude reads it with its own tool, so the count says how many there are.
+  const toRead = read.titles.filter((t) => t.focus && t.listed && !t.whole).length;
   const by = Object.entries(read.sources).map(([k, n]) => `${n} in ${C.NAMES[k]}`).join(', ');
   process.stdout.write([
     `Read ${read.conversations} conversations (${by}) from ${read.span.from} to ${read.span.to}, ` +
       `in ${((Date.now() - started) / 1000).toFixed(1)} s` + (failed ? `; ${failed} files could not be read` : '') + '.',
-    `Wrote ${path.join(dir, 'read.json')} and ${path.join(dir, 'ask-claude.txt')} ` +
-      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more by title).`,
+    `Wrote ${path.join(dir, 'read.json')}, ${path.join(dir, 'ask-claude.txt')}, and ${path.join(dir, 'saved-read.json')} ` +
+      `(${Math.round(ask.length / 1000)} KB: ${whole} conversations in full, ${read.titles.length - whole} more as a line each` +
+      (toRead ? `, ${toRead} of them chats for you to read whole` : '') + ').',
     'Read all of ask-claude.txt, in parts if your file tool shows only some of it.',
-    ...(read.listed ? [`${read.listed} conversations came from your tool for past chats: ` +
-      'read the newest of them whole with that tool before you answer, as ask-claude.txt says.'] : []),
+    ...(carried.length ? [`${read.sources.chat || 0} chats came from the page's saved read, by title and count: none of them is read whole here.`] : []),
+    ...(keepPage ? [`The page you update holds ${heldCode} Claude Code conversations, which only Claude Code reads: ` +
+      'publish only saved-read.json to it, leave its page as it is, and tell the person in one line that running this same prompt in Claude Code adds these chats to it.'] : []),
+    ...(!carried.length && (read.listed || read.listedOut && (read.listedOut.empty || read.listedOut.runs)) ? [`${read.listed} conversations came from your tool for past chats` +
+      (read.listedOut && (read.listedOut.empty || read.listedOut.runs) ? ', leaving out ' + [read.listedOut.empty ? read.listedOut.empty + ' empty' : '',
+        read.listedOut.runs ? read.listedOut.runs + ' that ran this read' : ''].filter(Boolean).join(' and ') : '') + ': ' +
+      (toRead ? `read whole with that tool only the ${toRead === 1 ? 'one' : toRead} marked to read whole, as ask-claude.txt says.`
+        : 'none is marked to read whole, so read none of them with that tool.')] : []),
     `Next: answer the request in ask-claude.txt yourself, save your JSON answer as ${path.join(dir, 'claude.json')}, ` +
       'then run this command\'s "page" step with the same --dir.',
   ].join('\n') + '\n');
