@@ -520,7 +520,7 @@ table.t .sub { display: block; font-size: 12.5px; }
 .cal .hd { text-align: left; white-space: nowrap; overflow: visible; }
 .bars .row { display: grid; grid-template-columns: minmax(120px, 46%) 1fr 34px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
 .bars .bar { height: 14px; background: var(--calm); border-radius: 0 4px 4px 0; min-width: 2px; }
-/* A plain bar chart is calm, and only its largest bar wears the accent, so the eye lands on what the panel found (Tim, 2026-12-18: "the colors compete"). */
+/* A plain bar chart is calm, and only its largest bar wears the accent, so the eye lands on what the panel found (beta feedback, 2026-12-18). */
 .bars .bar.top { background: var(--accent); }
 .bars .row .n { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 .bars .row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; justify-self: start; max-width: 100%; }
@@ -531,7 +531,7 @@ table.t .sub { display: block; font-size: 12.5px; }
 #pane-skills { --tab: #2F9E5E; --tab-w: rgba(47,158,94,.09); --tab-bg: #E6F3EA; }
 #shippedPart { --tab: #6E7FD0; --tab-w: rgba(110,127,208,.11); --tab-bg: #E9ECF9; }
 :is(#pane-explore, #pane-skills, #shippedPart) .panel { border-radius: 14px; }
-/* A panel's name sits small, and what it found leads, in a sentence (Tim and Alex, 2026-12-17 and 18). */
+/* A panel's name sits small, and what it found leads, in a sentence (beta feedback, 2026-12-17 and 18). */
 #pane-explore .panel > h2, #pane-explore .panel > .headrow h2 { font-size: 13.5px; color: var(--muted); font-weight: 700; }
 .panel > .find { font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.015em; color: var(--text); margin: 2px 0 12px; max-width: 60ch; }
 .toggles { display: inline-flex; gap: 8px; flex-wrap: wrap; }
@@ -1068,7 +1068,7 @@ tr.pick td { background: var(--track); }
 .st-sq i.l3 { background: color-mix(in srgb, currentColor 78%, transparent); } .st-sq i.l4 { background: currentColor; }
 .st-sq i.out { visibility: hidden; }
 /* A screen's words, figures, and charts are there at once, and the story waits for the person to move on:
-   moving on by itself, it left people pressing the back arrow to finish reading (Jason's feedback, 2026-12-16). */
+   moving on by itself, it left people pressing the back arrow to finish reading (beta feedback, 2026-12-16). */
 .st-body > *, .st-body.in > *, .st-sq i, .st-body.in .st-sq i, .st-wd i, .st-body.in .st-wd i { animation: none; opacity: 1; transform: none; }
 .st-li-bar::after, .st-body.in .st-li-bar::after { animation: none; width: var(--w); }
 @keyframes st-pop { to { transform: none; opacity: 1; } }
@@ -1987,7 +1987,7 @@ em.free { font-style: normal; }
             <button type="button" class="btn secondary" data-act="more" id="reachMore" hidden>Add more history</button></div>
         </div></div>
       <p class="sub" id="exploreEmpty" hidden></p>
-      <!-- Topics and outputs over time share one wide panel, so the chart is big enough to read (Tim, 2026-12-18). -->
+      <!-- Topics and outputs over time share one wide panel, so the chart is big enough to read (beta feedback, 2026-12-18). -->
       <div class="panel" id="timePanel"><div class="headrow"><h2 data-stack="Adoption">Over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggles"><span class="toggle" data-mode="timeby"><button type="button" aria-pressed="true" data-v="topics">Topics</button><button type="button" aria-pressed="false" data-v="outputs">Outputs</button></span>
           <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></span></div>
@@ -1997,7 +1997,7 @@ em.free { font-style: normal; }
       <div class="panel" id="workPanel"><div class="headrow"><h2>Work by topic<span class="ib" tabindex="0" role="note" aria-label="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Every topic and its subtopics: how many conversations, how deep they went, and what they produced. Click a row to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2></div>
         <div class="tablewrap"><table class="t"><thead><tr><th>Topic and subtopic<span class="ib" tabindex="0" role="note" aria-label="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong." data-tip="What the conversation was about, as Claude tagged it. A subtopic is one kind of work inside a topic. Claude can get these wrong.">i</span></th><th class="n"><span data-conv="Conversations" data-tok="Tokens">Conversations</span><span class="ib" tabindex="0" role="note" aria-label="How many conversations Claude tagged with this topic or subtopic." data-tip="How many conversations Claude tagged with this topic or subtopic.">i</span></th><th class="n">Share<span class="ib" tabindex="0" role="note" aria-label="This row's part of all the conversations Claude tagged. The topics add up to 100%." data-tip="This row's part of all the conversations Claude tagged. The topics add up to 100%.">i</span></th>
           <th>Complexity mix<span class="ib" tabindex="0" role="note" aria-label="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them." data-tip="How much back-and-forth the conversations took. Each color is one level, from Simple (one ask) to Deep (a long session with many steps). A wider color means more conversations at that level. Click a color to see them.">i</span></th><th>Top output<span class="ib" tabindex="0" role="note" aria-label="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic." data-tip="What these conversations produced most often: an email, meeting notes, code. It is the kind of thing made, not a topic.">i</span></th></tr></thead><tbody id="work"></tbody></table></div></div>
-      <!-- The phrases the person repeats come first of the smaller panels: Tim (2026-12-18) called them the best part. -->
+      <!-- The phrases the person repeats come first of the smaller panels: beta readers (2026-12-18) called them the best part. -->
       <div class="grid2">
         <div class="panel"><h2>Phrases you repeat<span class="ib" tabindex="0" role="note" aria-label="Words you typed in several conversations, most first. Counted from your history." data-tip="Words you typed in several conversations, most first. Counted from your history.">i</span></h2><p class="sub">Words you typed in several conversations.</p><div class="bars" id="phrases"></div></div>
         <div class="panel"><h2><span data-conv="Your longest conversations" data-tok="Conversations that used the most tokens">Your longest conversations</span><span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div>
@@ -2686,7 +2686,7 @@ self.onmessage = async function (ev) {
   var metric = 'conversations';
   function byTokens() { return metric === 'tokens'; }
   // Work a program ran is set apart from the person's own (count.js, automatedOf), and one switch shows their work, the automated work,
-  // or both, on every chart of Your work (Tim's read, 2026-12-18). The grade, the skills and the story are always their own work.
+  // or both, on every chart of Your work (beta feedback, 2026-12-18). The grade, the skills and the story are always their own work.
   var view = 'own', ownTopics = [], autoMade = null, AUTO_TOPIC = 'Automated work', AUTO_COLOR = '#7B8794';
   function automated() { return (result && result.automated) || { conversations: 0, groups: [], rows: [], byDay: {}, tokensByDay: {} }; }
   function autoRows() {
@@ -2808,7 +2808,7 @@ self.onmessage = async function (ev) {
     });
     // A chat Claude listed with its own tool has counts only when its quick pass counted it (the newest 150).
     // Claude reads some of them whole and counts each one's messages and tool steps; those rows get its numbers.
-    // The rest are known by title alone: they count toward topics and days, and never show a number (Jason's read, 2026-12-16).
+    // The rest are known by title alone: they count toward topics and days, and never show a number (beta feedback, 2026-12-16).
     list(a && a.read).forEach(function (g) {
       var row = g && rows[Number(g.n) - 1], m = g && Math.round(Number(g.messages));
       if (!row || !row.listed || !(m >= 1 && m <= 5000)) return;
@@ -3024,7 +3024,7 @@ self.onmessage = async function (ev) {
     share: 'Pictures and text to share. Each says what of yours is on it.',
     talk: 'How SightLift helps a whole team use AI.'
   };
-  // The report opens on its findings, How you stack up, and on What you work on only when there are none (Alex, 2026-12-17: "not a lot of perspective").
+  // The report opens on its findings, How you stack up, and on What you work on only when there are none (beta feedback, 2026-12-17).
   // At a glance is out of the rail for now (Michael, 2026-12-21); its pane and code stay, so it can come back by dropping the rail button's hidden.
   function firstTab() { return document.querySelector('.rail [data-tab="grade"]').hidden ? 'explore' : 'grade'; }
   function showTab(name) {
@@ -3133,7 +3133,7 @@ self.onmessage = async function (ev) {
     $('heroKick').textContent = 'What you work on';
     $('ovHead').textContent = 'You’ve had ' + plural(r.conversations, 'conversation', 'conversations') + ' with Claude.';
     // A read made in Claude's chat has the person's chats but not Claude Code's history, which is kept on their computer,
-    // so the report says what it leaves out, where the person reads, not only in Claude's reply (Jason, 2026-12-16).
+    // so the report says what it leaves out, where the person reads, not only in Claude's reply (beta feedback, 2026-12-16).
     var gap = !!(r.sources.chat && !r.sources.code);
     $('ovGap').hidden = !gap;
     if (gap) $('ovGap').textContent = 'Your Claude Code history is not in this read: Claude Code keeps it on your computer, where this read could not reach it. ' +
@@ -3685,7 +3685,7 @@ self.onmessage = async function (ev) {
       // The box wears the dimension's state, never its tint, so an order never sits on green (Michael, 2026-12-18).
       var SM = el('div', 'gr-sum ' + (sm.better ? (sm.better.label === 'Check' ? 'look' : 'change') : 'strength'));
       if (sm.better) {
-        // Credit first: one thing that goes well, in green, then the order (Tim, 2026-12-18: what you do well, then what is next).
+        // Credit first: one thing that goes well, in green, then the order (beta feedback, 2026-12-18).
         if (sm.good.length) {
           var GD = el('p', 'gr-sum-do strength gr-sum-good');
           GD.appendChild(gi('check', 'badge'));
@@ -4215,7 +4215,7 @@ self.onmessage = async function (ev) {
   // ---- Explore ----
   // The charts over time run from the oldest conversation they can show to the newest, not across the whole span.
   // Once its budget is spent the read lists only the newest conversations (count.js, forClaude),
-  // so the months before the oldest listed one sat empty on the axis (Jason, 2026-12-10).
+  // so the months before the oldest listed one sat empty on the axis (beta feedback, 2026-12-10).
   function chartRange() {
     var s = result.span, from = '', to = '';
     vrows().forEach(function (x) {
@@ -4258,7 +4258,7 @@ self.onmessage = async function (ev) {
     var W = Math.max(320, Math.min(900, target.clientWidth || (window.innerWidth < 900 ? window.innerWidth - 70 : 860))), H = W < 600 ? 230 : 260,
       L = 44, B = 22, T = 8, w = W - L - 6, h = H - B - T;
     var s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img' }, target);
-    // The axis says what it counts, and over what: Tim (2026-12-18) asked of this chart "What is this saying actually?"
+    // The axis says what it counts, and over what, since a beta reader (2026-12-18) could not tell what this chart said.
     var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
     var what = byTokens() ? 'Tokens' : view === 'auto' ? 'Runs' : view === 'both' ? 'Conversations and runs' : 'Conversations';
     var ax = mode === 'share' ? 'Share of each ' + unit : what + ' a ' + unit;
@@ -4420,7 +4420,7 @@ self.onmessage = async function (ev) {
           FC.appendChild(d);
         });
         BD.appendChild(FC);
-        // What to check on it, from count.js checksOf: a stop, a folder the person left, or its share of the spend (Tim, 2026-12-18).
+        // What to check on it, from count.js checksOf: a stop, a folder the person left, or its share of the spend (beta feedback, 2026-12-18).
         if (ch.length) {
           var CK = el('div', 'au-checks');
           ch.forEach(function (c) {
@@ -4510,7 +4510,7 @@ self.onmessage = async function (ev) {
       return [NAMES[k].replace(/^chat$/, 'Chat'), byTokens() ? weigh(rows.filter(function (x) { return x.source === k; })) : own + ran]; }).filter(function (p) { return p[1] > 0; }), null, null, figure);
     metricWords();
   }
-  // Each panel leads with what it found, in a sentence, and its name sits small above it (Tim, 2026-12-18: "My brain is having a hard time orienting").
+  // Each panel leads with what it found, in a sentence, and its name sits small above it (beta feedback, 2026-12-18).
   function setFind(boxId, text) {
     var P = $(boxId) && $(boxId).closest('.panel');
     if (!P) return;
@@ -4948,7 +4948,7 @@ self.onmessage = async function (ev) {
     return otherwise;
   }
   // Claude's viewer shows the page in a frame that blocks a link's download, so there the page says it cannot save,
-  // rather than offer a link that does nothing (Jason's read, 2026-12-16).
+  // rather than offer a link that does nothing (beta feedback, 2026-12-16).
   var FRAMED = (function () { try { return window.top !== window; } catch (e) { return true; } })();
   function anchorSave(blob, name, done) {
     if (FRAMED) { done(false); return; }
@@ -5747,7 +5747,7 @@ self.onmessage = async function (ev) {
     var ps = (result.phrases || []).filter(function (p) { return p.conversations >= 3; }).slice(0, 3);
     if (ps.length < 2) return null;
     return { kicker: 'In your own words', big: 'Phrases you keep typing', id: 'phrases', tone: 1,
-      // A phrase is a habit of speech, such as "commit and merge" or "add a little", not work to hand over, so the line pitches no skill (Michael, 2026-12-21).
+      // A phrase is a habit of speech, such as "one more thing" or "make it shorter", not work to hand over, so the line pitches no skill (Michael, 2026-12-21).
       line: 'The words you reach for most, across all your conversations.',
       list: ps.map(function (p) {
         return { label: '“' + p.shown + '”', share: p.conversations / ps[0].conversations, note: plural(p.conversations, 'conversation', 'conversations') };
@@ -5767,7 +5767,7 @@ self.onmessage = async function (ev) {
       big: plural(r.conversations, 'conversation', 'conversations') + '', line: 'Mapped since ' + day(s.from, years) + '. Here are the moments.' });
     // Then the detail of the work: what the person works on most, each topic with its kinds of task,
     // and what they made most, each kind of output with the titles of the conversations that made it.
-    // Alex (2026-12-17) is "not such a numbers person": the story keeps one figure about the work, and What you made stays in the report.
+    // Not every reader is a numbers person (beta feedback, 2026-12-17): the story keeps one figure about the work, and What you made stays in the report.
     var detail = workSlides().filter(function (d) { return d.id !== 'made'; });
     detail.forEach(function (d) { out.push(d); });
     // A short story, from what people said they valued in the beta: the work, what it made, the commits when Claude Code is in the read,
@@ -5782,10 +5782,10 @@ self.onmessage = async function (ev) {
         card: { kind: 'moment', m: m, tone: toneAt(at) } });
       at += 1;
     }
-    // The phrases the person keeps typing, which Tim (2026-12-18) called the best part of the report: true, and his.
+    // The phrases the person keeps typing, which a beta reader (2026-12-18) called the best part of the report: true, and theirs.
     var ph = phraseSlide();
     if (ph) out.push(ph);
-    // One moment, the one that made people laugh; commits and the other counts stay in the report (Alex, 2026-12-17).
+    // One moment, the one that made people laugh; commits and the other counts stay in the report (beta feedback, 2026-12-17).
     moment('thanks');
     // The one change the grade puts first, or where the person is ahead, from "Get more from Claude"; the old spend screen when the grade has neither.
     var gs = gradeSlide() || costSlide();
@@ -5794,7 +5794,7 @@ self.onmessage = async function (ev) {
     var sk = skillsOf(answer)[0];
     if (sk) out.push({ kicker: 'The skill you need', big: sk.say ? 'A skill for “' + sk.say + '”' : 'A skill called ' + sk.name,
       line: '(Keep going. Your report shows how to make it.)', tone: 4, id: 'skill' });
-    // The last screen is How you stack up, the perspective Alex asked for (2026-12-17), and it leads into the report, which opens on it,
+    // The last screen is How you stack up, the perspective beta readers asked for (2026-12-17), and it leads into the report, which opens on it,
     // where each area says what works and what to do first (Michael, 2026-12-21: the pitch box gave way to it).
     var st = stackSlide();
     out.push(st ? Object.assign(st, { end: true, about: true }) : { kicker: 'Thanks for using SightLift Free', big: 'Your report is ready.', about: true, end: true, tone: 3, id: 'about' });
@@ -5810,7 +5810,7 @@ self.onmessage = async function (ev) {
     if (v.kind === 'model') return { hero: money(v.usd), big: 'worth of tokens saved, with Sonnet on your quick conversations',
       line: plural(v.conversations, 'quick conversation', 'quick conversations') + ' ran on ' + modelName(v.model) + '. Sonnet does quick work for less. An estimate at API list prices, not what you paid: your Claude plan bills differently.',
       short: 'Running your ' + plural(v.conversations, 'quick conversation', 'quick conversations') + ' on Sonnet instead of ' + modelName(v.model) + ' would have saved ' + money(v.usd) + ' worth of tokens, an estimate.' };
-    // Said as a share of the person's tokens, which is what fills a plan's usage limit; the list-price figure follows (Tim, 2026-12-18: "I'm a mega thread guy").
+    // Said as a share of the person's tokens, which is what fills a plan's usage limit; the list-price figure follows (beta feedback, 2026-12-18).
     if (v.share >= 0.05) return { hero: Math.round(100 * v.share) + '%', big: 'of your tokens went to Claude reading your long conversations again',
       line: 'Every reply in a long conversation re-reads all of it. On a Claude plan, that is what brings your usage limit sooner. Type /clear when the task changes, and the next reply starts light. (' + money(v.usd) + ' worth at API list prices.)',
       short: Math.round(100 * v.share) + '% of your tokens went to Claude reading ' + plural(v.conversations, 'long conversation', 'long conversations') + ' of yours again. Type /clear when the task changes.' };
@@ -6775,7 +6775,7 @@ self.onmessage = async function (ev) {
       if (x.withCommit.length) t.appendChild(seeThem(x.withCommit, 'conversations that made a commit'));
       $('shipLine').hidden = !x.convsWithCommit;
       weekCols($('commitChart'), weekly(x.byDay, 12, r.span.to), function (v) { return plural(v, 'commit', 'commits'); });
-      // What the count covers, said under the chart, since a developer who commits by hand or through other tools will find it low (Tim, 2026-12-18).
+      // What the count covers, said under the chart, since a developer who commits by hand or through other tools will find it low (beta feedback, 2026-12-18).
       var ew = x.elsewhere || { commits: 0 };
       $('commitNote').textContent = (r.span.days > 84 ? num(weekly(x.byDay, 12, r.span.to).reduce(function (a, b) { return a + b; }, 0)) + ' in the last 12 weeks.'
         : plural(x.commit, 'commit', 'commits') + ' since ' + day(r.span.from, years) + '.') +

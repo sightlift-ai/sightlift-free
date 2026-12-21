@@ -151,7 +151,7 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
 
 test('the count says how many chats Claude reads whole with its own tool, besides the ones in full in ask-claude.txt', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
-  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + k;
+  const url = (k) => 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fb0' + k;
   fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
     ...Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i, url: url(String(10 + i)), updated_at: at(1 + i), turns: 4,
       first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })),
@@ -165,7 +165,7 @@ test('the count says how many chats Claude reads whole with its own tool, beside
 
 test('a read in chat saves its chats beside the page, and a read in Claude Code adds them to one page', () => {
   const root = fixture();
-  const id = (n) => '4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(n).padStart(2, '0');
+  const id = (n) => '00000000-0000-4000-8000-0b05c65fa0' + String(n).padStart(2, '0');
   fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
     { title: 'Pricing email', url: 'https://claude.ai/chat/' + id(1), updated_at: at(2), turns: 6, first: 'draft the pricing email for the renewal' },
     { title: 'Board deck', url: 'https://claude.ai/chat/' + id(2), updated_at: at(9) },
@@ -206,7 +206,7 @@ test('the package ships what the command needs and runs no install script', () =
 
 test('a list of past chats Claude pulled itself counts with no file from the person, and its ids stay out of the page', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
-  const id = (n) => '4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(n).padStart(2, '0');
+  const id = (n) => '00000000-0000-4000-8000-0b05c65fa0' + String(n).padStart(2, '0');
   fs.writeFileSync(path.join(root, 'chats.json'), JSON.stringify([
     { title: 'Pricing email', url: 'https://claude.ai/chat/' + id(1), updated_at: at(2) },
     { title: 'Board deck', url: 'https://claude.ai/chat/' + id(2), updated_at: at(9) },
@@ -218,7 +218,7 @@ test('a list of past chats Claude pulled itself counts with no file from the per
   assert.match(c.stdout, /2 conversations came from your tool for past chats: none is marked to read whole, so read none of them with that tool\./);
   const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
   assert.match(ask, /None of them is marked to read whole/);
-  assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 4851bb76-6219-41dc-9c1b-0b05c65fa001/);
+  assert.match(ask, /## 1\. Pricing email \(chat, .*, listed\)\nconversation id: 00000000-0000-4000-8000-0b05c65fa001/);
   const saved = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8');
   assert.ok(!saved.includes(id(1)), 'read.json holds no conversation id');
   fs.writeFileSync(path.join(root, 'bad.json'), '[{"title": "x"}]');

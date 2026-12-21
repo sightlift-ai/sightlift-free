@@ -1,6 +1,7 @@
 // Builds the page: page.html with count.js and the Jakarta font inlined,
 // so the page is one file that asks no other host for anything.
 import fs from 'node:fs';
+import { strip, leftover } from './strip_comments.mjs';
 
 const here = new URL('.', import.meta.url);
 const text = (p) => fs.readFileSync(new URL(p, here), 'utf8');
@@ -34,20 +35,17 @@ for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
   try { new Function(js.replace('@READ@', 'null').replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null')); } catch (err) { throw new Error('a script on the page does not parse: ' + err.message); }
 }
 // The page ships without its comments and indentation, which the source keeps for the people who read it.
-// Each script loses the lines that are only a // comment and each line's leading spaces; each style loses its /* */ comments;
-// the markup between them loses its leading spaces. Blank lines go. Nothing else changes, so the page works the same.
+// strip_comments.mjs takes out every HTML, CSS and JS comment; it reads strings, template literals and regular expressions,
+// stops on a script that does not parse before or after, and keeps Cloudflare's email_off markers.
+// The holes the command line fills stand in as strings meanwhile, so each script it reads parses.
+const HOLES = ['@READ@', '@SAMPLE@', '@VIDEO@'];
+const filled = (page) => HOLES.reduce((p, h) => p.replace(h, () => `"@@hole${h}@@"`), page);
+const holed = (page) => HOLES.reduce((p, h) => p.replace(`"@@hole${h}@@"`, () => h), page);
+// Then each line loses its leading spaces, and blank lines go. Nothing else changes, so the page works the same.
 // No script holds a template literal or a string that runs across lines, which is what makes this safe; the parse check below proves it.
-function slim(page) {
-  const lines = (s, keep) => s.split('\n').map((l) => l.trimStart()).filter((l) => l && keep(l)).join('\n');
-  return page.split(/(<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>)/).map((part, i) => {
-    if (i % 2 === 0) return lines(part, () => true);
-    const [, open, body, close] = part.match(/^(<[a-z]+\b[^>]*>)([\s\S]*?)(<\/[a-z]+>)$/);
-    if (open.startsWith('<style')) return open + lines(body.replace(/\/\*[\s\S]*?\*\//g, ''), () => true) + close;
-    return open + lines(body, (l) => !l.startsWith('//')) + close;
-  }).join('\n');
-}
+const slim = (page) => page.split('\n').map((l) => l.trimStart()).filter(Boolean).join('\n');
 const full = html;
-html = slim(html);
+html = slim(holed(strip(filled(html), '.html')));
 for (const [, js] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
   try { new Function(js.replace('@READ@', 'null').replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null')); } catch (err) { throw new Error('a slimmed script does not parse: ' + err.message); }
 }
@@ -84,5 +82,10 @@ for (const tag of ['<body>', '</body>']) if (html.split(tag).length !== 2) throw
 fs.writeFileSync(new URL('dist/web.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null')
   .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v2.mp4' }))
   .replace('<body>', '<body>\n<!--email_off-->').replace('</body>', '<!--/email_off-->\n</body>'));
+// A comment that survives, in any of the three, fails the build.
+for (const name of ['page.html', 'index.html', 'web.html']) {
+  const left = leftover(filled(fs.readFileSync(new URL('dist/' + name, here), 'utf8')), '.html');
+  if (left.length) throw new Error(`dist/${name} still holds a comment: ${left.join('; ')}`);
+}
 console.log(`dist/page.html, dist/index.html, and dist/web.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
   (mp4 ? `; dist/index.html also holds the start's video, ${(mp4.length / 1e6).toFixed(1)} MB` : ''));

@@ -22,7 +22,7 @@
   var FULL_BUDGET = 100000;
   var TASK_BUDGET = 30000;
   // Every other conversation gets one line: its title, its counts, what it wrote, and the start of its first message,
-  // so Claude sorts and tags all of them, not the newest few (Michael's read, 2026-12-17: 380 conversations, 333 of them by title).
+  // so Claude sorts and tags all of them, not the newest few (beta feedback, 2026-12-17).
   var LINE_BUDGET = 100000;
   var FIRST_MAX = 120;          // the start of a first message, on a conversation's line
   var FOCUS_EACH = 3;           // the conversations read whole for each request or task the person repeats
@@ -244,7 +244,7 @@
   // A message the person passed on rather than wrote: a brief another session wrote, pasted in whole,
   // or a line that only points Claude at such a file ("Read ~/.claude/briefs/x.md and do it").
   // The app marks a brief only when a session sends it; one the person pastes, or a terminal starts a session with,
-  // arrives as theirs (Jason's read, 2026-12-15, showed both as requests he retypes).
+  // arrives as theirs (beta feedback, 2026-12-15, showed both as requests the person retypes).
   // It still counts as a message of theirs, but no retyped request, task or phrase is told from it.
   var BRIEF_HEAD = /^#{1,3}[ \t]+\S/;
   var POINTER_WORDS = new Set(('read follow do run execute carry out it this that the brief instructions task and then please ' +
@@ -916,7 +916,7 @@
   }
 
   // What a conversation wrote, by kind: code files, web pages, documents, and emails drafted or sent through a mail connector.
-  // A title alone hides it: a session titled for a voice memo can be mostly code, and one titled "build" can be a plan (Jason's read, 2026-12-16).
+  // A title alone hides it: a session titled for a meeting can be mostly code, and one titled "build" can be a plan (beta feedback, 2026-12-16).
   // A web page is its own kind: it may be a site's source, a chart, or an artifact, so it is not counted as code.
   var CODE_FILE = /\.(m?js|cjs|tsx?|jsx|py|sh|css|sql|go|rs|rb|java|kt|swift|php|c|cc|cpp|h|vue|svelte)$/i, PAGE_FILE = /\.html?$/i;
   var DOC_FILE = /\.(md|txt|docx?|pdf|rtf|pages|odt|pptx?|key|odp|xlsx?|csv|numbers|ods)$/i;
@@ -932,7 +932,7 @@
 
   // The commits Claude made in Claude Code sessions the person did not start: one another app started through the Agent SDK,
   // one another session briefed, a scheduled task, or a bot. They are no work of the person's typing, so they are not in the count,
-  // and the page says how many there were (Tim, 2026-12-18: "I know I've made a lot more than 901 commits").
+  // and the page says how many there were (beta feedback, 2026-12-18).
   function commitsIn(sessions) {
     var n = 0, sess = 0;
     sessions.forEach(function (c) {
@@ -1129,7 +1129,7 @@
     var pick = [];
     if (saves >= floor) pick.push({ kind: 'model', usd: round(saves), conversations: quick.conversations, spent: round(quick.usd), model: top, to: 'claude-' + CHEAPER });
     // `share` is the part of all the person's tokens that went to re-reading: on a flat plan it is what fills the usage limit sooner,
-    // which a person feels where a dollar figure means little to them (Tim and Alex, 2026-12-17 and 18).
+    // which a person feels where a dollar figure means little to them (beta feedback, 2026-12-17 and 18).
     if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations, share: all ? Math.round(100 * long.tokens / all) / 100 : 0 });
     pick.sort(function (a, b) { return b.usd - a.usd; });
     return pick[0] || null;
@@ -1210,7 +1210,7 @@
   function median(xs) { if (!xs.length) return 0; var a = xs.slice().sort(function (p, q) { return p - q; }); return a[Math.floor(a.length / 2)]; }
   // Commands that lose work that cannot be got back, or run code no one read, by kind; a lease-guarded force push is not one.
   // rm -rf counts only on a home, root, current or parent folder, everything in one, or a .git folder:
-  // clearing a build or render folder is routine (Michael's history, 2026-12-18: 217 rm -rf calls, nearly all on output folders).
+  // clearing a build or render folder is routine (beta feedback, 2026-12-18).
   var RISKY = [
     ['rm -rf', /\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\s+(?:--\s+)?(?:\/|~\/?|\$HOME\/?|\.\.?\/?|\*|\S*\.git\/?)(?=$|[\s;&|])/i],
     ['Force push', /\bgit\s+push\b[^\n;&|]*\s(?:--force(?![-\w])|-f\b)/],
@@ -1479,7 +1479,7 @@
         if (subR) subR.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
         runs.push(s);
         // A run stays the automation's even when the person types in it, such as "run this" or a fix to the task:
-        // it showed up in Your work as dozens of the task's runs (Michael, 2026-12-21: "lots of Morning prospect prep").
+        // it showed up in Your work as dozens of the task's runs (Michael, 2026-12-21).
         // A run the person took somewhere else has a title of its own, such as a pitch deck, and that work is theirs.
         var named = s.custom || s.meta || s.ai || s.summary || s.agent, bare = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
         if (!s.prompts.length || !named || bare(named) === bare(s.scheduled) || bare(named) === bare(taskName(s.scheduled))) return;
@@ -1503,7 +1503,7 @@
       cands.push(s);
     });
     // Work a program runs is set apart before anything is counted, so the person's topics, days, grade and skills are their own work,
-    // and Claude never reads or tags it (Tim's read, 2026-12-18).
+    // and Claude never reads or tags it (beta feedback, 2026-12-18).
     var auto = automatedOf(cands), autoRuns = [];
     cands.forEach(function (s) {
       if (auto.of.has(s)) { autoRuns.push(s); return; }
@@ -1595,7 +1595,7 @@
 
   // Work a program runs, not the person: the same first message, again and again, on a steady clock.
   // Claude's scheduled tasks are marked, and kept apart above. A bot that starts Claude Code some other way, from cron or another app,
-  // sends its message as if the person typed it: in Tim's read (2026-12-18), 22% of his conversations were stock checks a bot ran,
+  // sends its message as if the person typed it: in one beta read (2026-12-18), a large share of the conversations were checks a bot ran,
   // and they took over his topics, his days and his charts.
   // A person who types the same request often still types it at a different minute each time, so the clock tells the two apart.
   var AUTO_MIN_RUNS = 6;      // a pattern needs at least this many runs
@@ -1619,7 +1619,7 @@
   // The clock a set of runs keeps, or null: a time of day (4:05 each day, or 12:13 and 6:13), on one weekday or every day,
   // a minute of the hour (every hour at :30), or a steady gap between runs (every 5 minutes).
   // `need` is the share of runs that must keep it: AUTO_ON_CLOCK to tell a program from a person,
-  // less to say when a task the app marked runs, since a Mac asleep at the hour runs it late (Michael's tasks, 2026-12-18).
+  // less to say when a task the app marked runs, since a Mac asleep at the hour runs it late (beta feedback, 2026-12-18).
   var RUN_DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
   function clockOf(starts, need) {
     need = need || AUTO_ON_CLOCK;
@@ -1639,7 +1639,7 @@
       var main = Object.keys(hours).filter(function (h) { return hours[h] >= Math.max(2, 0.2 * inSlot.length); }).map(Number).sort(function (a, b) { return a - b; });
       var kept = main.reduce(function (t, h) { return t + hours[h]; }, 0);
       // The days it runs, from every run: a run late on its day is still a run on that day
-      // (Michael's blog nudge, set for Mondays and Thursdays at 8, mostly ran late on Thursdays).
+      // (a task set for two mornings a week mostly ran late on one of them).
       starts.forEach(function (t) { days[new Date(t).getDay()] += 1; });
       var runDays = [1, 2, 3, 4, 5, 6, 0].filter(function (d) { return days[d] >= Math.max(2, 0.1 * n); });
       var held = runDays.reduce(function (t, d) { return t + days[d]; }, 0), weekend = days[0] + days[6];
@@ -1742,7 +1742,7 @@
       out.push(x);
     });
     out.forEach(function (x) { x.days = x.days.size; x.usd = Math.round(x.usd * 100) / 100; });
-    // What to check on each automation, from its own runs and the person's own work (Tim, 2026-12-18: "how to improve my automations").
+    // What to check on each automation, from its own runs and the person's own work (beta feedback, 2026-12-18).
     // A run the person typed in counts as their own work in its folder: they are still using the automation there (2026-12-21).
     var ownLast = {};
     (own || []).concat(taskRuns.filter(function (c) { return c.prompts.length; })).forEach(function (c) {
@@ -1791,7 +1791,7 @@
       }
     }
     // Spend: the automation that takes a large share of what the automations spent, with its model when it runs on Opus.
-    // Every other Opus automation gets no note, so the same advice is never said five times (Michael's read, 2026-12-18).
+    // Every other Opus automation gets no note, so the same advice is never said five times (beta feedback, 2026-12-18).
     var share = allUsd > 0 ? x.usd / allUsd : 0, opus = familyOf(model) === 3 && x.last30 >= 4;
     if (n > 1 && share >= 0.25 && x.usd >= 5) {
       out.push({ kind: opus ? 'model' : 'costly', say: Math.round(100 * share) + '% of what your automations spent' + (opus ? ', on ' + modelLabel(model) +
@@ -1973,7 +1973,7 @@
       'Output is what the conversation produced. Where a conversation says what it wrote, go by that: code files made Code, ' +
         'documents made a document, emails made Email, whatever its title says. ' +
         'A web page may be a site\'s source, a chart, or a page of copy: judge which from what the person asked. ' +
-        'A title names its subject before its output: a blog post about a board slide is a Blog / article, and an agent that drafts emails is not an Email.',
+        'A title names its subject before its output: a blog post about a sales chart is a Blog / article, and an agent that sends emails is not an Email.',
       'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
         'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
       'Pattern is how the person worked with Claude, as the Anthropic Economic Index sorts it: ' +
@@ -2393,7 +2393,7 @@
   // The wide subtopics the page sorts into when nothing narrower matches: a place to count work, too wide to be a skill.
   var BROAD = ['Customers', 'Writing', 'Documents', 'Analysis', 'Code', 'Research', 'Strategy', 'Messages', 'Calls and meetings'];
   // A conversation's complexity when Claude has not tagged it, from how many messages the person sent and how many steps Claude took.
-  // The person's messages lead: one ask that Claude answered in 30 tool steps was still one ask (Jason's read, 2026-12-16).
+  // The person's messages lead: one ask that Claude answered in 30 tool steps was still one ask (beta feedback, 2026-12-16).
   function complexityOf(prompts, steps) {
     prompts = prompts || 0; steps = steps || 0;
     if (prompts > 12 || steps >= 150) return 'Deep';
@@ -2975,7 +2975,7 @@
     return { cards: cards, dims: dims, top: top, best: best };
   }
 
-  // A task or skill's folder name as words: post-call-loop reads "Post call loop".
+  // A task or skill's folder name as words: weekly-digest reads "Weekly digest".
   // A saved name as words: "exec-ai-update" reads "Exec AI update."
   var ACRONYMS = /^(ai|crm|pr|prs|api|qa|ui|ux|ci|sql|kpi|okr|qbr|seo|gtm|csm|sdr|mcp)$/i;
   function taskName(name) {
