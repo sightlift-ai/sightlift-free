@@ -157,3 +157,30 @@ With no change, the story shows the strongest strength, "Where you are ahead", a
 Hooks are not counted: the hook records in a history are mostly the desktop app's own, not ones the person set up.
 
 The build lets the page link those Anthropic pages, and only those, each opened by a click and carrying nothing from the read.
+
+### The badge
+
+The tab opens on the person's badge, one of five, one for each dimension (`BADGES` in count.js; Michael, 2026-12-21: five types, drawn from the grade):
+
+| Dimension | Badge | Its line |
+|---|---|---|
+| Efficiency | The Optimizer | Gets the most out of every token. |
+| Sophistication | The Strategist | Sets Claude up well, then checks the work. |
+| Reuse | The Automator | Does a job once, then lets Claude repeat it. |
+| Adoption | The Daily Driver | Makes Claude part of the working day. |
+| Governance | The Guardian | Keeps secrets out and Claude in its lane. |
+
+They are badges, not characters, and none is a level above another.
+Every badge is the same seal in the same colour with its dimension's drawing inside, all five show at full strength, and the person's own is marked "Yours".
+The badge is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned as `grade`'s `badge`):
+- a dimension stands by its checks on track less its checks to fix, then by its checks on track;
+- dimensions still level go in one fixed order, Reuse, Sophistication, Governance, Efficiency, Adoption (`BADGE_TIE`), the ones a person has to set something up for first; the order is a rule of the count, not measured on real histories;
+- a check to look at, or one with nothing to judge, counts for neither side, and the scores stay out of it;
+- the person's own marks on connectors are not counted, since they stay on the open page and are gone on the next run;
+- Reuse counts only when a skill, a scheduled task or a connector is in use (the Repeat work check's `used`), since Reuse can be on track with nothing found to repeat;
+- a read with no check on track in any dimension has no badge, and the page shows none.
+
+The line that says why is that count in words, "All 3 of your Sophistication checks are on track.", and the card lists those checks with their own counts.
+The badge has a screen in the story, after How you stack up, and that screen is its picture in Show your team; a browser that cannot draw the story's screens gets the badge drawn as its own card (`drawBadgeCard`).
+It posts as its name, its line and the count, in the person's voice (`shareText`, kind `badge`).
+Nothing Claude writes names a badge: `LABEL` still leaves out any moment of Claude's that hands the person a type, a title, a badge or a rank.

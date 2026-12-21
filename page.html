@@ -16,7 +16,7 @@
    Layout: one column, 720px at most, until the read opens as an app: a rail of the story and four places beside a white body,
      a drawer under 768px, and Talk to SightLift at the top right of every place. Overview, in one column: one sentence, the days as squares,
      two or three counts, the one skill to save next, what got done, and the topics. Your work, as the app's Data tab draws it,
-     ending in what you delivered; How you stack up; Skills to make; Show your team, what a person can save or pass on, each shown before it is copied.
+     ending in what you delivered; How you stack up, which opens on the person's badge; Skills to make; Show your team, what a person can save or pass on, each shown before it is copied.
    Type: Plus Jakarta Sans, embedded; 28px figures, 16px heads, 13.5px rows, as My AI sets them.
    Color: SightLift's warm neutrals with one accent, light and dark from the same tokens. */
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
@@ -886,6 +886,17 @@ tr.pick td { background: var(--track); }
 .st-dims .gr-over-t { pointer-events: none; }
 @media (max-width: 640px) { .st-dims .gr-over-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-line { font-size: clamp(15px, 2vw, 20px); margin-top: 18px; opacity: .92; text-wrap: balance; }
+/* The badge's screen: the seal where a sticker sits, why the badge is the person's, and all five side by side. */
+.st-stk.st-seal .bdg-seal { position: absolute; inset: -6%; width: auto; height: auto; rotate: 8deg; animation: stk-bob 5s ease-in-out 1s infinite alternate; }
+.st-why { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: clamp(16px, 2.1vw, 22px); font-weight: 800; letter-spacing: -.01em; }
+.st-why .gi.badge { width: 24px; height: 24px; background: #2F9A5C; } .st-why .gi.badge svg { width: 15px; height: 15px; }
+.st-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+.st-five > div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 16px; text-align: center;
+  background: #FFFFFF; color: #2B2722; font-size: 13.5px; font-weight: 800; line-height: 1.2; box-shadow: 0 12px 24px -20px rgba(43,39,34,.5); }
+.st-five > div.mine { box-shadow: inset 0 0 0 2.5px var(--acc), 0 12px 24px -20px rgba(43,39,34,.5); }
+.st-five .bdg-yours { top: -9px; right: auto; left: 50%; translate: -50% 0; }
+@media (max-width: 640px) { .st-five { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-five > div { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .st-stk.st-seal .bdg-seal { animation: none; } }
 .st-art { margin-top: 24px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 8px; }
 .st-art small { font-size: 14px; font-weight: 700; color: var(--kick); opacity: .9; }
 .st-meter { height: 30px; border-radius: 8px; background: var(--tint); overflow: hidden; }
@@ -1368,6 +1379,39 @@ em.free { font-style: normal; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
 :root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
 .gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i { border-width: 3px; }
+/* The person's badge, above the five dimensions it is counted from. Every badge is one seal in one colour, so none looks above another. */
+.bdg-card { --acc: #8195DE; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 18px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); min-width: 0; }
+.bdg-top { display: flex; align-items: center; gap: 18px; }
+.bdg-x { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bdg-name { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.bdg-line { margin: 0; font-size: 15.5px; font-weight: 600; }
+.bdg-why { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--gr-benefit); }
+.bdg-why .gi.badge { background: var(--gr-benefit); }
+.bdg-proof { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.bdg-proof span { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 12%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); }
+.bdg-proof b { font-weight: 800; }
+.bdg-go { flex: none; align-self: center; padding: 10px 16px; font-size: 14px; font-weight: 600; border-radius: 8px; }
+.bdg-five-h { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.bdg-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.bdg-t { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 14px; min-width: 0;
+  background: color-mix(in srgb, var(--acc) 7%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 20%, transparent); }
+.bdg-t.mine { background: color-mix(in srgb, var(--acc) 18%, var(--panel)); box-shadow: inset 0 0 0 2px var(--acc); }
+.bdg-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bdg-tx b { font-size: 14px; font-weight: 800; }
+.bdg-tx span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.bdg-yours { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: #4A5BB0; color: #FFFFFF; }
+.bdg-seal { flex: none; display: block; width: 44px; height: 44px; }
+.bdg-seal.lg { width: 96px; height: 96px; }
+.bdg-seal svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 7px rgba(43,39,34,.26)); }
+.bdg-s { stroke: #FFFFFF; stroke-width: 4; stroke-linejoin: round; }
+.bdg-g0 { stop-color: color-mix(in srgb, var(--acc) 26%, #FFFFFF); } .bdg-g1 { stop-color: var(--acc); }
+.bdg-r { fill: none; stroke: #FFFFFF; stroke-opacity: .8; stroke-width: 2; }
+.bdg-i { fill: none; stroke: #2B2722; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 1000px) { .bdg-five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .bdg-top { flex-wrap: wrap; } .bdg-seal.lg { width: 72px; height: 72px; } .bdg-go { width: 100%; } .bdg-name { font-size: 24px; }
+  .bdg-five { grid-template-columns: 1fr; } .bdg-t { flex-direction: row; align-items: center; } }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .gr-over-x b { font-size: 15.5px; font-weight: 800; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
@@ -3453,6 +3497,8 @@ self.onmessage = async function (ev) {
     var g = C.grade(result, answer, connectorMarks), B = $('gradeCards');
     B.textContent = '';
     // One card for each dimension of SightLift's AI-Use Score, holding its checks (Michael, 2026-12-18).
+    // The person's badge comes first: something to be glad of, before what to fix (Michael, 2026-12-21).
+    if (g.badge) B.appendChild(badgeCard(g.badge));
     if (g.dims.length) B.appendChild(dimOverview(g.dims));
     g.dims.forEach(function (d) { B.appendChild(dimCard(d)); });
     requestAnimationFrame(evenDimCards);
@@ -3485,6 +3531,67 @@ self.onmessage = async function (ev) {
     Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
+  // A badge is drawn as a seal: twelve scallops round a ring, with its dimension's drawing inside.
+  // All five share the one shape and the one colour, so none looks like a level above another (Michael, 2026-12-21).
+  var SEAL = (function () {
+    var pts = [], n = 12;
+    for (var i = 0; i <= n; i++) { var t = i / n * 2 * Math.PI - Math.PI / 2; pts.push((50 + 43 * Math.cos(t)).toFixed(1) + ' ' + (50 + 43 * Math.sin(t)).toFixed(1)); }
+    return 'M' + pts[0] + pts.slice(1).map(function (q) { return 'A13 13 0 0 1 ' + q; }).join('') + 'Z';
+  })();
+  var sealN = 0;
+  function seal(dim, cls) {
+    var w = el('span', 'bdg-seal' + (cls ? ' ' + cls : '')), look = DIM_LOOK[dim] || ['t1', ''], id = 'bdgFill' + (sealN += 1);
+    w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" class="bdg-g0"/><stop offset=".75" class="bdg-g1"/></linearGradient></defs>' +
+      '<path class="bdg-s" fill="url(#' + id + ')" d="' + SEAL + '"/><circle class="bdg-r" cx="50" cy="50" r="31"/>' +
+      '<g transform="translate(32 32) scale(1.5)"><path class="bdg-i" d="' + look[1] + '"/></g></svg>';
+    return w;
+  }
+  // The person's badge on How you stack up: its name and line, why it is theirs from their own checks, and all five side by side.
+  function badgeCard(b) {
+    var S = el('section', 'bdg-card'), T = el('div', 'bdg-top'), X = el('div', 'bdg-x');
+    S.setAttribute('aria-label', 'Your badge');
+    T.appendChild(seal(b.dim, 'lg'));
+    X.appendChild(el('span', 'gr-eye', 'Your badge'));
+    X.appendChild(el('h3', 'bdg-name', b.name));
+    X.appendChild(el('p', 'bdg-line', b.line));
+    var W = el('p', 'bdg-why');
+    W.appendChild(gi('check', 'badge'));
+    W.appendChild(el('span', null, b.why));
+    X.appendChild(W);
+    // The checks behind it, each with its own count, as the rows below show them.
+    var P = el('div', 'bdg-proof');
+    b.proof.forEach(function (q) {
+      var c = el('span');
+      c.appendChild(el('b', null, q.value));
+      c.appendChild(document.createTextNode(' ' + q.label));
+      P.appendChild(c);
+    });
+    X.appendChild(P);
+    T.appendChild(X);
+    // Share already holds the badge's picture, so the button opens it there.
+    var go = el('button', 'btn bdg-go', 'Share your badge');
+    go.type = 'button';
+    go.addEventListener('click', function () {
+      cardAt = 'badge';
+      showTab('share');
+    });
+    T.appendChild(go);
+    S.appendChild(T);
+    S.appendChild(el('p', 'bdg-five-h', 'One of five badges, one for each dimension. No badge is above another.'));
+    var R = el('div', 'bdg-five');
+    b.all.forEach(function (a) {
+      var t = el('div', 'bdg-t' + (a.mine ? ' mine' : '')), tx = el('span', 'bdg-tx');
+      t.appendChild(seal(a.dim));
+      tx.appendChild(el('b', null, a.name));
+      tx.appendChild(el('span', null, a.line));
+      t.appendChild(tx);
+      if (a.mine) t.appendChild(el('em', 'bdg-yours', 'Yours'));
+      R.appendChild(t);
+    });
+    S.appendChild(R);
+    return S;
+  }
   // One line on all five, a little cheeky, counted by the dimensions with nothing to fix (Michael, 2026-12-18).
   function overLine(dims, me) {
     var good = dims.filter(function (d) { return !d.fix; }).length, n = dims.length;
@@ -5067,6 +5174,43 @@ self.onmessage = async function (ev) {
       });
     });
   }
+  // The badge as a picture, for a browser that cannot draw the story's screen: the seal, its name and line, why it is the person's, and all five.
+  function drawSeal(c, dim, x, y, size) {
+    var look = DIM_LOOK[dim], k = size / 100;
+    if (!window.Path2D) return;
+    c.save(); c.translate(x, y); c.scale(k, k);
+    var g = c.createLinearGradient(0, 0, 100, 100);
+    g.addColorStop(0, '#E6EAF9'); g.addColorStop(.75, '#8195DE');
+    var sp = new Path2D(SEAL);
+    c.fillStyle = g; c.fill(sp);
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(sp);
+    c.globalAlpha = .8; c.lineWidth = 2; c.beginPath(); c.arc(50, 50, 31, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+    if (look) { c.translate(32, 32); c.scale(1.5, 1.5); c.strokeStyle = '#2B2722'; c.lineWidth = 1.9; c.lineCap = 'round'; c.stroke(new Path2D(look[1])); }
+    c.restore();
+  }
+  function drawBadgeCard(c, card) {
+    var b = card.badge, X = 84, Wd = K.w - 168, gap = 12, tw = (Wd - gap * 4) / 5, ty = 372, th = 118;
+    cardFrame(c, (example ? 'Example · ' : '') + 'My badge with Claude', card);
+    drawSeal(c, b.dim, X, 136, 176);
+    c.fillStyle = K.text;
+    var nf = fitText(c, b.name, 800, [64, 56, 48], Wd - 216, 1);
+    c.fillText(nf.lines[0], X + 216, 204);
+    c.fillStyle = K.muted; kfont(c, 500, 28);
+    c.fillText(wrapLines(c, b.line, Wd - 216, 1)[0], X + 216, 250);
+    drawBadge(c, X + 230, 293, 14, 'strength');
+    c.fillStyle = ST_COL.strength[2]; kfont(c, 700, 25);
+    c.fillText(wrapLines(c, b.say, Wd - 262, 1)[0], X + 254, 302);
+    b.all.forEach(function (a, i) {
+      var x = X + i * (tw + gap);
+      c.fillStyle = a.mine ? '#E6EAF9' : '#F5F6FC'; rrect(c, x, ty, tw, th, 18); c.fill();
+      c.strokeStyle = a.mine ? '#8195DE' : '#DDE2F4'; c.lineWidth = a.mine ? 3 : 1.5; c.stroke();
+      drawSeal(c, a.dim, x + tw / 2 - 28, ty + 12, 56);
+      c.fillStyle = K.text; c.textAlign = 'center';
+      var af = fitText(c, a.name, 800, [20, 18, 16], tw - 16, 1);
+      c.fillText(af.lines[0], x + tw / 2, ty + th - 16);
+      c.textAlign = 'left';
+    });
+  }
   function stackText(card) {
     return 'How I stack up with Claude: ' + overLine(card.dims, true) + ' ' + card.dims.map(function (d) {
       return d.name + (d.fix ? ' ' + d.fix + ' to fix' : d.look ? ' ' + d.look + ' to check' : ' ✓');
@@ -5076,6 +5220,8 @@ self.onmessage = async function (ev) {
     var lead = example ? 'Example · ' : '', r = result;
     if (card.kind === 'stack') {
       drawStack(c, card);
+    } else if (card.kind === 'badge') {
+      drawBadgeCard(c, card);
     } else if (card.kind === 'moment') {
       drawMoment(c, card, lead + card.m.kicker);
     } else if (card.kind === 'phrase') {
@@ -5127,6 +5273,7 @@ self.onmessage = async function (ev) {
     typed: 'This picture quotes the start of a request you typed again and again. Read it before you post it.',
     skill: SENT_NOTE
   };
+  var BADGE_NOTE = 'This picture shows your badge and how many of your checks are on track. Nothing you wrote is on it.';
   var draft = null;
   function renderShare() {
     var r = result, sk = skillsOf(answer)[0], ag = sk ? null : agentsOf(answer)[0], d = sk || ag;
@@ -5137,13 +5284,16 @@ self.onmessage = async function (ev) {
     slideCache = {};
     if (!snapBroken) {
       (storyOpen ? story : storySlides()).forEach(function (x, i) {
-        if (!x.end && !x.private && !x.stack) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
+        // The badge keeps one key, so the button on How you stack up finds it as a screen or as its own picture.
+        if (!x.end && !x.private && !x.stack) cards.push({ kind: 'slide', key: x.id === 'badge' ? 'badge' : 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
       });
     } else {
       cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
       cards.push({ kind: 'summary', name: 'Your days with AI' });
     }
-    var gd = C.grade(r, answer, connectorMarks).dims;
+    var gg = C.grade(r, answer, connectorMarks), gd = gg.dims;
+    // The badge is one of the story's screens; where those cannot be drawn, its own picture stands in.
+    if (snapBroken && gg.badge) cards.push({ kind: 'badge', key: 'badge', name: 'Your badge', badge: gg.badge });
     if (gd.length) cards.push({ kind: 'stack', key: 'stack', name: 'How you stack up', dims: gd });
     if (d) cards.push({ kind: 'skill', name: sk ? 'Your skill, for a teammate' : 'Your agent, for a teammate', words: true });
     drawShare();
@@ -5221,6 +5371,7 @@ self.onmessage = async function (ev) {
     var sc = card.kind === 'slide' ? card.card : null;
     $('cardNote').textContent = card.kind === 'slide'
       ? (sc && sc.kind === 'moment' ? MOMENT_NOTES[sc.m.from]
+        : sc && sc.kind === 'badge' ? BADGE_NOTE
         : sc && sc.kind === 'summary' ? 'This picture shows ' + HOLDS() + '. Nothing from your conversations is on it.'
         : card.x.id === 'skill' ? 'Claude named this skill from your conversations. Read it before you post it.'
         : card.x.id === 'phrases' ? 'This picture quotes words you typed. Read it before you post it.'
@@ -5230,6 +5381,7 @@ self.onmessage = async function (ev) {
       ? 'This card shows ' + HOLDS() + ', with the topics you added. Nothing else from your conversations is on it.'
       : card.kind === 'summary' ? 'This card shows ' + HOLDS() + '. Nothing from your conversations is on it.'
       : card.kind === 'moment' ? MOMENT_NOTES[card.m.from]
+      : card.kind === 'badge' ? BADGE_NOTE
       : card.kind === 'stack' ? 'This picture shows how you stack up on five dimensions, from counts in your history. Nothing you wrote is on it.'
       : CARD_NOTES[card.typed ? 'typed' : card.kind];
     say('shareStatus', '');
@@ -5608,6 +5760,9 @@ self.onmessage = async function (ev) {
     // Then the grade, the perspective Alex asked for: how the person stacks up on the five dimensions, in one line and five tiles.
     var st = stackSlide();
     if (st) out.push(st);
+    // Then the person's badge, counted from those five: a type to recognise themselves in, and to pass on (Michael, 2026-12-21).
+    var bg = badgeSlide();
+    if (bg) out.push(bg);
     // The one change the grade puts first, or where the person is ahead, from "Get more from Claude"; the old spend screen when the grade has neither.
     var gs = gradeSlide() || costSlide();
     if (gs) out.push(gs);
@@ -5656,7 +5811,7 @@ self.onmessage = async function (ev) {
       var t = (x.hero ? x.hero + ' ' : '') + (x.stack ? overLine(x.dims, true) : x.big).replace(/[.]$/, '');
       // A period goes inside a closing quotation mark.
       t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
-      return (x.id === 'intro' ? 'My work with AI' : x.id === 'stack' ? 'How I stack up' : x.kicker) + ': ' + t;
+      return (x.id === 'intro' ? 'My work with AI' : x.id === 'stack' ? 'How I stack up' : x.id === 'badge' ? 'My badge' : x.kicker) + ': ' + t;
     });
     return L.concat(['', 'From SightLift Free, which read my own Claude history in my own account: ' + C.SITE]).join('\n');
   }
@@ -5702,6 +5857,12 @@ self.onmessage = async function (ev) {
     if (!dims.length) return null;
     return { kicker: 'How you stack up', big: overLine(dims), dims: dims, tone: 3, id: 'stack', stack: true };
   }
+  // The person's badge: one of five, counted from How you stack up. Its screen is its picture in Share too.
+  function badgeSlide() {
+    var b = C.grade(result, answer, connectorMarks).badge;
+    if (!b) return null;
+    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, tone: 3, id: 'badge', card: { kind: 'badge', badge: b } };
+  }
   function costSlide() {
     var w = saverWords();
     return w ? { kicker: 'One way to use fewer tokens', hero: w.hero, big: w.big, line: w.line, tone: 2, id: 'cost' } : null;
@@ -5740,7 +5901,9 @@ self.onmessage = async function (ev) {
     B.textContent = '';
     deco(storyAt, x.id);
     B.appendChild(el('div', 'st-kick', x.kicker));
-    if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
+    // The badge's screen wears the badge itself where a sticker sits.
+    if (x.badge) { var SK = el('div', 'st-stk st-seal'); SK.appendChild(seal(x.badge.dim)); B.appendChild(SK); }
+    else if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
     if (x.hero) {
       var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
       B.appendChild(H);
@@ -5765,6 +5928,22 @@ self.onmessage = async function (ev) {
       } else B.appendChild(el('div', 'st-line', x.line));
     }
     if (x.art) B.appendChild(storyArt(x.art));
+    // Why the badge is the person's, from their own checks, then all five side by side with theirs marked.
+    if (x.badge) {
+      var BW = el('div', 'st-why');
+      BW.appendChild(gi('check', 'badge'));
+      BW.appendChild(el('span', null, x.badge.why));
+      B.appendChild(BW);
+      var BF = el('div', 'st-five');
+      x.badge.all.forEach(function (a) {
+        var bt = el('div', a.mine ? 'mine' : null);
+        bt.appendChild(seal(a.dim));
+        bt.appendChild(el('span', null, a.name));
+        if (a.mine) bt.appendChild(el('em', 'bdg-yours', 'Yours'));
+        BF.appendChild(bt);
+      });
+      B.appendChild(BF);
+    }
     // The five tiles from How you stack up, to look at, not to click.
     if (x.dims) {
       var SD = el('div', 'st-dims'), OV = dimOverview(x.dims);

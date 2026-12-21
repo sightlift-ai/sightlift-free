@@ -443,6 +443,86 @@ test('the story plays every screen, and its one thing to change names its source
   await o.close();
 });
 
+// The badge: one of five, one for each dimension, counted from the person's own checks (Michael, 2026-12-21).
+// They are badges, not characters, and none is a level above another.
+test('How you stack up opens on the person\'s badge, one of five on equal footing, and it is in the story and in Share', async () => {
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  const card = o.f.locator('#gradeCards .bdg-card');
+  assert.equal(await card.count(), 1);
+  assert.equal(await o.f.locator('#gradeCards > *').first().evaluate((e) => e.classList.contains('bdg-card')), true, 'the badge comes before the five dimensions');
+  // A name, one line, and why it is the person's, from their own checks.
+  assert.equal(await card.locator('.bdg-name').textContent(), 'The Strategist');
+  assert.equal(await card.locator('.bdg-line').textContent(), 'Sets Claude up well, then checks the work.');
+  assert.equal((await card.locator('.bdg-why').textContent()).trim(), 'All 3 of your Sophistication checks are on track.');
+  // The checks behind it, each with its own count, and each a check on the Sophistication card below.
+  assert.deepEqual(await card.locator('.bdg-proof > span').allTextContents(),
+    ['6 of 8 coding sessions ran a test', '4 of 5 big tasks started with a clear ask', '14% one-shot orders, against 32% on Claude.ai']);
+  assert.equal(await o.f.locator('[data-dim="Sophistication"] .gr-check').count(), 3);
+  // All five side by side, each with its line, and the person's own marked.
+  const tiles = card.locator('.bdg-five .bdg-t');
+  assert.deepEqual(await tiles.locator('.bdg-tx b').allTextContents(), ['The Optimizer', 'The Strategist', 'The Automator', 'The Daily Driver', 'The Guardian']);
+  assert.equal(await tiles.locator('.bdg-tx span').count(), 5);
+  assert.deepEqual(await card.locator('.bdg-t.mine .bdg-tx b').allTextContents(), ['The Strategist']);
+  assert.deepEqual(await card.locator('.bdg-yours').allTextContents(), ['Yours']);
+  // Equal footing: one size, one seal, one colour, none dimmed, and no word for a level.
+  const looks = await tiles.evaluateAll((ts) => ts.map((t) => {
+    const r = t.getBoundingClientRect(), s = t.querySelector('.bdg-seal'), q = s.getBoundingClientRect();
+    return [Math.round(r.width), Math.round(r.height), Math.round(q.width), s.querySelector('.bdg-s').getAttribute('d').length,
+      getComputedStyle(s.querySelector('.bdg-g1')).stopColor, getComputedStyle(t).opacity, getComputedStyle(s).opacity, getComputedStyle(s).filter].join(' ');
+  }));
+  assert.equal(new Set(looks).size, 1, 'every badge is drawn alike: ' + looks.join(' | '));
+  assert.doesNotMatch(await card.textContent(), /\b(level|tier|rank|stage|locked|unlock|next badge|beginner|advanced|expert|pro)\b|badge \d|\d of 5 badges/i);
+  assert.match(await card.textContent(), /No badge is above another\./);
+  // On a phone the card and its five fit the screen.
+  await o.page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(await o.f.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'the badge fits a phone');
+  assert.ok(await card.locator('.bdg-t').last().evaluate((t) => t.getBoundingClientRect().right <= window.innerWidth), 'every badge is on the screen');
+  await o.page.setViewportSize({ width: 1280, height: 860 });
+  // The button opens Share on the badge, with what the picture shows and what it pastes as.
+  await card.locator('.bdg-go').click();
+  assert.equal(await o.f.isVisible('#pane-share'), true);
+  assert.match(await o.f.locator('#picker .steplab').textContent(), /^Your badge/);
+  assert.equal(await o.f.textContent('#cardNote'), 'This picture shows your badge and how many of your checks are on track. Nothing you wrote is on it.');
+  // A picture is what a person posts; its words are there for a screen reader.
+  assert.deepEqual((await o.f.getAttribute('#card', 'aria-label')).split('\n'), [
+    'My badge with Claude: The Strategist. Sets Claude up well, then checks the work. All 3 of my Sophistication checks are on track.',
+    'Get yours: sightlift.ai/free', 'Paste one sentence into Claude. Your data never leaves Claude.']);
+  assert.equal(await o.f.isVisible('#card'), true);
+  await o.f.click('#copyImage');
+  await o.f.waitForFunction(() => /^(Copied\.|Saved as )/.test(document.querySelector('#shareStatus').textContent));
+  // Share offers the badge once.
+  const total = Number(/of (\d+)/.exec(await o.f.locator('#picker .steplab').textContent())[1]), names = [];
+  while (await o.f.isEnabled('#picker [aria-label="Previous"]')) await o.f.click('#picker [aria-label="Previous"]');
+  for (let i = 0; i < total; i++) {
+    names.push(await o.f.locator('#picker .steplab').textContent());
+    if (i < total - 1) await o.f.click('#picker [aria-label="Next"]');
+  }
+  assert.equal(names.filter((x) => /^Your badge/.test(x)).length, 1, 'Share offers the badge once: ' + names.join(', '));
+  // In the story the badge has its own screen, right after How you stack up, with the same five and a picture to copy.
+  await o.f.click('#railStory');
+  await o.f.waitForSelector('#story:not([hidden])');
+  const n = await o.f.locator('#stProg i').count(), seen = [];
+  for (let i = 0; i < n; i++) {
+    seen.push(await o.f.textContent('#stBody'));
+    if (/^Your badge/.test(seen[i])) break;
+    await o.f.click('#story [aria-label*="ext"]');
+  }
+  const at = seen.findIndex((x) => /^Your badge/.test(x));
+  assert.ok(at > 0, 'the story has the badge\'s screen: ' + seen.map((x) => x.slice(0, 20)).join(' | '));
+  assert.match(seen[at - 1], /^How you stack up/, 'it follows How you stack up');
+  assert.match(seen[at], /The Strategist[\s\S]*Sets Claude up well, then checks the work\.[\s\S]*All 3 of your Sophistication checks are on track\./);
+  assert.deepEqual(await o.f.locator('#stBody .st-five > div > span:not(.bdg-seal)').allTextContents(), ['The Optimizer', 'The Strategist', 'The Automator', 'The Daily Driver', 'The Guardian']);
+  assert.deepEqual(await o.f.locator('#stBody .st-five > .mine > span:not(.bdg-seal)').allTextContents(), ['The Strategist']);
+  assert.equal(await o.f.locator('#stBody .st-seal .bdg-seal').count(), 1, 'the screen wears the badge');
+  assert.doesNotMatch(seen[at], /\b(level|tier|rank|score|grade)\b/i);
+  assert.equal(await o.f.textContent('#stActs .st-btn'), 'Copy to share');
+  await o.f.click('#stActs .st-btn');
+  await o.f.waitForFunction(() => /^(Copied\.|Saved as )/.test(document.querySelector('#stNote').textContent));
+  clean(o);
+  await o.close();
+});
+
 // Jason (2026-12-16): the story moved on before he could read it. It waits for a click or an arrow key, and says so.
 test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
   const o = await example();
