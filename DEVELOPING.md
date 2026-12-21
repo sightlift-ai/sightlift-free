@@ -149,10 +149,10 @@ With no change, the story shows the strongest strength, "Where you are ahead", a
   It is a change at one secret file, or two sessions with a command that can lose work; the step for a secret file is a `Read(./.env)` deny rule (Claude Code, settings).
 - **Sensitive work** (Governance) counts the conversations Claude tagged Legal, HR, Finance, Health or Customer data, the high-risk areas of Anthropic's Usage Policy, once 10 carry the tag.
   It is something to check, never a change or the story's: the step is to check the company's AI policy covers the work, and that a qualified person reviews advice before it reaches anyone, as the Usage Policy asks.
-- **Governance** lists the connectors Claude used, up to 20, each with its conversations and how many calls changed something (a tool whose name starts with send, create, update, delete and the like), and asks the person to mark each safe or unsafe.
+- **Governance** lists the connectors Claude used, up to 20, each with its conversations and a bar of its reads and the calls that changed something (a tool whose name starts with send, create, update, delete and the like).
+  The person marks nothing (Michael, 2026-12-21): the card counts the changes, and when some landed where other people see them, in email, chat, the calendar or the CRM, it is something to check, with the step to set those connectors to ask first.
   A connector is named by its own name, or by the product its tools match when the app names it by an id; two installs of one product are one connector, and the app's own servers (the browser, the workspace, dispatch and the like) are none.
-  Until every connector has a mark the card has no score and is never the story's change; then it says how many conversations used the ones marked unsafe and to turn them off.
-  The marks stay on the open page and are never saved or sent.
+  With no change where others see it, it is a strength; it is never the story's change.
 Hooks are not counted: the hook records in a history are mostly the desktop app's own, not ones the person set up.
 
 The build lets the page link those Anthropic pages, and only those, each opened by a click and carrying nothing from the read.

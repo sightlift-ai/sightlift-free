@@ -33,6 +33,21 @@ function storeOf(sessions) {
   return st;
 }
 
+test('a tag written as a short line reads as the same tag the page has always had', () => {
+  // Michael, 2026-12-21: one JSON object for each conversation was most of Claude's answer and most of the wait.
+  const codes = ['answer', 'code', 'docs', 'email', 'memo', 'plan', 'analysis', 'sheet', 'deck', 'notes', 'proposal', 'copy', 'blog', 'social', 'design', 'legal', 'other'];
+  assert.equal(codes.length, C.OUTPUTS.length, 'every output has a word');
+  C.OUTPUTS.forEach((o, i) => C.COMPLEXITY.forEach((c) => C.PATTERNS.forEach((p) => {
+    assert.deepEqual(C.expandTags([`${i + 1} ${c[0]} ${codes[i]} ${p[0]}`]), [{ n: i + 1, complexity: c, output: o, pattern: p }]);
+  })));
+  const full = { n: 4, complexity: 'Deep', output: 'Code', pattern: 'Learning' };
+  assert.deepEqual(C.expandTags([full, '5 s EMAIL d']), [full, { n: 5, complexity: 'Simple', output: 'Email', pattern: 'Directive' }], 'objects pass through, and case does not matter');
+  assert.deepEqual(C.expandTags(['6 Q poem Z']), [{ n: 6, output: 'poem' }], 'an unknown output stays as written, for the page to call Other');
+  const ask = C.promptFor(C.finish(storeOf([session('a', [human('draft the renewal note'), said()])]), NOW));
+  assert.match(ask, /"12 M code F"/, 'the ask shows a line');
+  for (const c of codes) assert.ok(ask.includes(`"${c}: `), 'the ask names ' + c);
+});
+
 test('the read covers the whole history, from the first prompt to today', () => {
   const r = C.finish(storeOf([session('s1', [human('an old ask', OLD), tool(OLD), human('a new ask'), tool()])]), NOW);
   assert.equal(r.span.from, C.dayKey(Date.parse(OLD)));
@@ -188,15 +203,20 @@ test('a scheduled run counts by its task, with its runs, steps and spend, and is
     { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
   await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD), tool(OLD)]) }, dec);
+  // A run the person typed in stays the task's run, never a conversation of theirs (Michael, 2026-12-21).
+  await C.readJob(store, { kind: 'transcript', id: 'r3', source: 'code', bytes: lines([run(IN), tool(IN), human('run this again when the calendar is back', IN)]) }, dec);
+  // One the person took somewhere else, with a title of its own, is their work as well as a run.
+  await C.readJob(store, { kind: 'transcript', id: 'r4', source: 'code', bytes: lines([run(OLD), tool(OLD), human('now make the pitch deck', OLD),
+    { type: 'summary', summary: 'Pitch deck for Acme', leafUuid: 'u' }]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
   await C.readJob(store, { kind: 'def', def: 'task', name: 'post-call-loop',
     bytes: enc.encode('---\nname: post-call-loop\ndescription: After each call, log a note.\n---\n\nThe secret steps.') }, dec);
   await C.readJob(store, { kind: 'def', def: 'task', name: 'monthly-metrics', bytes: enc.encode('---\nname: monthly-metrics\n---\nx') }, dec);
   await C.readJob(store, { kind: 'def', def: 'skill', name: 'follow-up-email', bytes: enc.encode('---\nname: follow-up-email\ndescription: Draft it.\n---\n') }, dec);
   const r = C.finish(store, NOW);
-  assert.equal(r.conversations, 1);
+  assert.deepEqual(r.titles.map((x) => x.title).sort(), ['Pitch deck for Acme', 'fix the build']);
   assert.deepEqual(r.scheduled.map((t) => [t.name, t.runs, t.last30, t.steps, t.first, t.last, t.description]), [
-    ['post-call-loop', 2, 1, 3, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
+    ['post-call-loop', 4, 2, 5, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
     ['monthly-metrics', 0, 0, 0, '', '', '']]);
   assert.deepEqual(r.savedSkills, [{ name: 'follow-up-email', description: 'Draft it.', plugin: false }]);
   assert.ok(!JSON.stringify(r).includes('secret steps'));
@@ -218,9 +238,9 @@ test('each day counts the conversations that ran on it, once each, for the calen
 test('Claude is asked to tag every conversation with the app\'s complexity tiers and output types', () => {
   const r = C.finish(storeOf([session('a', [human('draft the renewal note'), said()])]), NOW);
   const ask = C.promptFor(r);
-  assert.ok(ask.includes('"tags": one entry for every conversation below'));
+  assert.ok(ask.includes('"tags": one short line for every conversation below'));
   for (const tier of C.COMPLEXITY) assert.ok(ask.includes('"' + tier + '"'), tier);
-  for (const out of C.OUTPUTS) assert.ok(ask.includes('"' + out + '"'), out);
+  for (const out of C.OUTPUTS) assert.ok(ask.includes(': ' + out + '"'), out);
   assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
   r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
   const chat = C.promptFor(r);
@@ -799,6 +819,9 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   out.cards.forEach((c) => {
     assert.ok(c.what && c.what.length >= 15 && c.what.length <= 70, c.title + ' says what it counts in one short line: ' + c.what);
     assert.ok(!c.why || c.why.length <= 90, c.title + ' keeps its benchmark short: ' + c.why);
+    // A benchmark is published research with its source, or there is none: no advice and no "None published" in its place (Michael, 2026-12-21).
+    assert.ok(!c.why || (c.whyFrom && /^https:/.test(c.whyFrom.url)), c.title + ' cites the research its benchmark comes from');
+    assert.doesNotMatch(c.why || '', /None published|Target: none|^Anthropic:/, c.title + ' has no advice for a benchmark');
     assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
   });
   const scores = out.cards.map((c) => c.score);
@@ -818,7 +841,7 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   assert.match(out.cards.find((c) => c.id === 'current').next.text, /^Switch to Opus 5\.5\./);
   const burn = out.cards.find((c) => c.id === 'efficiency');
   assert.equal(burn.name, 'Token burn');
-  assert.match(burn.hero.label, /of Claude’s reading was re-reading/);
+  assert.match(burn.hero.label, /of what Claude read was your own conversation, read again/);
   assert.equal(burn.chart.type, 'meter');
 });
 
@@ -865,7 +888,7 @@ test('the grade counts plan mode, browser checks, turned-down tools, thinking le
 });
 
 // The dimensions of SightLift's AI-Use Score, Adoption, and the connectors the person marks safe or unsafe (2026-12-18).
-test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance asks for a mark on each connector', () => {
+test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance counts what Claude changed through connectors', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const s1 = session('g1', [human('find the thread', day(1)), call('c1', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads', {}, day(1)),
     call('c2', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__create_draft', {}, day(1))]);
@@ -876,17 +899,21 @@ test('each card sits under one of the five dimensions, Adoption counts workdays,
   assert.deepEqual(gv.map((x) => [x.name, x.kind, x.convs, x.writes]), [['Gmail', 'email', 2, 1], ['Slack', 'chat', 1, 1]],
     'two installs of Gmail are one connector, Slack is named from its tools, and the app\'s own servers are no connector');
   assert.doesNotMatch(JSON.stringify(r.grade.governance), /find the thread|draft it/);
-  const open = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
-  assert.equal(open.dim, 'Governance');
-  assert.equal(open.kind, 'change');
-  assert.equal(open.score, null);
-  assert.equal(open.story, undefined, 'a card that waits on the person is never the story\'s change');
-  assert.equal(open.chart.type, 'connectors');
-  const bad = C.grade(r, { tags: [] }, { Gmail: 'unsafe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
-  assert.equal(bad.hero.value, '2');
-  assert.match(bad.next.text, /^Turn off Gmail under Settings, then Connectors/);
-  const fine = C.grade(r, { tags: [] }, { Gmail: 'safe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
-  assert.equal(fine.kind, 'strength');
+  // No marks to set: the card counts the calls that changed something, and checks the ones others see (Michael, 2026-12-21).
+  const gc = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
+  assert.equal(gc.dim, 'Governance');
+  assert.equal(gc.title, 'Changes made through connectors');
+  assert.equal(gc.kind, 'look', 'a change in email or chat is the person\'s to check, not a fault');
+  assert.equal(gc.story, undefined, 'something to check is never the story\'s change');
+  assert.equal(gc.hero.value, '2');
+  assert.equal(gc.hero.label, 'changes Claude made in email and chat');
+  assert.match(gc.next.text, /^Set Gmail and Slack to ask before Claude sends or changes anything, under Settings, then Connectors/);
+  assert.equal(gc.chart.type, 'connectors');
+  assert.deepEqual(gc.chart.rows.map((x) => [x.name, x.reads, x.writes, x.shared]), [['Gmail', 2, 1, true], ['Slack', 0, 1, true]]);
+  const readOnly = C.grade({ ...r, grade: { ...r.grade, governance: { connectors: [{ name: 'Granola', kind: 'meetings', convs: 3, reads: 9, writes: 0 }] } } }, { tags: [] })
+    .cards.find((c) => c.id === 'governance');
+  assert.equal(readOnly.kind, 'strength');
+  assert.equal(readOnly.good, 'Claude reads through your connectors and changes nothing.');
   const g = gradeRead(), out = C.grade(g, { tags: [] });
   out.cards.forEach((c) => assert.ok(C.DIMENSIONS.includes(c.dim), c.id + ' has a dimension'));
   const days = Array.from({ length: 30 }, (_, i) => day(i)).filter((d) => ![0, 6].includes(new Date(d).getDay()));
@@ -966,7 +993,9 @@ test('Claude\'s own size tag sizes a conversation when it gave one, so the card 
   const habits = C.grade(r, { tags }).cards.find((c) => c.id === 'habits');
   assert.equal(habits.hero.value, '0%');
   assert.match(habits.hero.label, /one-shot orders, against 44% on Claude Code/, 'a Claude Code read is judged against Claude Code');
-  assert.match(habits.why, /six months or more/);
+  // Its benchmark reads as a research finding, with the figure and the year, and cites its source (Michael, 2026-12-21).
+  assert.match(habits.why, /32% of Claude\.ai conversations are one-shot orders, and 43\.8% on Claude Code \(2025\)/);
+  assert.equal(habits.whyFrom.label, 'Anthropic Economic Index');
 });
 
 test('a chat read grades from Claude\'s tags and its own session, and a part it cannot see has no score and comes last', () => {
@@ -994,7 +1023,7 @@ test('a chat read grades from Claude\'s tags and its own session, and a part it 
 
 test('Claude is asked for each conversation\'s pattern and for a count of what its own session can use', () => {
   const ask = C.promptFor(gradeRead());
-  assert.match(ask, /"pattern": one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
+  assert.match(ask, /Pattern is the first letter of one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
   assert.doesNotMatch(ask, /"sensitive"/, 'Claude no longer tags sensitive work');
   assert.match(ask, /"session": what you, the Claude answering this, can use right now, as counts and yes or no, never names/);
 });
