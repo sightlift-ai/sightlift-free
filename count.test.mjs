@@ -33,6 +33,21 @@ function storeOf(sessions) {
   return st;
 }
 
+test('a tag written as a short line reads as the same tag the page has always had', () => {
+  // Michael, 2026-12-21: one JSON object for each conversation was most of Claude's answer and most of the wait.
+  const codes = ['answer', 'code', 'docs', 'email', 'memo', 'plan', 'analysis', 'sheet', 'deck', 'notes', 'proposal', 'copy', 'blog', 'social', 'design', 'legal', 'other'];
+  assert.equal(codes.length, C.OUTPUTS.length, 'every output has a word');
+  C.OUTPUTS.forEach((o, i) => C.COMPLEXITY.forEach((c) => C.PATTERNS.forEach((p) => {
+    assert.deepEqual(C.expandTags([`${i + 1} ${c[0]} ${codes[i]} ${p[0]}`]), [{ n: i + 1, complexity: c, output: o, pattern: p }]);
+  })));
+  const full = { n: 4, complexity: 'Deep', output: 'Code', pattern: 'Learning' };
+  assert.deepEqual(C.expandTags([full, '5 s EMAIL d']), [full, { n: 5, complexity: 'Simple', output: 'Email', pattern: 'Directive' }], 'objects pass through, and case does not matter');
+  assert.deepEqual(C.expandTags(['6 Q poem Z']), [{ n: 6, output: 'poem' }], 'an unknown output stays as written, for the page to call Other');
+  const ask = C.promptFor(C.finish(storeOf([session('a', [human('draft the renewal note'), said()])]), NOW));
+  assert.match(ask, /"12 M code F"/, 'the ask shows a line');
+  for (const c of codes) assert.ok(ask.includes(`"${c}: `), 'the ask names ' + c);
+});
+
 test('the read covers the whole history, from the first prompt to today', () => {
   const r = C.finish(storeOf([session('s1', [human('an old ask', OLD), tool(OLD), human('a new ask'), tool()])]), NOW);
   assert.equal(r.span.from, C.dayKey(Date.parse(OLD)));
@@ -142,9 +157,9 @@ test('a long pasted prompt gives a title but no phrase', () => {
 test('chats Claude listed count as chat on the day each was last updated, and the read runs to today', () => {
   const store = C.newStore();
   C.addListed(store, [
-    { title: 'Pricing email', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0aa', updated_at: OLD },
-    { title: 'Board deck', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: IN },
-    { title: 'Twice', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: IN },
+    { title: 'Pricing email', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0aa', updated_at: OLD },
+    { title: 'Board deck', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0bb', updated_at: IN },
+    { title: 'Twice', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0bb', updated_at: IN },
     { title: 'No address', updated_at: IN },
   ]);
   const r = C.finish(store, NOW);
@@ -171,36 +186,41 @@ test('a Cowork session takes its title from the file beside it, and counts as Co
 
 test('a whole .claude folder gives its scheduled tasks and skills by name and description, and never its settings or keys', () => {
   const f = (path) => ({ path, size: 10, file: null });
-  const list = ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/post-call-loop/SKILL.md', '/.claude/scheduled-tasks/post-call-loop/state.json',
+  const list = ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/weekly-digest/SKILL.md', '/.claude/scheduled-tasks/weekly-digest/state.json',
     '/.claude/skills/follow-up-email/SKILL.md', '/.claude/settings.json', '/.claude/.claude.json', '/.claude/sessions/a.key', '/.claude/history.jsonl',
     '/lams/a/b/local_ab12/.claude/skills/pdf/SKILL.md', '/lams/a/b/scheduled-tasks.json'].filter((p) => C.wanted(p)).map(f);
-  assert.deepEqual(list.map((x) => x.path), ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/post-call-loop/SKILL.md',
+  assert.deepEqual(list.map((x) => x.path), ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/weekly-digest/SKILL.md',
     '/.claude/skills/follow-up-email/SKILL.md', '/lams/a/b/local_ab12/.claude/skills/pdf/SKILL.md', '/lams/a/b/scheduled-tasks.json']);
   const jobs = C.pickFiles(list);
-  assert.deepEqual(jobs.map((j) => [j.kind, j.def || '', j.name || '']), [['transcript', '', ''], ['def', 'task', 'post-call-loop'],
+  assert.deepEqual(jobs.map((j) => [j.kind, j.def || '', j.name || '']), [['transcript', '', ''], ['def', 'task', 'weekly-digest'],
     ['def', 'skill', 'follow-up-email'], ['tasklist', '', '']]);
   for (const d of ['Cache', 'file-history', 'Cookies', 'IndexedDB', 'debug']) assert.ok(C.SKIP_DIRS.includes(d), d);
 });
 
 test('a scheduled run counts by its task, with its runs, steps and spend, and is no conversation the person typed', async () => {
   const store = C.newStore(), dec = new TextDecoder();
-  const run = (ts) => human('<scheduled-task name="post-call-loop" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
+  const run = (ts) => human('<scheduled-task name="weekly-digest" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
     { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
   await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD), tool(OLD)]) }, dec);
+  // A run the person typed in stays the task's run, never a conversation of theirs (Michael, 2026-12-21).
+  await C.readJob(store, { kind: 'transcript', id: 'r3', source: 'code', bytes: lines([run(IN), tool(IN), human('run this again when the calendar is back', IN)]) }, dec);
+  // One the person took somewhere else, with a title of its own, is their work as well as a run.
+  await C.readJob(store, { kind: 'transcript', id: 'r4', source: 'code', bytes: lines([run(OLD), tool(OLD), human('now make the pitch deck', OLD),
+    { type: 'summary', summary: 'Pitch deck for Acme', leafUuid: 'u' }]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
-  await C.readJob(store, { kind: 'def', def: 'task', name: 'post-call-loop',
-    bytes: enc.encode('---\nname: post-call-loop\ndescription: After each call, log a note.\n---\n\nThe secret steps.') }, dec);
+  await C.readJob(store, { kind: 'def', def: 'task', name: 'weekly-digest',
+    bytes: enc.encode('---\nname: weekly-digest\ndescription: After each call, log a note.\n---\n\nThe secret steps.') }, dec);
   await C.readJob(store, { kind: 'def', def: 'task', name: 'monthly-metrics', bytes: enc.encode('---\nname: monthly-metrics\n---\nx') }, dec);
   await C.readJob(store, { kind: 'def', def: 'skill', name: 'follow-up-email', bytes: enc.encode('---\nname: follow-up-email\ndescription: Draft it.\n---\n') }, dec);
   const r = C.finish(store, NOW);
-  assert.equal(r.conversations, 1);
+  assert.deepEqual(r.titles.map((x) => x.title).sort(), ['Pitch deck for Acme', 'fix the build']);
   assert.deepEqual(r.scheduled.map((t) => [t.name, t.runs, t.last30, t.steps, t.first, t.last, t.description]), [
-    ['post-call-loop', 2, 1, 3, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
+    ['weekly-digest', 4, 2, 5, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
     ['monthly-metrics', 0, 0, 0, '', '', '']]);
   assert.deepEqual(r.savedSkills, [{ name: 'follow-up-email', description: 'Draft it.', plugin: false }]);
   assert.ok(!JSON.stringify(r).includes('secret steps'));
-  assert.equal(C.taskName('post-call-loop'), 'Post call loop');
+  assert.equal(C.taskName('weekly-digest'), 'Weekly digest');
 });
 
 test('each day counts the conversations that ran on it, once each, for the calendar and the charts', () => {
@@ -218,11 +238,11 @@ test('each day counts the conversations that ran on it, once each, for the calen
 test('Claude is asked to tag every conversation with the app\'s complexity tiers and output types', () => {
   const r = C.finish(storeOf([session('a', [human('draft the renewal note'), said()])]), NOW);
   const ask = C.promptFor(r);
-  assert.ok(ask.includes('"tags": one entry for every conversation below'));
+  assert.ok(ask.includes('"tags": one short line for every conversation below'));
   for (const tier of C.COMPLEXITY) assert.ok(ask.includes('"' + tier + '"'), tier);
-  for (const out of C.OUTPUTS) assert.ok(ask.includes('"' + out + '"'), out);
+  for (const out of C.OUTPUTS) assert.ok(ask.includes(': ' + out + '"'), out);
   assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
-  r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
+  r.links = ['00000000-0000-4000-8000-0b05c65fa001'];
   const chat = C.promptFor(r);
   assert.match(chat, /None of them is marked to read whole/, 'with no work the person repeats, no chat is read');
   r.titles[0].focus = true;
@@ -516,14 +536,14 @@ test('the story counts how a person writes to Claude, never the words, and leave
 
 test('a read Claude has not sorted gets topics from its titles and the tools it used', () => {
   const r = C.sortLocally([
-    { title: 'Follow-up email for Mark', tools: [] }, { title: 'DPA discussion with Jason', tools: [] },
+    { title: 'Follow-up email for a customer', tools: [] }, { title: 'DPA discussion with legal', tools: [] },
     { title: 'Fix the login redirect', tools: ['Edit'], wrote: { code: 2 } }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
-    { title: 'Grinch coloring game', tools: [] }, { title: 'Build and test the Notion accordions', tools: ['Edit'], wrote: { docs: 1 } },
+    { title: 'Holiday card for the kids', tools: [] }, { title: 'Build and test the Confluence accordions', tools: ['Edit'], wrote: { docs: 1 } },
     { title: 'Weekly status email', tools: [], listed: true }]);
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
     [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]],
       ['Code and fixes', [['Fixes', [3]]]], ['Decks and documents', [['Documents', [6]]]], ['Email and messages', [['Emails', [7]]]]]);
-  // Code comes from code files written, never from "fix", "build" or "test" in a title (Jason's read, 2026-12-16);
+  // Code comes from code files written, never from "fix", "build" or "test" in a title (beta feedback, 2026-12-16);
   // a chat known only by its title gets no output from it.
   assert.deepEqual(r.tags.map((g) => [g.n, g.output]), [[1, 'Email'], [2, 'Contract / legal'], [3, 'Code']]);
 });
@@ -600,7 +620,7 @@ test('a message another session or a script sent is not the person\'s, so it sta
   assert.ok(!C.promptFor(r).includes('S14g'));
 });
 
-// Jason's read (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
+// Beta feedback (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
 // and showed as requests he retypes. The person passed them on; they are not their words.
 test('a brief the person pastes, or a line that only points Claude at one, is no request they retype', () => {
   // A person starts at a different minute each day; the same minute each day is a program's clock.
@@ -665,7 +685,7 @@ test('a subagent\'s replies that carry a thinking level still count their tokens
 // The quick pass (a test in Claude chat, 2026-12-17): read_conversation with max_turns 1 gives a chat's first turn and its total_turns.
 test('a chat the quick pass counted has real messages, its first one in the person\'s words, and no hour of its own', () => {
   const store = C.newStore();
-  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + k;
+  const url = (k) => 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0' + k;
   C.addListed(store, [
     { title: 'Pricing email', url: url('a1'), updated_at: '2026-12-01T03:00:00.000Z', turns: 7, first: 'Human: draft the pricing email for the renewal' },
     { title: 'Empty', url: url('a2'), updated_at: IN, turns: 0 },
@@ -686,10 +706,10 @@ test('a request the person retypes is found across the chats the quick pass coun
   const store = C.newStore();
   const others = ['plan the offsite agenda', 'summarize this contract for legal review', 'fix the broken spreadsheet formula', 'compare three vendors for payroll',
     'translate the onboarding guide into spanish', 'outline a board update on hiring'];
-  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fc0' + String(10 + i),
+  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fc0' + String(10 + i),
     updated_at: new Date(NOW - (i + 9) * 864e5).toISOString(), turns: 2, first })));
   C.addListed(store, Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i,
-    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+    url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
     turns: 4, first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })));
   const r = C.finish(store, NOW);
   assert.equal(r.retyped.length, 1);
@@ -717,7 +737,7 @@ test('the conversations behind work the person repeats are read whole before the
 // and nine such runs were read whole as a request the person retypes.
 test('an earlier run of this read is left out, however its request goes on, and the count says what it left out', () => {
   const store = C.newStore();
-  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fd0' + k;
+  const url = (k) => 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fd0' + k;
   C.addListed(store, [
     ...Array.from({ length: 7 }, (_, i) => ({ title: 'Run ' + i, url: url(String(10 + i)), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
       turns: 6, first: 'Show me my work with AI, using the attached package instead of npm. Follow its instructions exactly' })),
@@ -799,6 +819,9 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   out.cards.forEach((c) => {
     assert.ok(c.what && c.what.length >= 15 && c.what.length <= 70, c.title + ' says what it counts in one short line: ' + c.what);
     assert.ok(!c.why || c.why.length <= 90, c.title + ' keeps its benchmark short: ' + c.why);
+    // A benchmark is published research with its source, or there is none: no advice and no "None published" in its place (Michael, 2026-12-21).
+    assert.ok(!c.why || (c.whyFrom && /^https:/.test(c.whyFrom.url)), c.title + ' cites the research its benchmark comes from');
+    assert.doesNotMatch(c.why || '', /None published|Target: none|^Anthropic:/, c.title + ' has no advice for a benchmark');
     assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
   });
   const scores = out.cards.map((c) => c.score);
@@ -818,7 +841,7 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
   assert.match(out.cards.find((c) => c.id === 'current').next.text, /^Switch to Opus 5\.5\./);
   const burn = out.cards.find((c) => c.id === 'efficiency');
   assert.equal(burn.name, 'Token burn');
-  assert.match(burn.hero.label, /of Claude’s reading was re-reading/);
+  assert.match(burn.hero.label, /of what Claude read was your own conversation, read again/);
   assert.equal(burn.chart.type, 'meter');
 });
 
@@ -865,7 +888,7 @@ test('the grade counts plan mode, browser checks, turned-down tools, thinking le
 });
 
 // The dimensions of SightLift's AI-Use Score, Adoption, and the connectors the person marks safe or unsafe (2026-12-18).
-test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance asks for a mark on each connector', () => {
+test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance counts what Claude changed through connectors', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const s1 = session('g1', [human('find the thread', day(1)), call('c1', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads', {}, day(1)),
     call('c2', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__create_draft', {}, day(1))]);
@@ -876,17 +899,21 @@ test('each card sits under one of the five dimensions, Adoption counts workdays,
   assert.deepEqual(gv.map((x) => [x.name, x.kind, x.convs, x.writes]), [['Gmail', 'email', 2, 1], ['Slack', 'chat', 1, 1]],
     'two installs of Gmail are one connector, Slack is named from its tools, and the app\'s own servers are no connector');
   assert.doesNotMatch(JSON.stringify(r.grade.governance), /find the thread|draft it/);
-  const open = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
-  assert.equal(open.dim, 'Governance');
-  assert.equal(open.kind, 'change');
-  assert.equal(open.score, null);
-  assert.equal(open.story, undefined, 'a card that waits on the person is never the story\'s change');
-  assert.equal(open.chart.type, 'connectors');
-  const bad = C.grade(r, { tags: [] }, { Gmail: 'unsafe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
-  assert.equal(bad.hero.value, '2');
-  assert.match(bad.next.text, /^Turn off Gmail under Settings, then Connectors/);
-  const fine = C.grade(r, { tags: [] }, { Gmail: 'safe', Slack: 'safe' }).cards.find((c) => c.id === 'governance');
-  assert.equal(fine.kind, 'strength');
+  // No marks to set: the card counts the calls that changed something, and checks the ones others see (Michael, 2026-12-21).
+  const gc = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
+  assert.equal(gc.dim, 'Governance');
+  assert.equal(gc.title, 'Changes made through connectors');
+  assert.equal(gc.kind, 'look', 'a change in email or chat is the person\'s to check, not a fault');
+  assert.equal(gc.story, undefined, 'something to check is never the story\'s change');
+  assert.equal(gc.hero.value, '2');
+  assert.equal(gc.hero.label, 'changes Claude made in email and chat');
+  assert.match(gc.next.text, /^Set Gmail and Slack to ask before Claude sends or changes anything, under Settings, then Connectors/);
+  assert.equal(gc.chart.type, 'connectors');
+  assert.deepEqual(gc.chart.rows.map((x) => [x.name, x.reads, x.writes, x.shared]), [['Gmail', 2, 1, true], ['Slack', 0, 1, true]]);
+  const readOnly = C.grade({ ...r, grade: { ...r.grade, governance: { connectors: [{ name: 'Granola', kind: 'meetings', convs: 3, reads: 9, writes: 0 }] } } }, { tags: [] })
+    .cards.find((c) => c.id === 'governance');
+  assert.equal(readOnly.kind, 'strength');
+  assert.equal(readOnly.good, 'Claude reads through your connectors and changes nothing.');
   const g = gradeRead(), out = C.grade(g, { tags: [] });
   out.cards.forEach((c) => assert.ok(C.DIMENSIONS.includes(c.dim), c.id + ' has a dimension'));
   const days = Array.from({ length: 30 }, (_, i) => day(i)).filter((d) => ![0, 6].includes(new Date(d).getDay()));
@@ -966,7 +993,9 @@ test('Claude\'s own size tag sizes a conversation when it gave one, so the card 
   const habits = C.grade(r, { tags }).cards.find((c) => c.id === 'habits');
   assert.equal(habits.hero.value, '0%');
   assert.match(habits.hero.label, /one-shot orders, against 44% on Claude Code/, 'a Claude Code read is judged against Claude Code');
-  assert.match(habits.why, /six months or more/);
+  // Its benchmark reads as a research finding, with the figure and the year, and cites its source (Michael, 2026-12-21).
+  assert.match(habits.why, /32% of Claude\.ai conversations are one-shot orders, and 43\.8% on Claude Code \(2025\)/);
+  assert.equal(habits.whyFrom.label, 'Anthropic Economic Index');
 });
 
 test('a chat read grades from Claude\'s tags and its own session, and a part it cannot see has no score and comes last', () => {
@@ -994,7 +1023,7 @@ test('a chat read grades from Claude\'s tags and its own session, and a part it 
 
 test('Claude is asked for each conversation\'s pattern and for a count of what its own session can use', () => {
   const ask = C.promptFor(gradeRead());
-  assert.match(ask, /"pattern": one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
+  assert.match(ask, /Pattern is the first letter of one of "Directive", "Feedback loop", "Task iteration", "Learning", "Validation"/);
   assert.doesNotMatch(ask, /"sensitive"/, 'Claude no longer tags sensitive work');
   assert.match(ask, /"session": what you, the Claude answering this, can use right now, as counts and yes or no, never names/);
 });
@@ -1023,14 +1052,14 @@ test('Adoption compares the last 30 days with the 30 before and counts the kinds
   assert.deepEqual(by.habits.chart.marks.map((m) => m.n), [32, 44]);
 });
 
-// Work a program runs (Tim's read, 2026-12-18): a bot that starts Claude Code from cron sends its message as if the person typed it.
+// Work a program runs (beta feedback, 2026-12-18): a bot that starts Claude Code from cron sends its message as if the person typed it.
 // Times are built in local time, since a clock is read the way the person's computer keeps it.
 const localAt = (daysAgo, h, m, s = 0) => { const d = new Date(NOW - daysAgo * 864e5); d.setHours(h, m, s, 0); return d.toISOString(); };
 const weekdaysBack = (n) => { const out = []; for (let k = 1; out.length < n; k++) { const g = new Date(NOW - k * 864e5).getDay(); if (g && g !== 6) out.push(k); } return out; };
 
 test('a bot that sends the same message on a clock is automated work, kept apart from the person\'s own', () => {
   const bot = weekdaysBack(14).map((k, i) => session('bot' + i, [
-    human('Run the late-day stock check for AAPL, MSFT and NVDA on ' + new Date(NOW - k * 864e5).toDateString() + '. Flag moves over ' + (2 + i % 3) + '%.',
+    human('Run the late-day inventory check for the east, west and central warehouses on ' + new Date(NOW - k * 864e5).toDateString() + '. Flag drops over ' + (2 + i % 3) + '%.',
       localAt(k, 15, 55, 3 + i)),
     tool(localAt(k, 15, 56)), said(localAt(k, 15, 57), 'No moves over the line.')]));
   const mine = Array.from({ length: 5 }, (_, i) => session('me' + i, [human('help me plan the roadmap review number ' + i, localAt(i + 1, 9 + i, 7 * i)),
@@ -1046,7 +1075,7 @@ test('a bot that sends the same message on a clock is automated work, kept apart
   assert.equal(a.groups[0].kind, 'pattern');
   assert.equal(a.groups[0].runs, 14);
   assert.equal(a.groups[0].clock, 'Around 3:55 pm on weekdays');
-  assert.match(a.groups[0].name, /^Run the late-day stock check/);
+  assert.match(a.groups[0].name, /^Run the late-day inventory check/);
   assert.equal(a.rows.length, 14);
   assert.ok(a.rows.every((x) => x.group === 0 && x.first === x.last));
   assert.equal(Object.values(a.byDay).reduce((x, y) => x + y, 0), 14);
@@ -1069,21 +1098,21 @@ test('a job every five minutes is automated, and a person who retypes a request 
 
 test('a scheduled task Claude marks is automated work under its own name, beside the ones spotted by their clock', async () => {
   const store = C.newStore(), dec = new TextDecoder();
-  const run = (ts) => human('<scheduled-task name="post-call-loop" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
+  const run = (ts) => human('<scheduled-task name="weekly-digest" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
     { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
   await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
   const r = C.finish(store, NOW);
   assert.equal(r.conversations, 1);
-  assert.deepEqual(r.automated.groups.map((g) => [g.name, g.kind, g.runs]), [['Post call loop', 'task', 2]]);
+  assert.deepEqual(r.automated.groups.map((g) => [g.name, g.kind, g.runs]), [['Weekly digest', 'task', 2]]);
   assert.equal(r.automated.rows.length, 2);
   assert.equal(r.automated.spotted, 0);
 });
 
 test('a first message is compared with its numbers, dates and links taken out', () => {
   assert.equal(C.templateOf('Run the check for Monday, Dec 18 2026 at 3:55 PM: https://x.io/a?b=1'), C.templateOf('Run the check for Tuesday, Jan 2 2027 at 3:55 pm: https://x.io/c'));
-  assert.notEqual(C.templateOf('Run the check for AAPL'), C.templateOf('Draft the board memo'));
+  assert.notEqual(C.templateOf('Run the check for the warehouse'), C.templateOf('Draft the board memo'));
   assert.equal(C.clockOf([0, 1, 2, 3, 4, 5].map((i) => Date.parse(localAt(i + 1, 9 + i, (i * 17) % 60)))), null, 'a person keeps no clock');
 });
 
@@ -1095,7 +1124,7 @@ test('a person who starts the same request at the same minute but keeps talking 
   assert.equal(r.automated.groups.length, 0);
 });
 
-test('a scheduled task says when it runs from its newest runs, late runs and all, as Michael\'s tasks did (2026-12-18)', () => {
+test('a scheduled task says when it runs from its newest runs, late runs and all, as beta readers\' tasks did (2026-12-18)', () => {
   const C2 = C;
   const words = (ts) => C2.clockWords(C2.clockOf(ts.map((x) => Date.parse(x)), 0.4));
   const on = (dows, n, h, m, late = () => 0) => {
@@ -1127,25 +1156,25 @@ test('each automation says what to check: a stop, a folder the person left, or i
     store.sessions.set(id, s);
   };
   // A task in a folder the person left in September, on Opus, taking most of the spend.
-  for (let i = 0; i < 20; i++) run('a' + i, 'stock-check', NOW - i * day - 3600e3, 'stocks', 'claude-opus-5-5', 400000);
+  for (let i = 0; i < 20; i++) run('a' + i, 'inventory-check', NOW - i * day - 3600e3, 'inventory', 'claude-opus-5-5', 400000);
   // A task that stopped in August.
   for (let i = 0; i < 6; i++) run('b' + i, 'old-digest', NOW - (120 + i) * day, 'work', 'claude-sonnet-5', 20000);
   // A cheap one in the folder the person still works in, on Opus too.
   for (let i = 0; i < 20; i++) run('c' + i, 'inbox-sort', NOW - i * day - 7200e3, 'work', 'claude-opus-5-5', 30000);
-  // The person's own work: in work this week, and in stocks last on Sep 1.
+  // The person's own work: in work this week, and in inventory last on Sep 1.
   const own = (id, at, cwd) => {
     const s = { ...C.newSession(id, 'code'), cwd };
     s.prompts.push({ text: 'Look over this and tell me what you think of it ' + id, ts: at, words: 10 });
     store.sessions.set(id, s);
   };
   own('o1', NOW - 2 * day, 'work');
-  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'stocks');
+  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'inventory');
   const r = C.finish(store, NOW);
   const by = Object.fromEntries(r.automated.groups.map((g) => [g.name, g.checks]));
-  const stock = by['Stock check'].map((c) => c.kind);
-  assert.deepEqual(stock, ['left', 'model'], 'the stock check runs where the person left, and takes most of the spend on Opus');
-  assert.match(by['Stock check'][0].say, /still runs in stocks, where your own last work was on Sep 1/);
-  assert.match(by['Stock check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
+  const stock = by['Inventory check'].map((c) => c.kind);
+  assert.deepEqual(stock, ['left', 'model'], 'the inventory check runs where the person left, and takes most of the spend on Opus');
+  assert.match(by['Inventory check'][0].say, /still runs in inventory, where your own last work was on Sep 1/);
+  assert.match(by['Inventory check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
   assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
   assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
 });
@@ -1194,7 +1223,7 @@ test('the five badges each have a name and one line, and none is a level above a
 });
 
 test('each of the five badges is reached from a history that earns it, and a history with nothing on track gets none', () => {
-  const badge = (r, answer, marks) => { const b = C.grade(r, answer, marks).badge; return b && [b.name, b.why]; };
+  const badge = (r, answer) => { const b = C.grade(r, answer).badge; return b && [b.name, b.why]; };
   // Quick asks on a small model: every Efficiency check is on track.
   const lean = dozen('claude-sonnet-5-5', { input_tokens: 2000, output_tokens: 300 });
   assert.deepEqual(badge(lean, { tags: [] }), ['The Optimizer', 'All 3 of your Efficiency checks are on track.']);
@@ -1202,10 +1231,13 @@ test('each of the five badges is reached from a history that earns it, and a his
   const g = gradeRead();
   assert.deepEqual(badge(g, { tags: g.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: 'Code', pattern: 'Task iteration' })) }),
     ['The Strategist', 'Both of your Sophistication checks are on track.']);
-  // A connector does part of the work: Reuse is on track with something in use.
-  const gmail = (i) => [call('t' + i, 'mcp__claude_ai_Gmail__search_threads', {}, ownTime(i % 3))];
-  const wired = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, gmail);
-  assert.deepEqual(badge(wired, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
+  // A skill does part of the work: Reuse is on track with something in use, and stands first among the dimensions level with it.
+  const skilled = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'Skill', { skill: 'weekly-report' }, ownTime(i % 3))]);
+  assert.deepEqual(badge(skilled, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
+  // A connector in use counts for Reuse too. Where it only reads, Governance has a third check on track and stands higher.
+  const wired = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'mcp__claude_ai_Gmail__search_threads', {}, ownTime(i % 3))]);
+  assert.equal(C.grade(wired, { tags: [] }).dims.find((d) => d.name === 'Reuse').checks[0].used, 1);
+  assert.deepEqual(badge(wired, { tags: [] }), ['The Guardian', 'All 3 of your Governance checks are on track.']);
   // A conversation every workday for two months, and four kinds of work made.
   const workdays = Array.from({ length: 60 }, (_, i) => i).filter((i) => ![0, 6].includes(new Date(NOW - i * 864e5).getDay()));
   const daily = C.finish(storeOf(workdays.map((i) => session('w' + i, [human(ASKS[i % ASKS.length] + ' for item ' + i, ownTime(i)),
@@ -1218,9 +1250,6 @@ test('each of the five badges is reached from a history that earns it, and a his
   const reuse = C.grade(g, { tags: [] }).dims.find((d) => d.name === 'Reuse');
   assert.deepEqual(reuse.checks.map((c) => [c.id, c.kind]), [['features', 'strength'], ['retyped', 'strength']]);
   assert.equal(reuse.checks[0].used, 0);
-  // The person's own marks on connectors are gone on the next run, so they never move the badge.
-  assert.deepEqual(badge(wired, { tags: [] }, { Gmail: 'safe' }), badge(wired, { tags: [] }));
-  assert.deepEqual(badge(wired, { tags: [] }, { Gmail: 'unsafe' }), badge(wired, { tags: [] }));
   // Two old conversations: the one check on track is Reuse with nothing in use, so there is no badge to wear.
   const few = C.grade(C.finish(storeOf([session('f1', [human('an ask', OLD)]), session('f2', [human('another ask', OLD)])]), NOW), { tags: [] });
   assert.deepEqual(few.cards.filter((c) => c.kind === 'strength').map((c) => [c.id, c.used]), [['features', 0]]);
@@ -1251,11 +1280,6 @@ test('a badge goes to the dimension with the most checks on track less the check
   assert.equal(C.badgeOf(idle), null);
   assert.equal(name(idle.concat([{ name: 'Adoption', checks: [on('adoption'), fix('trend')] }])), 'The Daily Driver');
   assert.equal(name([{ name: 'Reuse', checks: [on('retyped')] }]), null);
-  // A mark the person made on the page is not counted, on track or not.
-  const marked = (kind) => C.badgeOf([{ name: 'Governance', checks: [on('sensitive'), on('risky'), chk('governance', kind, { coverage: 'self' })] }]);
-  assert.equal(marked('strength').why, 'Both of your Governance checks are on track.');
-  assert.deepEqual(marked('change'), marked('strength'));
-  assert.equal(C.badgeOf([{ name: 'Governance', checks: [chk('governance', 'strength', { coverage: 'self' })] }]), null);
   // Nothing on track anywhere: no badge, never a consolation one.
   assert.equal(C.badgeOf([{ name: 'Efficiency', checks: [fix('model'), fix('current')] }, { name: 'Adoption', checks: [chk('adoption', 'none')] }]), null);
   assert.equal(C.badgeOf([]), null);
