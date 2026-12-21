@@ -142,9 +142,9 @@ test('a long pasted prompt gives a title but no phrase', () => {
 test('chats Claude listed count as chat on the day each was last updated, and the read runs to today', () => {
   const store = C.newStore();
   C.addListed(store, [
-    { title: 'Pricing email', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0aa', updated_at: OLD },
-    { title: 'Board deck', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: IN },
-    { title: 'Twice', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: IN },
+    { title: 'Pricing email', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0aa', updated_at: OLD },
+    { title: 'Board deck', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0bb', updated_at: IN },
+    { title: 'Twice', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0bb', updated_at: IN },
     { title: 'No address', updated_at: IN },
   ]);
   const r = C.finish(store, NOW);
@@ -171,36 +171,36 @@ test('a Cowork session takes its title from the file beside it, and counts as Co
 
 test('a whole .claude folder gives its scheduled tasks and skills by name and description, and never its settings or keys', () => {
   const f = (path) => ({ path, size: 10, file: null });
-  const list = ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/post-call-loop/SKILL.md', '/.claude/scheduled-tasks/post-call-loop/state.json',
+  const list = ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/weekly-digest/SKILL.md', '/.claude/scheduled-tasks/weekly-digest/state.json',
     '/.claude/skills/follow-up-email/SKILL.md', '/.claude/settings.json', '/.claude/.claude.json', '/.claude/sessions/a.key', '/.claude/history.jsonl',
     '/lams/a/b/local_ab12/.claude/skills/pdf/SKILL.md', '/lams/a/b/scheduled-tasks.json'].filter((p) => C.wanted(p)).map(f);
-  assert.deepEqual(list.map((x) => x.path), ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/post-call-loop/SKILL.md',
+  assert.deepEqual(list.map((x) => x.path), ['/.claude/projects/-p/s1.jsonl', '/.claude/scheduled-tasks/weekly-digest/SKILL.md',
     '/.claude/skills/follow-up-email/SKILL.md', '/lams/a/b/local_ab12/.claude/skills/pdf/SKILL.md', '/lams/a/b/scheduled-tasks.json']);
   const jobs = C.pickFiles(list);
-  assert.deepEqual(jobs.map((j) => [j.kind, j.def || '', j.name || '']), [['transcript', '', ''], ['def', 'task', 'post-call-loop'],
+  assert.deepEqual(jobs.map((j) => [j.kind, j.def || '', j.name || '']), [['transcript', '', ''], ['def', 'task', 'weekly-digest'],
     ['def', 'skill', 'follow-up-email'], ['tasklist', '', '']]);
   for (const d of ['Cache', 'file-history', 'Cookies', 'IndexedDB', 'debug']) assert.ok(C.SKIP_DIRS.includes(d), d);
 });
 
 test('a scheduled run counts by its task, with its runs, steps and spend, and is no conversation the person typed', async () => {
   const store = C.newStore(), dec = new TextDecoder();
-  const run = (ts) => human('<scheduled-task name="post-call-loop" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
+  const run = (ts) => human('<scheduled-task name="weekly-digest" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
     { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
   await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD), tool(OLD)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
-  await C.readJob(store, { kind: 'def', def: 'task', name: 'post-call-loop',
-    bytes: enc.encode('---\nname: post-call-loop\ndescription: After each call, log a note.\n---\n\nThe secret steps.') }, dec);
+  await C.readJob(store, { kind: 'def', def: 'task', name: 'weekly-digest',
+    bytes: enc.encode('---\nname: weekly-digest\ndescription: After each call, log a note.\n---\n\nThe secret steps.') }, dec);
   await C.readJob(store, { kind: 'def', def: 'task', name: 'monthly-metrics', bytes: enc.encode('---\nname: monthly-metrics\n---\nx') }, dec);
   await C.readJob(store, { kind: 'def', def: 'skill', name: 'follow-up-email', bytes: enc.encode('---\nname: follow-up-email\ndescription: Draft it.\n---\n') }, dec);
   const r = C.finish(store, NOW);
   assert.equal(r.conversations, 1);
   assert.deepEqual(r.scheduled.map((t) => [t.name, t.runs, t.last30, t.steps, t.first, t.last, t.description]), [
-    ['post-call-loop', 2, 1, 3, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
+    ['weekly-digest', 2, 1, 3, '2026-10-01', '2026-12-01', 'After each call, log a note.'],
     ['monthly-metrics', 0, 0, 0, '', '', '']]);
   assert.deepEqual(r.savedSkills, [{ name: 'follow-up-email', description: 'Draft it.', plugin: false }]);
   assert.ok(!JSON.stringify(r).includes('secret steps'));
-  assert.equal(C.taskName('post-call-loop'), 'Post call loop');
+  assert.equal(C.taskName('weekly-digest'), 'Weekly digest');
 });
 
 test('each day counts the conversations that ran on it, once each, for the calendar and the charts', () => {
@@ -222,7 +222,7 @@ test('Claude is asked to tag every conversation with the app\'s complexity tiers
   for (const tier of C.COMPLEXITY) assert.ok(ask.includes('"' + tier + '"'), tier);
   for (const out of C.OUTPUTS) assert.ok(ask.includes('"' + out + '"'), out);
   assert.ok(!ask.includes('"read": one entry'), 'only a read of listed chats asks for the chats Claude read whole');
-  r.links = ['4851bb76-6219-41dc-9c1b-0b05c65fa001'];
+  r.links = ['00000000-0000-4000-8000-0b05c65fa001'];
   const chat = C.promptFor(r);
   assert.match(chat, /None of them is marked to read whole/, 'with no work the person repeats, no chat is read');
   r.titles[0].focus = true;
@@ -516,14 +516,14 @@ test('the story counts how a person writes to Claude, never the words, and leave
 
 test('a read Claude has not sorted gets topics from its titles and the tools it used', () => {
   const r = C.sortLocally([
-    { title: 'Follow-up email for Mark', tools: [] }, { title: 'DPA discussion with Jason', tools: [] },
+    { title: 'Follow-up email for a customer', tools: [] }, { title: 'DPA discussion with legal', tools: [] },
     { title: 'Fix the login redirect', tools: ['Edit'], wrote: { code: 2 } }, { title: 'Untitled', tools: ['mcp__abc__search_crm_objects'] },
-    { title: 'Grinch coloring game', tools: [] }, { title: 'Build and test the Notion accordions', tools: ['Edit'], wrote: { docs: 1 } },
+    { title: 'Holiday card for the kids', tools: [] }, { title: 'Build and test the Confluence accordions', tools: ['Edit'], wrote: { docs: 1 } },
     { title: 'Weekly status email', tools: [], listed: true }]);
   assert.deepEqual(r.topics.map((t) => [t.label, t.subtopics.map((s) => [s.label, s.titles])]),
     [['Sales and customers', [['Follow-ups', [1]], ['Pipeline', [4]]]], ['Legal and security', [['Contracts', [2]]]],
       ['Code and fixes', [['Fixes', [3]]]], ['Decks and documents', [['Documents', [6]]]], ['Email and messages', [['Emails', [7]]]]]);
-  // Code comes from code files written, never from "fix", "build" or "test" in a title (Jason's read, 2026-12-16);
+  // Code comes from code files written, never from "fix", "build" or "test" in a title (beta feedback, 2026-12-16);
   // a chat known only by its title gets no output from it.
   assert.deepEqual(r.tags.map((g) => [g.n, g.output]), [[1, 'Email'], [2, 'Contract / legal'], [3, 'Code']]);
 });
@@ -600,7 +600,7 @@ test('a message another session or a script sent is not the person\'s, so it sta
   assert.ok(!C.promptFor(r).includes('S14g'));
 });
 
-// Jason's read (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
+// Beta feedback (2026-12-15): a wave's briefs, pasted or started from a terminal, arrived with no mark of another session,
 // and showed as requests he retypes. The person passed them on; they are not their words.
 test('a brief the person pastes, or a line that only points Claude at one, is no request they retype', () => {
   // A person starts at a different minute each day; the same minute each day is a program's clock.
@@ -665,7 +665,7 @@ test('a subagent\'s replies that carry a thinking level still count their tokens
 // The quick pass (a test in Claude chat, 2026-12-17): read_conversation with max_turns 1 gives a chat's first turn and its total_turns.
 test('a chat the quick pass counted has real messages, its first one in the person\'s words, and no hour of its own', () => {
   const store = C.newStore();
-  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + k;
+  const url = (k) => 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0' + k;
   C.addListed(store, [
     { title: 'Pricing email', url: url('a1'), updated_at: '2026-12-01T03:00:00.000Z', turns: 7, first: 'Human: draft the pricing email for the renewal' },
     { title: 'Empty', url: url('a2'), updated_at: IN, turns: 0 },
@@ -686,10 +686,10 @@ test('a request the person retypes is found across the chats the quick pass coun
   const store = C.newStore();
   const others = ['plan the offsite agenda', 'summarize this contract for legal review', 'fix the broken spreadsheet formula', 'compare three vendors for payroll',
     'translate the onboarding guide into spanish', 'outline a board update on hiring'];
-  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fc0' + String(10 + i),
+  C.addListed(store, others.map((first, i) => ({ title: 'Other ' + i, url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fc0' + String(10 + i),
     updated_at: new Date(NOW - (i + 9) * 864e5).toISOString(), turns: 2, first })));
   C.addListed(store, Array.from({ length: 7 }, (_, i) => ({ title: 'Post ' + i,
-    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
+    url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fb0' + String(10 + i), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
     turns: 4, first: 'write a linkedin post about our customer win this week, draft ' + (i + 1) })));
   const r = C.finish(store, NOW);
   assert.equal(r.retyped.length, 1);
@@ -717,7 +717,7 @@ test('the conversations behind work the person repeats are read whole before the
 // and nine such runs were read whole as a request the person retypes.
 test('an earlier run of this read is left out, however its request goes on, and the count says what it left out', () => {
   const store = C.newStore();
-  const url = (k) => 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fd0' + k;
+  const url = (k) => 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fd0' + k;
   C.addListed(store, [
     ...Array.from({ length: 7 }, (_, i) => ({ title: 'Run ' + i, url: url(String(10 + i)), updated_at: new Date(NOW - (i + 1) * 864e5).toISOString(),
       turns: 6, first: 'Show me my work with AI, using the attached package instead of npm. Follow its instructions exactly' })),
@@ -1023,14 +1023,14 @@ test('Adoption compares the last 30 days with the 30 before and counts the kinds
   assert.deepEqual(by.habits.chart.marks.map((m) => m.n), [32, 44]);
 });
 
-// Work a program runs (Tim's read, 2026-12-18): a bot that starts Claude Code from cron sends its message as if the person typed it.
+// Work a program runs (beta feedback, 2026-12-18): a bot that starts Claude Code from cron sends its message as if the person typed it.
 // Times are built in local time, since a clock is read the way the person's computer keeps it.
 const localAt = (daysAgo, h, m, s = 0) => { const d = new Date(NOW - daysAgo * 864e5); d.setHours(h, m, s, 0); return d.toISOString(); };
 const weekdaysBack = (n) => { const out = []; for (let k = 1; out.length < n; k++) { const g = new Date(NOW - k * 864e5).getDay(); if (g && g !== 6) out.push(k); } return out; };
 
 test('a bot that sends the same message on a clock is automated work, kept apart from the person\'s own', () => {
   const bot = weekdaysBack(14).map((k, i) => session('bot' + i, [
-    human('Run the late-day stock check for AAPL, MSFT and NVDA on ' + new Date(NOW - k * 864e5).toDateString() + '. Flag moves over ' + (2 + i % 3) + '%.',
+    human('Run the late-day inventory check for the east, west and central warehouses on ' + new Date(NOW - k * 864e5).toDateString() + '. Flag drops over ' + (2 + i % 3) + '%.',
       localAt(k, 15, 55, 3 + i)),
     tool(localAt(k, 15, 56)), said(localAt(k, 15, 57), 'No moves over the line.')]));
   const mine = Array.from({ length: 5 }, (_, i) => session('me' + i, [human('help me plan the roadmap review number ' + i, localAt(i + 1, 9 + i, 7 * i)),
@@ -1046,7 +1046,7 @@ test('a bot that sends the same message on a clock is automated work, kept apart
   assert.equal(a.groups[0].kind, 'pattern');
   assert.equal(a.groups[0].runs, 14);
   assert.equal(a.groups[0].clock, 'Around 3:55 pm on weekdays');
-  assert.match(a.groups[0].name, /^Run the late-day stock check/);
+  assert.match(a.groups[0].name, /^Run the late-day inventory check/);
   assert.equal(a.rows.length, 14);
   assert.ok(a.rows.every((x) => x.group === 0 && x.first === x.last));
   assert.equal(Object.values(a.byDay).reduce((x, y) => x + y, 0), 14);
@@ -1069,21 +1069,21 @@ test('a job every five minutes is automated, and a person who retypes a request 
 
 test('a scheduled task Claude marks is automated work under its own name, beside the ones spotted by their clock', async () => {
   const store = C.newStore(), dec = new TextDecoder();
-  const run = (ts) => human('<scheduled-task name="post-call-loop" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
+  const run = (ts) => human('<scheduled-task name="weekly-digest" file="/x/SKILL.md">\nThis is an automated run of a scheduled task.</scheduled-task>', ts,
     { origin: { kind: 'task-notification', subkind: 'scheduled-trigger' } });
   await C.readJob(store, { kind: 'transcript', id: 'r1', source: 'code', bytes: lines([run(IN), tool(IN)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 'r2', source: 'code', bytes: lines([run(OLD), tool(OLD)]) }, dec);
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('fix the build')]) }, dec);
   const r = C.finish(store, NOW);
   assert.equal(r.conversations, 1);
-  assert.deepEqual(r.automated.groups.map((g) => [g.name, g.kind, g.runs]), [['Post call loop', 'task', 2]]);
+  assert.deepEqual(r.automated.groups.map((g) => [g.name, g.kind, g.runs]), [['Weekly digest', 'task', 2]]);
   assert.equal(r.automated.rows.length, 2);
   assert.equal(r.automated.spotted, 0);
 });
 
 test('a first message is compared with its numbers, dates and links taken out', () => {
   assert.equal(C.templateOf('Run the check for Monday, Dec 18 2026 at 3:55 PM: https://x.io/a?b=1'), C.templateOf('Run the check for Tuesday, Jan 2 2027 at 3:55 pm: https://x.io/c'));
-  assert.notEqual(C.templateOf('Run the check for AAPL'), C.templateOf('Draft the board memo'));
+  assert.notEqual(C.templateOf('Run the check for the warehouse'), C.templateOf('Draft the board memo'));
   assert.equal(C.clockOf([0, 1, 2, 3, 4, 5].map((i) => Date.parse(localAt(i + 1, 9 + i, (i * 17) % 60)))), null, 'a person keeps no clock');
 });
 
@@ -1095,7 +1095,7 @@ test('a person who starts the same request at the same minute but keeps talking 
   assert.equal(r.automated.groups.length, 0);
 });
 
-test('a scheduled task says when it runs from its newest runs, late runs and all, as Michael\'s tasks did (2026-12-18)', () => {
+test('a scheduled task says when it runs from its newest runs, late runs and all, as beta readers\' tasks did (2026-12-18)', () => {
   const C2 = C;
   const words = (ts) => C2.clockWords(C2.clockOf(ts.map((x) => Date.parse(x)), 0.4));
   const on = (dows, n, h, m, late = () => 0) => {
@@ -1127,25 +1127,25 @@ test('each automation says what to check: a stop, a folder the person left, or i
     store.sessions.set(id, s);
   };
   // A task in a folder the person left in September, on Opus, taking most of the spend.
-  for (let i = 0; i < 20; i++) run('a' + i, 'stock-check', NOW - i * day - 3600e3, 'stocks', 'claude-opus-5-5', 400000);
+  for (let i = 0; i < 20; i++) run('a' + i, 'inventory-check', NOW - i * day - 3600e3, 'inventory', 'claude-opus-5-5', 400000);
   // A task that stopped in August.
   for (let i = 0; i < 6; i++) run('b' + i, 'old-digest', NOW - (120 + i) * day, 'work', 'claude-sonnet-5', 20000);
   // A cheap one in the folder the person still works in, on Opus too.
   for (let i = 0; i < 20; i++) run('c' + i, 'inbox-sort', NOW - i * day - 7200e3, 'work', 'claude-opus-5-5', 30000);
-  // The person's own work: in work this week, and in stocks last on Sep 1.
+  // The person's own work: in work this week, and in inventory last on Sep 1.
   const own = (id, at, cwd) => {
     const s = { ...C.newSession(id, 'code'), cwd };
     s.prompts.push({ text: 'Look over this and tell me what you think of it ' + id, ts: at, words: 10 });
     store.sessions.set(id, s);
   };
   own('o1', NOW - 2 * day, 'work');
-  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'stocks');
+  own('o2', Date.parse('2026-09-01T15:00:00Z'), 'inventory');
   const r = C.finish(store, NOW);
   const by = Object.fromEntries(r.automated.groups.map((g) => [g.name, g.checks]));
-  const stock = by['Stock check'].map((c) => c.kind);
-  assert.deepEqual(stock, ['left', 'model'], 'the stock check runs where the person left, and takes most of the spend on Opus');
-  assert.match(by['Stock check'][0].say, /still runs in stocks, where your own last work was on Sep 1/);
-  assert.match(by['Stock check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
+  const stock = by['Inventory check'].map((c) => c.kind);
+  assert.deepEqual(stock, ['left', 'model'], 'the inventory check runs where the person left, and takes most of the spend on Opus');
+  assert.match(by['Inventory check'][0].say, /still runs in inventory, where your own last work was on Sep 1/);
+  assert.match(by['Inventory check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
   assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
   assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
 });

@@ -12,7 +12,7 @@ Below, `work-with-ai <step>` means that.
 
 Before the first command runs, tell the person in two short lines what it is, so they need not read the command to trust it.
 Say that it is SightLift's open-source package `@sightlift/free`, that it reads their Claude history and writes only into a `work-with-ai` folder, and that it sends nothing anywhere.
-Careful people watch every `npx` step for something they did not ask for, and this tells them up front (Tim, 2026-12-18).
+Careful people watch every `npx` step for something they did not ask for, and this tells them up front (beta feedback, 2026-12-18).
 
 ## 1. Do not offer this read as a skill up front
 
@@ -73,7 +73,7 @@ It writes `work-with-ai/read.json`, `work-with-ai/ask-claude.txt`, and `work-wit
 If it reports a problem, tell the person in plain words and help them fix it.
 Once it has run, tell the person in one line what it counted, from its first line of output: how many conversations, and since when.
 Then say that the rest can take up to five minutes, while you read them, and longer the more they use Claude, since there is more to read and more to find.
-A big history leaves the person minutes with nothing to look at otherwise (Tim, 2026-12-18).
+A big history leaves the person minutes with nothing to look at otherwise (beta feedback, 2026-12-18).
 
 ## 4. Write the read's words
 
