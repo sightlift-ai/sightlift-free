@@ -886,17 +886,12 @@ tr.pick td { background: var(--track); }
 .st-dims .gr-over-t { pointer-events: none; }
 @media (max-width: 640px) { .st-dims .gr-over-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-line { font-size: clamp(15px, 2vw, 20px); margin-top: 18px; opacity: .92; text-wrap: balance; }
-/* The badge's screen: the seal where a sticker sits, why the badge is the person's, and all five side by side. */
-.st-stk.st-seal .bdg-seal { position: absolute; inset: -6%; width: auto; height: auto; rotate: 8deg; animation: stk-bob 5s ease-in-out 1s infinite alternate; }
+/* The badge's screen: the person's badge in front of the other four, then its name, its line and why it is theirs. */
+.st-fanw { --s: clamp(128px, 26vmin, 230px); position: relative; margin: 0 0 calc(var(--s) * .22); padding-left: calc(var(--s) * .63); }
 .st-why { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: clamp(16px, 2.1vw, 22px); font-weight: 800; letter-spacing: -.01em; }
 .st-why .gi.badge { width: 24px; height: 24px; background: #2F9A5C; } .st-why .gi.badge svg { width: 15px; height: 15px; }
-.st-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
-.st-five > div { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border-radius: 16px; text-align: center;
-  background: #FFFFFF; color: #2B2722; font-size: 13.5px; font-weight: 800; line-height: 1.2; box-shadow: 0 12px 24px -20px rgba(43,39,34,.5); }
-.st-five > div.mine { box-shadow: inset 0 0 0 2.5px var(--acc), 0 12px 24px -20px rgba(43,39,34,.5); }
-.st-five .bdg-yours { top: -9px; right: auto; left: 50%; translate: -50% 0; }
-@media (max-width: 640px) { .st-five { grid-template-columns: repeat(3, minmax(0, 1fr)); } .st-five > div { font-size: 12px; } }
-@media (prefers-reduced-motion: reduce) { .st-stk.st-seal .bdg-seal { animation: none; } }
+.st-cap { margin-top: 12px; font-size: clamp(13px, 1.5vw, 15.5px); opacity: .7; }
+@media (max-width: 640px) { .st-fanw { --s: 118px; } }
 .st-art { margin-top: 24px; width: min(560px, 100%); display: flex; flex-direction: column; gap: 8px; }
 .st-art small { font-size: 14px; font-weight: 700; color: var(--kick); opacity: .9; }
 .st-meter { height: 30px; border-radius: 8px; background: var(--tint); overflow: hidden; }
@@ -1379,39 +1374,76 @@ em.free { font-style: normal; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
 :root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
 .gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i { border-width: 3px; }
-/* The person's badge, above the five dimensions it is counted from. Every badge is one seal in one colour, so none looks above another. */
-.bdg-card { --acc: #8195DE; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 18px;
+/* The person's badge, above the five dimensions it is counted from: theirs in front, the other four tucked behind it, and any one comes to the front.
+   Each badge wears one of the story's five tints, its dimension's own (Michael, 2026-12-21). The dimension cards below keep their one periwinkle,
+   so green, orange and red there still only mean how a check stands. */
+.bdg-card { --acc: var(--bacc, #8195DE); --kick: var(--bkick, #4A5BB0); position: relative; isolation: isolate; overflow: hidden; grid-column: 1 / -1;
+  display: grid; grid-template-columns: minmax(0, 470px) minmax(0, 1fr); align-items: center; gap: 4px 30px; padding: 16px 26px 16px 18px; border-radius: 18px;
   background: var(--panel); border: 1px solid var(--border); box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); min-width: 0; }
-.bdg-top { display: flex; align-items: center; gap: 18px; }
-.bdg-x { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.bdg-name { margin: 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
-.bdg-line { margin: 0; font-size: 15.5px; font-weight: 600; }
-.bdg-why { margin: 4px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--gr-benefit); }
+.bdg-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(420px 260px at 253px 44%, color-mix(in srgb, var(--acc) 30%, transparent), transparent 72%),
+    linear-gradient(100deg, color-mix(in srgb, var(--acc) 9%, transparent), transparent 62%); }
+:root[data-theme="dark"] .bdg-card { --kick: var(--bacc, #8195DE); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bdg-card { --kick: var(--bacc, #8195DE); } }
+.bdg-stage { --s: 172px; position: relative; display: flex; align-items: center; justify-content: center; height: 232px; touch-action: pan-y; }
+.bdg-fan { position: relative; flex: none; width: var(--s); height: var(--s); }
+.bdg-f { position: absolute; inset: 0; display: block; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font: inherit;
+  transition: transform .55s cubic-bezier(.2,.85,.25,1.1); -webkit-tap-highlight-color: transparent; }
+button.bdg-f { cursor: pointer; }
+.bdg-f .bdg-seal { width: 100%; height: 100%; transition: translate .2s; }
+.bdg-f[data-off="0"] { z-index: 3; }
+.bdg-f[data-off="-1"] { transform: translateX(-56%) scale(.58) rotate(-9deg); z-index: 2; }
+.bdg-f[data-off="1"] { transform: translateX(56%) scale(.58) rotate(9deg); z-index: 2; }
+.bdg-f[data-off="-2"] { transform: translateX(-92%) scale(.42) rotate(-16deg); z-index: 1; }
+.bdg-f[data-off="2"] { transform: translateX(92%) scale(.42) rotate(16deg); z-index: 1; }
+button.bdg-f:not([data-off="0"]):hover .bdg-seal, button.bdg-f:not([data-off="0"]):focus-visible .bdg-seal { translate: 0 -7%; }
+.bdg-f:focus-visible { outline: 3px solid color-mix(in srgb, var(--acc) 75%, transparent); outline-offset: 3px; }
+.bdg-f[data-off="0"] .bdg-seal { animation: bdg-pop .5s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes bdg-pop { from { scale: .84; } }
+.bdg-yours { position: absolute; left: 50%; bottom: -5%; z-index: 1; translate: -50% 0; rotate: -3deg; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.5;
+  padding: 1px 10px; border-radius: 999px; color: #FFFFFF; box-shadow: 0 0 0 2.5px #FFFFFF; transition: opacity .2s; }
+.bdg-f:not([data-off="0"]) .bdg-yours { opacity: 0; }
+.bdg-nav { position: absolute; top: 50%; z-index: 4; translate: 0 -50%; display: grid; place-items: center; width: 34px; height: 34px; padding: 0 0 2px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--panel); color: var(--text); font: 700 20px/1 var(--sans); cursor: pointer; box-shadow: var(--shadow); }
+.bdg-nav.prev { left: 0; } .bdg-nav.next { right: 0; }
+.bdg-nav:hover, .bdg-nav:focus-visible { border-color: var(--acc); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 35%, transparent); }
+/* Confetti in the five badges' colours, around the fan: it flies out from the badge and stays where it lands. */
+.bdg-conf { position: absolute; left: 50%; top: 50%; z-index: 0; width: 0; height: 0; pointer-events: none; }
+.bdg-conf i { position: absolute; left: calc(var(--x) * var(--s)); top: calc(var(--y) * var(--s)); width: var(--w); height: calc(var(--w) * .5);
+  margin: calc(var(--w) * -.25) 0 0 calc(var(--w) * -.5); border-radius: 2px; background: var(--c); rotate: var(--r); opacity: .9;
+  animation: bdg-burst .9s cubic-bezier(.15,.8,.3,1) calc(var(--i) * 18ms) backwards; }
+.bdg-conf i.dot { height: var(--w); margin-top: calc(var(--w) * -.5); border-radius: 50%; scale: .7; }
+@keyframes bdg-burst { from { translate: calc(var(--x) * var(--s) * -1) calc(var(--y) * var(--s) * -1); scale: .2; opacity: 0; } }
+.bdg-x { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; animation: bdg-in .35s ease; }
+@keyframes bdg-in { from { opacity: 0; transform: translateY(6px); } }
+.bdg-k { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--kick); }
+.bdg-name { margin: 0; font-size: 34px; line-height: 1.08; font-weight: 800; letter-spacing: -.025em; }
+.bdg-line { margin: 2px 0 0; font-size: 16px; font-weight: 600; }
+.bdg-why { margin: 6px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--gr-benefit); }
 .bdg-why .gi.badge { background: var(--gr-benefit); }
+.bdg-for { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
 .bdg-proof { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.bdg-proof span { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 12%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); }
+.bdg-proof span { font-size: 12.5px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--acc) 14%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 32%, transparent); }
 .bdg-proof b { font-weight: 800; }
-.bdg-go { flex: none; align-self: center; padding: 10px 16px; font-size: 14px; font-weight: 600; border-radius: 8px; }
-.bdg-five-h { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
-.bdg-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.bdg-t { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 14px; min-width: 0;
-  background: color-mix(in srgb, var(--acc) 7%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 20%, transparent); }
-.bdg-t.mine { background: color-mix(in srgb, var(--acc) 18%, var(--panel)); box-shadow: inset 0 0 0 2px var(--acc); }
-.bdg-tx { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.bdg-tx b { font-size: 14px; font-weight: 800; }
-.bdg-tx span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
-.bdg-yours { position: absolute; top: -9px; right: 10px; font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: #4A5BB0; color: #FFFFFF; }
+.bdg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.bdg-go, .bdg-more { padding: 10px 16px; font: 600 14px var(--sans); border-radius: 8px; }
+.bdg-more { border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+.bdg-more:hover, .bdg-more:focus-visible { border-color: var(--acc); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 30%, transparent); }
+.bdg-cap { grid-column: 1; margin: 0; text-align: center; font-size: 12.5px; color: var(--muted); }
+/* A badge is a sticker like the story's: a scalloped edge in its tint, a stitched ring, and its dimension's drawing in white on the deep of the tint. */
 .bdg-seal { flex: none; display: block; width: 44px; height: 44px; }
-.bdg-seal.lg { width: 96px; height: 96px; }
-.bdg-seal svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 7px rgba(43,39,34,.26)); }
-.bdg-s { stroke: #FFFFFF; stroke-width: 4; stroke-linejoin: round; }
-.bdg-g0 { stop-color: color-mix(in srgb, var(--acc) 26%, #FFFFFF); } .bdg-g1 { stop-color: var(--acc); }
-.bdg-r { fill: none; stroke: #FFFFFF; stroke-opacity: .8; stroke-width: 2; }
-.bdg-i { fill: none; stroke: #2B2722; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-@media (max-width: 1000px) { .bdg-five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .bdg-top { flex-wrap: wrap; } .bdg-seal.lg { width: 72px; height: 72px; } .bdg-go { width: 100%; } .bdg-name { font-size: 24px; }
-  .bdg-five { grid-template-columns: 1fr; } .bdg-t { flex-direction: row; align-items: center; } }
+.bdg-seal svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 9px color-mix(in srgb, var(--glow, #8195DE) 45%, transparent)); }
+.bdg-sheen { opacity: 0; }
+.bdg-f[data-off="0"] .bdg-sheen { opacity: .3; animation: bdg-sheen 5s ease-in-out 1.2s infinite; }
+@keyframes bdg-sheen { 0% { transform: translateX(0); } 32%, 100% { transform: translateX(210px); } }
+@media (max-width: 860px) { .bdg-card { grid-template-columns: minmax(0, 1fr); padding: 12px 16px 16px; }
+  .bdg-card::before { background: radial-gradient(360px 230px at 50% 116px, color-mix(in srgb, var(--acc) 30%, transparent), transparent 72%); }
+  .bdg-cap { order: 3; margin-top: 8px; } }
+@media (max-width: 480px) { .bdg-stage { --s: 128px; height: 196px; align-items: flex-start; padding-top: 6px; } .bdg-nav { top: auto; bottom: 0; translate: none; }
+  .bdg-name { font-size: 27px; } .bdg-acts { width: 100%; } .bdg-go, .bdg-more { flex: 1 1 auto; } }
+@media (prefers-reduced-motion: reduce) { .bdg-f, .bdg-f .bdg-seal, .bdg-yours { transition: none; }
+  .bdg-f[data-off="0"] .bdg-seal, .bdg-f[data-off="0"] .bdg-sheen, .bdg-conf i, .bdg-x { animation: none; } }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .gr-over-x b { font-size: 15.5px; font-weight: 800; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
@@ -3531,65 +3563,164 @@ self.onmessage = async function (ev) {
     Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
-  // A badge is drawn as a seal: twelve scallops round a ring, with its dimension's drawing inside.
-  // All five share the one shape and the one colour, so none looks like a level above another (Michael, 2026-12-21).
+  // A badge is drawn as a seal: twelve scallops round a stitched ring, with its dimension's drawing inside.
+  // All five share the one shape and the one size, and each wears its dimension's own tint, so none looks like a level above another (Michael, 2026-12-21).
   var SEAL = (function () {
     var pts = [], n = 12;
     for (var i = 0; i <= n; i++) { var t = i / n * 2 * Math.PI - Math.PI / 2; pts.push((50 + 43 * Math.cos(t)).toFixed(1) + ' ' + (50 + 43 * Math.sin(t)).toFixed(1)); }
     return 'M' + pts[0] + pts.slice(1).map(function (q) { return 'A13 13 0 0 1 ' + q; }).join('') + 'Z';
   })();
+  var SEAL_GLOSS = 'M29.5 45A21 21 0 0 1 52 29';
+  // The story's five tints by name, each as its accent and its deep, as .story.t1 to .story.t5 set them.
+  var SEAL_TONE = { t1: ['#F08A24', '#A8590F'], t2: ['#F0654A', '#B8432C'], t3: ['#8195DE', '#4A5BB0'], t4: ['#3BBFAD', '#23786C'], t5: ['#4BC47D', '#2E7D4F'] };
+  function mixHex(a, b, t) {
+    var out = '#';
+    for (var i = 1; i < 7; i += 2) {
+      var x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16), v = Math.round(x + (y - x) * t).toString(16);
+      out += v.length < 2 ? '0' + v : v;
+    }
+    return out;
+  }
+  // A badge's colours, from its dimension's tint: the edge runs light to deep, and the middle is the deep of the tint.
+  function sealLook(dim) {
+    var look = DIM_LOOK[dim] || ['t3', ''], c = SEAL_TONE[look[0]];
+    return { tone: look[0], acc: c[0], kick: c[1], hi: mixHex(c[0], '#FFFFFF', .5), lo: mixHex(c[0], c[1], .55), top: mixHex(c[1], c[0], .35), d: look[1] };
+  }
   var sealN = 0;
-  function seal(dim, cls) {
-    var w = el('span', 'bdg-seal' + (cls ? ' ' + cls : '')), look = DIM_LOOK[dim] || ['t1', ''], id = 'bdgFill' + (sealN += 1);
-    w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" class="bdg-g0"/><stop offset=".75" class="bdg-g1"/></linearGradient></defs>' +
-      '<path class="bdg-s" fill="url(#' + id + ')" d="' + SEAL + '"/><circle class="bdg-r" cx="50" cy="50" r="31"/>' +
-      '<g transform="translate(32 32) scale(1.5)"><path class="bdg-i" d="' + look[1] + '"/></g></svg>';
+  function seal(dim) {
+    var w = el('span', 'bdg-seal'), k = sealLook(dim), id = 'bdg' + (sealN += 1);
+    w.style.setProperty('--glow', k.acc);
+    w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs>' +
+      '<linearGradient id="' + id + 'a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + k.hi + '"/><stop offset=".5" stop-color="' + k.acc + '"/><stop offset="1" stop-color="' + k.lo + '"/></linearGradient>' +
+      '<linearGradient id="' + id + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + k.top + '"/><stop offset="1" stop-color="' + k.kick + '"/></linearGradient>' +
+      '<clipPath id="' + id + 'c"><path d="' + SEAL + '"/></clipPath></defs>' +
+      '<path class="bdg-s" d="' + SEAL + '" fill="url(#' + id + 'a)" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<circle cx="50" cy="50" r="34" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="2.2 3"/>' +
+      '<circle cx="50" cy="50" r="28.5" fill="url(#' + id + 'b)" stroke="#FFFFFF" stroke-width="2.6"/>' +
+      '<path d="' + SEAL_GLOSS + '" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<g transform="translate(32.6 32.6) scale(1.45)"><path d="' + k.d + '" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g clip-path="url(#' + id + 'c)"><g transform="rotate(20 50 50)"><rect class="bdg-sheen" x="-70" y="-30" width="30" height="160" fill="#FFFFFF"/></g></g></svg>';
     return w;
   }
-  // The person's badge on How you stack up: its name and line, why it is theirs from their own checks, and all five side by side.
+  // The five badges as a fan: one in front at full size and the other four tucked behind it, two a side.
+  // A badge comes to the front by turning the fan, so whichever is in front is drawn the same.
+  function badgeFan(all, pick) {
+    var F = el('div', 'bdg-fan'), n = all.length;
+    var items = all.map(function (a, i) {
+      var f = el(pick ? 'button' : 'span', 'bdg-f');
+      if (pick) {
+        f.type = 'button';
+        f.addEventListener('click', function () { pick(i); });
+        // The report marks the person's own, so they find it again after looking at the others.
+        if (a.mine) { var y = el('em', 'bdg-yours', 'Yours'); y.style.background = sealLook(a.dim).kick; f.appendChild(y); }
+      }
+      f.insertBefore(seal(a.dim), f.firstChild);
+      F.appendChild(f);
+      return f;
+    });
+    F.turn = function (at) {
+      items.forEach(function (f, j) {
+        var off = ((j - at + n + 2) % n) - 2;
+        f.setAttribute('data-off', off);
+        if (pick) f.setAttribute('aria-label', all[j].name + (all[j].mine ? ', your badge' : '') + (off ? '' : ', in front'));
+      });
+    };
+    return F;
+  }
+  // Confetti round a badge, in the five badges' colours. Its places are fixed, so every picture of a badge is the same picture.
+  var CONFETTI = [[-1.34, -.34, 12, -20], [-1.02, -.56, 9, 35], [-.66, -.63, 10, 70], [-.3, -.7, 8, 10], [.34, -.7, 11, -40], [.7, -.6, 8, 25], [1.06, -.54, 10, 60],
+    [1.36, -.3, 9, -15], [-1.4, .14, 8, 40], [-1.1, .5, 11, -30], [-.62, .64, 9, 15], [.6, .66, 10, -55], [1.04, .5, 8, 30], [1.4, .2, 11, 75]];
+  function confetti() {
+    var W = el('span', 'bdg-conf'), cols = C.DIMENSIONS.map(function (d) { return sealLook(d).acc; });
+    W.setAttribute('aria-hidden', 'true');
+    CONFETTI.forEach(function (q, i) {
+      var c = el('i', i % 3 === 1 ? 'dot' : null);
+      c.style.cssText = '--x:' + q[0] + ';--y:' + q[1] + ';--w:' + q[2] + 'px;--r:' + q[3] + 'deg;--c:' + cols[i % cols.length] + ';--i:' + i;
+      W.appendChild(c);
+    });
+    return W;
+  }
+  // The person's badge on How you stack up: theirs in front, with its name and line and why it is theirs from their own checks.
+  // The other four sit behind it, and an arrow, a click or a swipe brings any one to the front with its own name and line.
+  // Nothing turns by itself.
   function badgeCard(b) {
-    var S = el('section', 'bdg-card'), T = el('div', 'bdg-top'), X = el('div', 'bdg-x');
+    var S = el('section', 'bdg-card'), stage = el('div', 'bdg-stage'), X = el('div', 'bdg-x'), n = b.all.length, mine = 0, at = 0, conf = null;
+    b.all.forEach(function (a, i) { if (a.mine) mine = i; });
+    at = mine;
     S.setAttribute('aria-label', 'Your badge');
-    T.appendChild(seal(b.dim, 'lg'));
-    X.appendChild(el('span', 'gr-eye', 'Your badge'));
-    X.appendChild(el('h3', 'bdg-name', b.name));
-    X.appendChild(el('p', 'bdg-line', b.line));
-    var W = el('p', 'bdg-why');
-    W.appendChild(gi('check', 'badge'));
-    W.appendChild(el('span', null, b.why));
-    X.appendChild(W);
-    // The checks behind it, each with its own count, as the rows below show them.
-    var P = el('div', 'bdg-proof');
-    b.proof.forEach(function (q) {
-      var c = el('span');
-      c.appendChild(el('b', null, q.value));
-      c.appendChild(document.createTextNode(' ' + q.label));
-      P.appendChild(c);
+    stage.setAttribute('role', 'group');
+    stage.setAttribute('aria-label', 'The five badges');
+    X.setAttribute('aria-live', 'polite');
+    function button(cls, text, fn) { var k = el('button', cls, text); k.type = 'button'; k.addEventListener('click', fn); return k; }
+    var fan = badgeFan(b.all, function (i) { show(i); });
+    var prev = button('bdg-nav prev', '‹', function () { show(at - 1); }), next = button('bdg-nav next', '›', function () { show(at + 1); });
+    prev.setAttribute('aria-label', 'Previous badge');
+    next.setAttribute('aria-label', 'Next badge');
+    function show(i, to) {
+      // The card stays as tall as it stands with the person's own badge, so the cards below do not jump.
+      if (at === mine && S.offsetHeight) S.style.minHeight = S.offsetHeight + 'px';
+      at = (i % n + n) % n;
+      var a = b.all[at], k = sealLook(a.dim);
+      if (a.mine) S.style.minHeight = '';
+      S.style.setProperty('--bacc', k.acc);
+      S.style.setProperty('--bkick', k.kick);
+      fan.turn(at);
+      // The confetti flies again each time the person's own badge comes to the front.
+      if (a.mine) { if (conf) conf.remove(); conf = confetti(); fan.insertBefore(conf, fan.firstChild); }
+      var fresh = el('div', 'bdg-x');
+      fresh.setAttribute('aria-live', 'polite');
+      fresh.appendChild(el('span', 'bdg-k', a.mine ? 'Your badge' : 'One of the five badges'));
+      fresh.appendChild(el('h3', 'bdg-name', a.name));
+      fresh.appendChild(el('p', 'bdg-line', a.line));
+      var acts = el('div', 'bdg-acts');
+      if (a.mine) {
+        var W = el('p', 'bdg-why');
+        W.appendChild(gi('check', 'badge'));
+        W.appendChild(el('span', null, b.why));
+        fresh.appendChild(W);
+        // The checks behind it, each with its own count, as the rows below show them.
+        var P = el('div', 'bdg-proof');
+        b.proof.forEach(function (q) {
+          var c = el('span');
+          c.appendChild(el('b', null, q.value));
+          c.appendChild(document.createTextNode(' ' + q.label));
+          P.appendChild(c);
+        });
+        fresh.appendChild(P);
+        // Share already holds the badge's picture, so the button opens it there.
+        acts.appendChild(button('btn bdg-go', 'Share your badge', function () { cardAt = 'badge'; showTab('share'); }));
+        acts.appendChild(button('bdg-more', 'See the other badges', function () { show(at + 1, next); }));
+      } else {
+        fresh.appendChild(el('p', 'bdg-for', 'Goes to people whose strongest dimension is ' + a.dim + '.'));
+        acts.appendChild(button('bdg-more', 'Back to your badge', function () { show(mine, '.bdg-more'); }));
+      }
+      fresh.appendChild(acts);
+      S.replaceChild(fresh, X);
+      X = fresh;
+      // A button that goes away hands the keyboard on: to the next arrow, or to the button that brought the person here.
+      if (to) { var t = typeof to === 'string' ? X.querySelector(to) : to; if (t) t.focus(); }
+    }
+    stage.appendChild(prev);
+    stage.appendChild(fan);
+    stage.appendChild(next);
+    S.appendChild(stage);
+    S.appendChild(X);
+    S.appendChild(el('p', 'bdg-cap', 'Five badges, one for each dimension. No badge is above another.'));
+    show(mine);
+    stage.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      show(at + (e.key === 'ArrowLeft' ? -1 : 1));
     });
-    X.appendChild(P);
-    T.appendChild(X);
-    // Share already holds the badge's picture, so the button opens it there.
-    var go = el('button', 'btn bdg-go', 'Share your badge');
-    go.type = 'button';
-    go.addEventListener('click', function () {
-      cardAt = 'badge';
-      showTab('share');
+    // A swipe across the fan turns it, on a phone.
+    var downX = null;
+    stage.addEventListener('pointerdown', function (e) { downX = e.clientX; });
+    stage.addEventListener('pointerup', function (e) {
+      if (downX === null) return;
+      var dx = e.clientX - downX;
+      downX = null;
+      if (Math.abs(dx) > 40) show(at + (dx < 0 ? 1 : -1));
     });
-    T.appendChild(go);
-    S.appendChild(T);
-    S.appendChild(el('p', 'bdg-five-h', 'One of five badges, one for each dimension. No badge is above another.'));
-    var R = el('div', 'bdg-five');
-    b.all.forEach(function (a) {
-      var t = el('div', 'bdg-t' + (a.mine ? ' mine' : '')), tx = el('span', 'bdg-tx');
-      t.appendChild(seal(a.dim));
-      tx.appendChild(el('b', null, a.name));
-      tx.appendChild(el('span', null, a.line));
-      t.appendChild(tx);
-      if (a.mine) t.appendChild(el('em', 'bdg-yours', 'Yours'));
-      R.appendChild(t);
-    });
-    S.appendChild(R);
     return S;
   }
   // One line on all five, a little cheeky, counted by the dimensions with nothing to fix (Michael, 2026-12-18).
@@ -5174,42 +5305,63 @@ self.onmessage = async function (ev) {
       });
     });
   }
-  // The badge as a picture, for a browser that cannot draw the story's screen: the seal, its name and line, why it is the person's, and all five.
-  function drawSeal(c, dim, x, y, size) {
-    var look = DIM_LOOK[dim], k = size / 100;
+  // The badge as a picture, for a browser that cannot draw the story's screen: the person's badge in front of the other four,
+  // its name and line, and why it is the person's.
+  function drawSeal(c, dim, cx, cy, size, turn) {
+    var k = sealLook(dim), u = size / 100, sp;
     if (!window.Path2D) return;
-    c.save(); c.translate(x, y); c.scale(k, k);
-    var g = c.createLinearGradient(0, 0, 100, 100);
-    g.addColorStop(0, '#E6EAF9'); g.addColorStop(.75, '#8195DE');
-    var sp = new Path2D(SEAL);
+    c.save();
+    c.translate(cx, cy);
+    c.rotate((turn || 0) * Math.PI / 180);
+    c.scale(u, u);
+    c.translate(-50, -50);
+    sp = new Path2D(SEAL);
+    var g = c.createLinearGradient(8, 8, 92, 92);
+    g.addColorStop(0, k.hi); g.addColorStop(.5, k.acc); g.addColorStop(1, k.lo);
+    c.shadowColor = k.acc + '73'; c.shadowBlur = size * .09; c.shadowOffsetY = size * .05;
     c.fillStyle = g; c.fill(sp);
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = 4; c.lineJoin = 'round'; c.stroke(sp);
-    c.globalAlpha = .8; c.lineWidth = 2; c.beginPath(); c.arc(50, 50, 31, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
-    if (look) { c.translate(32, 32); c.scale(1.5, 1.5); c.strokeStyle = '#2B2722'; c.lineWidth = 1.9; c.lineCap = 'round'; c.stroke(new Path2D(look[1])); }
+    c.shadowColor = 'transparent';
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = 3.5; c.lineJoin = 'round'; c.stroke(sp);
+    c.save(); c.globalAlpha = .7; c.lineWidth = 1.4; c.setLineDash([2.2, 3]); c.beginPath(); c.arc(50, 50, 34, 0, Math.PI * 2); c.stroke(); c.restore();
+    var dg = c.createLinearGradient(0, 21.5, 0, 78.5);
+    dg.addColorStop(0, k.top); dg.addColorStop(1, k.kick);
+    c.fillStyle = dg; c.beginPath(); c.arc(50, 50, 28.5, 0, Math.PI * 2); c.fill();
+    c.lineWidth = 2.6; c.stroke();
+    c.lineCap = 'round';
+    c.save(); c.globalAlpha = .35; c.lineWidth = 3.6; c.stroke(new Path2D(SEAL_GLOSS)); c.restore();
+    c.translate(32.6, 32.6); c.scale(1.45, 1.45); c.lineWidth = 2; c.stroke(new Path2D(k.d));
     c.restore();
   }
   function drawBadgeCard(c, card) {
-    var b = card.badge, X = 84, Wd = K.w - 168, gap = 12, tw = (Wd - gap * 4) / 5, ty = 372, th = 118;
+    var b = card.badge, X = 84, Wd = K.w - 168, n = b.all.length, mine = 0, s = 204, cx = X + 236, cy = 316, tx = X + 500;
+    b.all.forEach(function (a, i) { if (a.mine) mine = i; });
     cardFrame(c, (example ? 'Example · ' : '') + 'My badge with Claude', card);
-    drawSeal(c, b.dim, X, 136, 176);
-    c.fillStyle = K.text;
-    var nf = fitText(c, b.name, 800, [64, 56, 48], Wd - 216, 1);
-    c.fillText(nf.lines[0], X + 216, 204);
-    c.fillStyle = K.muted; kfont(c, 500, 28);
-    c.fillText(wrapLines(c, b.line, Wd - 216, 1)[0], X + 216, 250);
-    drawBadge(c, X + 230, 293, 14, 'strength');
-    c.fillStyle = ST_COL.strength[2]; kfont(c, 700, 25);
-    c.fillText(wrapLines(c, b.say, Wd - 262, 1)[0], X + 254, 302);
-    b.all.forEach(function (a, i) {
-      var x = X + i * (tw + gap);
-      c.fillStyle = a.mine ? '#E6EAF9' : '#F5F6FC'; rrect(c, x, ty, tw, th, 18); c.fill();
-      c.strokeStyle = a.mine ? '#8195DE' : '#DDE2F4'; c.lineWidth = a.mine ? 3 : 1.5; c.stroke();
-      drawSeal(c, a.dim, x + tw / 2 - 28, ty + 12, 56);
-      c.fillStyle = K.text; c.textAlign = 'center';
-      var af = fitText(c, a.name, 800, [20, 18, 16], tw - 16, 1);
-      c.fillText(af.lines[0], x + tw / 2, ty + th - 16);
-      c.textAlign = 'left';
+    var cols = C.DIMENSIONS.map(function (d) { return sealLook(d).acc; });
+    CONFETTI.forEach(function (q, i) {
+      if (Math.abs(q[0]) > 1.12) return;
+      c.save();
+      c.translate(cx + q[0] * s, cy + q[1] * s); c.rotate(q[3] * Math.PI / 180); c.globalAlpha = .9; c.fillStyle = cols[i % cols.length];
+      if (i % 3 === 1) { c.beginPath(); c.arc(0, 0, q[2] * .6, 0, Math.PI * 2); c.fill(); }
+      else { rrect(c, -q[2] * .85, -q[2] * .42, q[2] * 1.7, q[2] * .85, 3); c.fill(); }
+      c.restore();
     });
+    // The other four behind, two a side, then the person's own in front, as the fan stands on the page.
+    [[-2, .42, -.92, -16], [2, .42, .92, 16], [-1, .58, -.56, -9], [1, .58, .56, 9], [0, 1, 0, 0]].forEach(function (q) {
+      drawSeal(c, b.all[((mine + q[0]) % n + n) % n].dim, cx + q[2] * s, cy, s * q[1], q[3]);
+    });
+    c.fillStyle = K.text;
+    var nf = fitText(c, b.name, 800, [64, 56, 48, 42], Wd - 500, 1);
+    c.fillText(nf.lines[0], tx, 286);
+    c.fillStyle = K.muted; kfont(c, 500, 27);
+    wrapLines(c, b.line, Wd - 500, 2).forEach(function (l, i) { c.fillText(l, tx, 332 + i * 36); });
+    var wy = 332 + wrapLines(c, b.line, Wd - 500, 2).length * 36 + 22;
+    c.fillStyle = ST_COL.strength[2]; kfont(c, 700, 23);
+    var say = wrapLines(c, b.say, Wd - 540, 2);
+    drawBadge(c, tx + 13, wy - 8, 13, 'strength');
+    c.fillStyle = ST_COL.strength[2]; kfont(c, 700, 23);
+    say.forEach(function (l, i) { c.fillText(l, tx + 36, wy + i * 31); });
+    c.fillStyle = K.muted; kfont(c, 500, 21);
+    c.fillText('One of five badges, one for each dimension.', X, 488);
   }
   function stackText(card) {
     return 'How I stack up with Claude: ' + overLine(card.dims, true) + ' ' + card.dims.map(function (d) {
@@ -5861,7 +6013,8 @@ self.onmessage = async function (ev) {
   function badgeSlide() {
     var b = C.grade(result, answer, connectorMarks).badge;
     if (!b) return null;
-    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, tone: 3, id: 'badge', card: { kind: 'badge', badge: b } };
+    // The screen wears the badge's own tint.
+    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, tone: Number(sealLook(b.dim).tone.slice(1)), id: 'badge', card: { kind: 'badge', badge: b } };
   }
   function costSlide() {
     var w = saverWords();
@@ -5900,10 +6053,16 @@ self.onmessage = async function (ev) {
     B.className = 'st-body';
     B.textContent = '';
     deco(storyAt, x.id);
+    // The badge's screen opens on the badge itself, in front of the other four, where another screen wears a sticker.
+    if (x.badge) {
+      var FW = el('div', 'st-fanw'), FN = badgeFan(x.badge.all);
+      FN.turn(x.badge.all.map(function (a) { return a.mine; }).indexOf(true));
+      FN.insertBefore(confetti(), FN.firstChild);
+      FW.appendChild(FN);
+      B.appendChild(FW);
+    }
     B.appendChild(el('div', 'st-kick', x.kicker));
-    // The badge's screen wears the badge itself where a sticker sits.
-    if (x.badge) { var SK = el('div', 'st-stk st-seal'); SK.appendChild(seal(x.badge.dim)); B.appendChild(SK); }
-    else if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
+    if (!x.badge && x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
     if (x.hero) {
       var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
       B.appendChild(H);
@@ -5928,21 +6087,13 @@ self.onmessage = async function (ev) {
       } else B.appendChild(el('div', 'st-line', x.line));
     }
     if (x.art) B.appendChild(storyArt(x.art));
-    // Why the badge is the person's, from their own checks, then all five side by side with theirs marked.
+    // Why the badge is the person's, from their own checks.
     if (x.badge) {
       var BW = el('div', 'st-why');
       BW.appendChild(gi('check', 'badge'));
       BW.appendChild(el('span', null, x.badge.why));
       B.appendChild(BW);
-      var BF = el('div', 'st-five');
-      x.badge.all.forEach(function (a) {
-        var bt = el('div', a.mine ? 'mine' : null);
-        bt.appendChild(seal(a.dim));
-        bt.appendChild(el('span', null, a.name));
-        if (a.mine) bt.appendChild(el('em', 'bdg-yours', 'Yours'));
-        BF.appendChild(bt);
-      });
-      B.appendChild(BF);
+      B.appendChild(el('div', 'st-cap', 'One of five badges, one for each dimension.'));
     }
     // The five tiles from How you stack up, to look at, not to click.
     if (x.dims) {

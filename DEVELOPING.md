@@ -171,7 +171,12 @@ The tab opens on the person's badge, one of five, one for each dimension (`BADGE
 | Governance | The Guardian | Keeps secrets out and Claude in its lane. |
 
 They are badges, not characters, and none is a level above another.
-Every badge is the same seal in the same colour with its dimension's drawing inside, all five show at full strength, and the person's own is marked "Yours".
+Every badge is the same seal at the same size with its dimension's drawing inside, and each wears one of the story's five tints, its dimension's own (`DIM_LOOK`, `SEAL_TONE` and `seal` in page.html): orange, periwinkle, teal, green and coral.
+The dimension cards below keep their one periwinkle, so green, orange and red there still only mean how a check stands.
+On the tab the person's badge stands in front with the other four tucked behind it (`badgeFan`), not in a row of five cards like the dimensions.
+An arrow, a click on a badge, an arrow key or a swipe brings any one to the front, at the same size, with its own name and line and the dimension it goes with; nothing turns by itself, and a button goes back to the person's own, which is marked "Yours".
+Only the person's own badge says why and offers to share, and the card keeps its height as the fan turns.
+Confetti in the five tints sits round the fan at fixed places (`CONFETTI`), and flies out when the person's own badge comes to the front; with reduced motion nothing moves.
 The badge is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned as `grade`'s `badge`):
 - a dimension stands by its checks on track less its checks to fix, then by its checks on track;
 - dimensions still level go in one fixed order, Reuse, Sophistication, Governance, Efficiency, Adoption (`BADGE_TIE`), the ones a person has to set something up for first; the order is a rule of the count, not measured on real histories;
@@ -181,6 +186,7 @@ The badge is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, re
 - a read with no check on track in any dimension has no badge, and the page shows none.
 
 The line that says why is that count in words, "All 3 of your Sophistication checks are on track.", and the card lists those checks with their own counts.
-The badge has a screen in the story, after How you stack up, and that screen is its picture in Show your team; a browser that cannot draw the story's screens gets the badge drawn as its own card (`drawBadgeCard`).
+The badge has a screen in the story, after How you stack up, in the badge's own tint: the same fan, standing still, then its name, its line and why.
+That screen is its picture in Show your team; a browser that cannot draw the story's screens gets the badge drawn as its own card (`drawBadgeCard`).
 It posts as its name, its line and the count, in the person's voice (`shareText`, kind `badge`).
 Nothing Claude writes names a badge: `LABEL` still leaves out any moment of Claude's that hands the person a type, a title, a badge or a rank.
