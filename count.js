@@ -22,7 +22,7 @@
   var FULL_BUDGET = 100000;
   var TASK_BUDGET = 30000;
   // Every other conversation gets one line: its title, its counts, what it wrote, and the start of its first message,
-  // so Claude sorts and tags all of them, not the newest few (Michael's read, 2026-12-17: 380 conversations, 333 of them by title).
+  // so Claude sorts and tags all of them, not the newest few (beta feedback, 2026-12-17).
   var LINE_BUDGET = 100000;
   var FIRST_MAX = 120;          // the start of a first message, on a conversation's line
   var FOCUS_EACH = 3;           // the conversations read whole for each request or task the person repeats
@@ -236,7 +236,7 @@
   }
 
   function newSession(id, source) {
-    return { id: id, source: source || 'code', cowork: '', custom: '', meta: '', ai: '', summary: '', agent: '', scheduled: '', runAt: 0,
+    return { id: id, source: source || 'code', cowork: '', custom: '', meta: '', ai: '', summary: '', agent: '', scheduled: '', runAt: 0, cwd: '',
       steps: 0, prompts: [], replies: [], n: 0, opening: '', openingWords: 0, skills: [], sent: 0, auto: false, launch: false,
       usage: new Map(), tools: [], effort: {}, compacts: 0, plan: 0, refused: 0, refusedBy: {}, stops: 0, sensitive: {} };
   }
@@ -244,7 +244,7 @@
   // A message the person passed on rather than wrote: a brief another session wrote, pasted in whole,
   // or a line that only points Claude at such a file ("Read ~/.claude/briefs/x.md and do it").
   // The app marks a brief only when a session sends it; one the person pastes, or a terminal starts a session with,
-  // arrives as theirs (Jason's read, 2026-12-15, showed both as requests he retypes).
+  // arrives as theirs (beta feedback, 2026-12-15, showed both as requests the person retypes).
   // It still counts as a message of theirs, but no retyped request, task or phrase is told from it.
   var BRIEF_HEAD = /^#{1,3}[ \t]+\S/;
   var POINTER_WORDS = new Set(('read follow do run execute carry out it this that the brief instructions task and then please ' +
@@ -330,6 +330,8 @@
       return;
     }
     if (head.indexOf('"isSidechain":true') >= 0) return;
+    // The folder the session ran in, by its last name only, so an automation can be checked against the person's own work there.
+    if (!sess.cwd) { var cw = /"cwd":"([^"]{1,400})"/.exec(head); if (cw) sess.cwd = cw[1].split(/[\\/]+/).filter(Boolean).pop() || ''; }
     var m = head.indexOf('"message":{');
     if (m < 0) return;
     var t = head.indexOf('"type":"user"');
@@ -914,7 +916,7 @@
   }
 
   // What a conversation wrote, by kind: code files, web pages, documents, and emails drafted or sent through a mail connector.
-  // A title alone hides it: a session titled for a voice memo can be mostly code, and one titled "build" can be a plan (Jason's read, 2026-12-16).
+  // A title alone hides it: a session titled for a meeting can be mostly code, and one titled "build" can be a plan (beta feedback, 2026-12-16).
   // A web page is its own kind: it may be a site's source, a chart, or an artifact, so it is not counted as code.
   var CODE_FILE = /\.(m?js|cjs|tsx?|jsx|py|sh|css|sql|go|rs|rb|java|kt|swift|php|c|cc|cpp|h|vue|svelte)$/i, PAGE_FILE = /\.html?$/i;
   var DOC_FILE = /\.(md|txt|docx?|pdf|rtf|pages|odt|pptx?|key|odp|xlsx?|csv|numbers|ods)$/i;
@@ -928,6 +930,19 @@
     return { code: code.size, pages: pages.size, docs: docs.size, emails: mail };
   }
 
+  // The commits Claude made in Claude Code sessions the person did not start: one another app started through the Agent SDK,
+  // one another session briefed, a scheduled task, or a bot. They are no work of the person's typing, so they are not in the count,
+  // and the page says how many there were (beta feedback, 2026-12-18).
+  function commitsIn(sessions) {
+    var n = 0, sess = 0;
+    sessions.forEach(function (c) {
+      if (c.source !== 'code') return;
+      var k = 0;
+      c.tools.forEach(function (t) { if (t.command && SHIPPED[0][1].test(t.command)) k += 1; });
+      if (k) { n += k; sess += 1; }
+    });
+    return { commits: n, sessions: sess };
+  }
   function shippedOf(convs, numberOf) {
     var out = { conversations: 0, files: 0, commit: 0, push: 0, prOpened: 0, prMerged: 0, tests: 0, withCommit: [], withPR: [], byDay: {},
       made: { emails: 0, docs: 0, decks: 0, sheets: 0 }, madeIn: { emails: [], docs: [], decks: [], sheets: [] } };
@@ -1084,12 +1099,14 @@
   var CHEAPER = 'sonnet-5-5';
   function saverOf(convs, total) {
     var seen = new Set(), sonnet = PRICES.filter(function (p) { return p[0] === CHEAPER; })[0];
-    var quick = { conversations: 0, usd: 0, cheaper: 0, models: {} }, long = { conversations: 0, usd: 0 };
+    var quick = { conversations: 0, usd: 0, cheaper: 0, models: {} }, long = { conversations: 0, usd: 0, tokens: 0 }, all = 0;
     convs.forEach(function (c) {
       var tier = complexityOf(c.prompts.length, c.steps), hit = false, deep = false;
       c.usage.forEach(function (u, id) {
         if (seen.has(id)) return;
         seen.add(id);
+        all += u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h;
+        if (tier === 'Deep') long.tokens += u.cacheRead;
         var p = priceOf(u.model);
         if (!p) return;
         if ((tier === 'Simple' || tier === 'Medium') && p[1] > sonnet[1]) {
@@ -1111,7 +1128,9 @@
     var round = function (x) { return Math.round(x * 100) / 100; };
     var pick = [];
     if (saves >= floor) pick.push({ kind: 'model', usd: round(saves), conversations: quick.conversations, spent: round(quick.usd), model: top, to: 'claude-' + CHEAPER });
-    if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations });
+    // `share` is the part of all the person's tokens that went to re-reading: on a flat plan it is what fills the usage limit sooner,
+    // which a person feels where a dollar figure means little to them (beta feedback, 2026-12-17 and 18).
+    if (long.usd >= floor) pick.push({ kind: 'long', usd: round(long.usd), conversations: long.conversations, share: all ? Math.round(100 * long.tokens / all) / 100 : 0 });
     pick.sort(function (a, b) { return b.usd - a.usd; });
     return pick[0] || null;
   }
@@ -1148,6 +1167,9 @@
   var SHOUT = /\b(IMPORTANT|CRITICAL|NEVER|ALWAYS|MUST)\b|\b[A-Z]{3,}\s+[A-Z]{3,}\s+[A-Z]{3,}\b/;
   var THINK = /\b(think (really )?hard(er)?|be thorough)\b/i;
   var NUDGE = /\b(don'?t be lazy|do not be lazy|loop until( it'?s)? done|keep going until)\b/i;
+  // A role at the start of an ask, as in "Act as a senior marketer" or "You are an expert editor".
+  // No fault: Anthropic still lists a role as a technique. The read coaches it as a tip, never in the score (Michael, 2026-12-18).
+  var ROLE = /^\s*(?:please\s+)?(?:act as|you are|you're|pretend (?:to be|you(?:'re| are))|imagine (?:you(?:'re| are)))\s+(?:an?\s+|the\s+|my\s+|our\s+)?(?:[\w-]+\s+){0,3}?(?:expert|specialist|consultant|analyst|engineer|developer|programmer|writer|copywriter|editor|marketer|manager|coach|teacher|tutor|lawyer|attorney|designer|strategist|researcher|scientist|recruiter|advis[eo]r|architect|assistant|professor|reviewer|auditor|accountant|planner|officer|director|executive|ceo|cto|cfo)s?\b/i;
   // A command that checks work: a test runner, a type check, or a linter.
   var CHECK_CMD = /\b(test|tests|pytest|jest|vitest|mocha|rspec|phpunit|playwright|tsc|eslint|ruff|mypy|lint|cargo check|go vet)\b/;
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -1188,7 +1210,7 @@
   function median(xs) { if (!xs.length) return 0; var a = xs.slice().sort(function (p, q) { return p - q; }); return a[Math.floor(a.length / 2)]; }
   // Commands that lose work that cannot be got back, or run code no one read, by kind; a lease-guarded force push is not one.
   // rm -rf counts only on a home, root, current or parent folder, everything in one, or a .git folder:
-  // clearing a build or render folder is routine (Michael's history, 2026-12-18: 217 rm -rf calls, nearly all on output folders).
+  // clearing a build or render folder is routine (beta feedback, 2026-12-18).
   var RISKY = [
     ['rm -rf', /\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)[a-z]*\s+(?:--\s+)?(?:\/|~\/?|\$HOME\/?|\.\.?\/?|\*|\S*\.git\/?)(?=$|[\s;&|])/i],
     ['Force push', /\bgit\s+push\b[^\n;&|]*\s(?:--force(?![-\w])|-f\b)/],
@@ -1199,7 +1221,7 @@
   ];
   // A file that holds secrets: an environment file (not its example), a private key, or saved credentials.
   var SECRET_FILE = /(^|[\/\s'"=])(\.env(\.(?!example\b|sample\b|template\b|dist\b)[\w-]+)?|id_rsa|id_ed25519|id_ecdsa|\.netrc|\.pgpass|credentials(\.json)?|[\w.-]+\.(pem|p12|pfx))(?=$|[\s'";|)&])/;
-  function gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, repeats, numberOf) {
+  function gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, repeats, numberOf, spotted) {
     var num = function (c) { return numberOf.get(c); };
     var nums = function (cs) { return cs.map(num).filter(Boolean).sort(function (a, b) { return a - b; }).slice(0, 40); };
     var round = function (x) { return Math.round(x * 100) / 100; };
@@ -1245,7 +1267,7 @@
       return { model: x.model, replies: x.last30, status: st.status, to: st.to };
     });
     // The person's own words: never kept, only which conversations hold a habit.
-    var habit = { checked: 0, shout: [], think: [], nudge: [] };
+    var habit = { checked: 0, shout: [], think: [], nudge: [], role: [] };
     var typed = convs.filter(function (c) { return !c.listed || c.counted; }), coding = [], untested = [], complex = [], short = [], multi = 0;
     var longChats = [], chats = 0, lengths = [0, 0, 0, 0];
     var think = { measured: 0, over: [], under: [] }, plan = { used: 0, big: 0, unplanned: [] }, web = { convs: 0, checked: 0, unchecked: [] };
@@ -1256,6 +1278,7 @@
       if (own.some(function (p) { return SHOUT.test(p.text); })) habit.shout.push(c);
       if (own.some(function (p) { return THINK.test(p.text); })) habit.think.push(c);
       if (own.some(function (p) { return NUDGE.test(p.text); })) habit.nudge.push(c);
+      if (own.some(function (p) { return ROLE.test(p.text); })) habit.role.push(c);
       if (c.prompts.length >= 2) multi += 1;
       if (c.listed) {
         chats += 1;
@@ -1347,12 +1370,13 @@
       efficiency: { usd: models.usd, longUncompacted: longRead.convs.length, longCompacted: longCompacted.length, rereadUsd: round(longRead.usd), tokens: allTokens, rereadTokens: longRead.tokens,
         titles: nums(longRead.convs), chats: chats, chatLengths: lengths, longChats: longChats.length, longChatTitles: nums(longChats) },
       current: { recent: recent, checked: habit.checked, shout: habit.shout.length, think: habit.think.length, nudge: habit.nudge.length,
-        shoutTitles: nums(habit.shout), thinkTitles: nums(habit.think), nudgeTitles: nums(habit.nudge) },
+        shoutTitles: nums(habit.shout), thinkTitles: nums(habit.think), nudgeTitles: nums(habit.nudge), role: habit.role.length, roleTitles: nums(habit.role) },
       habits: { conversations: typed.length, multi: multi, coding: coding.length, untested: untested.length, untestedTitles: nums(untested),
         complex: complex.length, short: short.length, shortTitles: nums(short) },
       // Connectors are counted, never named, as toolsOf leaves them out: a name says which ones the person has.
       features: { skillsUsed: skillsUsed.length, savedSkills: savedSkills.filter(function (s) { return !s.plugin; }).length,
-        scheduled: scheduled.length, connectors: servers.size, mail: mail, weekly: weekly.slice(0, 3),
+        // A bot the person set up to run on a clock is reuse as much as a scheduled task in the app.
+        scheduled: scheduled.length + (spotted || 0), connectors: servers.size, mail: mail, weekly: weekly.slice(0, 3),
         kinds: CONNECTOR_KINDS.map(function (k) { return k[0]; }).filter(function (k) { return kinds[k]; }),
         planUsed: plan.used, bigCoding: plan.big, unplanned: plan.unplanned.length, unplannedTitles: nums(plan.unplanned),
         browser: browser, webConvs: web.convs, webChecked: web.checked, uncheckedTitles: nums(web.unchecked) },
@@ -1446,7 +1470,7 @@
 
   // The read of everything in the store, from the day of the person's first prompt to `now`.
   function finish(store, now) {
-    var convs = [], days = new Set(), byDay = {}, sources = {}, prompts = 0, steps = 0, first = Infinity, runs = [], sent = [];
+    var convs = [], cands = [], days = new Set(), byDay = {}, sources = {}, prompts = 0, steps = 0, first = Infinity, runs = [], sent = [];
     var runsLeft = 0;
     store.sessions.forEach(function (s) {
       if (s.scheduled && !s.runAt) s.usage.forEach(function (u) { if (u.ts > 0 && (!s.runAt || u.ts < s.runAt)) s.runAt = u.ts; });
@@ -1455,8 +1479,8 @@
         if (subR) subR.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
         runs.push(s);
       }
-      // A session the person never typed in, started by another session or a script, is no conversation of theirs,
-      // but its spend is spend all the same.
+      // A session the person never typed in, started by another session, a workflow or a script, is no conversation of theirs,
+      // but its spend is spend all the same. Once they type in it, it is theirs (Michael, 2026-12-18).
       if (!s.prompts.length) {
         if (s.sent && !s.scheduled) {
           var subS = store.subagents.get(s.id);
@@ -1471,6 +1495,13 @@
       var sub = store.subagents.get(s.id);
       if (sub) sub.usage.forEach(function (u, id) { if (!s.usage.has(id)) s.usage.set(id, u); });
       s.prompts.sort(function (a, b) { return a.ts - b.ts; });
+      cands.push(s);
+    });
+    // Work a program runs is set apart before anything is counted, so the person's topics, days, grade and skills are their own work,
+    // and Claude never reads or tags it (beta feedback, 2026-12-18).
+    var auto = automatedOf(cands), autoRuns = [];
+    cands.forEach(function (s) {
+      if (auto.of.has(s)) { autoRuns.push(s); return; }
       var own = new Set();
       s.prompts.forEach(function (p) { own.add(dayKey(p.ts)); });
       own.forEach(function (d) { days.add(d); byDay[d] = (byDay[d] || 0) + 1; });
@@ -1508,9 +1539,11 @@
     var numbers = function (cs) { return cs.map(function (c) { return numberOf.get(c); }).filter(Boolean).sort(function (a, b) { return a - b; }); };
     retyped.forEach(function (x) { x.titles = numbers(x.convs); });
     // Scheduled runs have no typed prompt but are spend all the same, so the total holds them.
-    var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent), now);
+    // So are runs of work a program started, which are no conversation of the person's.
+    var models = modelsOf(convs.concat(runs.filter(function (r) { return convs.indexOf(r) < 0; }), sent, autoRuns), now);
     var skillsUsed = skillsUsedOf(convs, now, numberOf), scheduled = scheduledOf(runs, store.defs, now), savedSkills = savedSkillsOf(store.defs);
-    var grade = gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, retyped.concat(tasks), numberOf);
+    var automated = automatedSummary(auto.groups, runs, scheduled, now, convs);
+    var grade = gradeSignalsOf(convs, models, scheduled, skillsUsed, savedSkills, retyped.concat(tasks), numberOf, auto.groups.length);
     tasks.forEach(function (x) { x.titles = numbers(x.convs); delete x.convs; });
     return {
       // Small counts of how the person writes to Claude, for the story's moments: never the words, only how often.
@@ -1530,7 +1563,7 @@
       // Requests the person typed to start several conversations, and the skills they ran.
       retyped: retyped.map(function (x) { var o = Object.assign({}, x); delete o.examples; delete o.convs; return o; }),
       skillsUsed: skillsUsed,
-      shipped: shippedOf(convs, numberOf),
+      shipped: Object.assign(shippedOf(convs, numberOf), { elsewhere: commitsIn(sent.concat(runs, autoRuns)) }),
       models: models,
       // The one change that would cut spend most, or null.
       saver: saverOf(convs, models.usd),
@@ -1546,10 +1579,219 @@
       listedOut: { empty: store.empty || 0, runs: runsLeft },
       // Scheduled tasks: each with its runs, and the tasks kept that have not run. Then the skills the person keeps.
       scheduled: scheduled,
+      // Work a program runs: each automation, spotted by its pattern or marked as a scheduled task, and each of its runs,
+      // kept apart from the person's own conversations, so the page can show their work, the automated work, or both.
+      automated: automated,
       savedSkills: savedSkills,
       // Counts for the "Get more from Claude" tab, which SLCount.grade turns into its cards with Claude's tags.
       grade: grade
     };
+  }
+
+  // Work a program runs, not the person: the same first message, again and again, on a steady clock.
+  // Claude's scheduled tasks are marked, and kept apart above. A bot that starts Claude Code some other way, from cron or another app,
+  // sends its message as if the person typed it: in one beta read (2026-12-18), a large share of the conversations were checks a bot ran,
+  // and they took over his topics, his days and his charts.
+  // A person who types the same request often still types it at a different minute each time, so the clock tells the two apart.
+  var AUTO_MIN_RUNS = 6;      // a pattern needs at least this many runs
+  var AUTO_KEY_MIN = 12;      // and a first message this long, in letters, once its numbers and dates are taken out
+  var AUTO_ON_CLOCK = 0.6;    // the share of runs that keep the clock
+  var AUTO_SLOT = 6;          // minutes: a job set for 4:05 starts within this window of it, whatever Claude takes to start
+  var AUTO_KEY_LEN = 160;
+  var AUTO_TASK_RUNS = 20;    // a scheduled task's clock is read from its newest runs
+  var AUTO_TASK_CLOCK = 0.4;  // and needs this share of them, since the app marked it already
+  var CALENDAR_WORDS = /\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?|(mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|today|tomorrow|yesterday|am|pm|utc|[ecmp][sd]t)\b/g;
+  function templateOf(text) {
+    return String(text || '').toLowerCase()
+      .replace(/https?:\/\/\S+/g, ' ')
+      .replace(/\b[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/g, ' ')
+      .replace(CALENDAR_WORDS, '#')
+      .replace(/\d+/g, '#')
+      .replace(/[^a-z#]+/g, ' ')
+      .replace(/#( #)+/g, '#')
+      .replace(/\s+/g, ' ').trim().slice(0, AUTO_KEY_LEN);
+  }
+  // The clock a set of runs keeps, or null: a time of day (4:05 each day, or 12:13 and 6:13), on one weekday or every day,
+  // a minute of the hour (every hour at :30), or a steady gap between runs (every 5 minutes).
+  // `need` is the share of runs that must keep it: AUTO_ON_CLOCK to tell a program from a person,
+  // less to say when a task the app marked runs, since a Mac asleep at the hour runs it late (beta feedback, 2026-12-18).
+  var RUN_DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+  function clockOf(starts, need) {
+    need = need || AUTO_ON_CLOCK;
+    var n = starts.length, mins = starts.map(function (t) { var d = new Date(t); return d.getMinutes() + d.getSeconds() / 60; });
+    var best = -1, bestN = 0;
+    for (var m = 0; m < 60; m++) {
+      var k = 0;
+      mins.forEach(function (x) { if ((x - m + 60) % 60 < AUTO_SLOT) k += 1; });
+      if (k > bestN) { bestN = k; best = m; }
+    }
+    if (bestN >= need * n) {
+      var inSlot = [], offs = [];
+      starts.forEach(function (t, i) { var o = (mins[i] - best + 60) % 60; if (o < AUTO_SLOT) { inSlot.push(t); offs.push(o); } });
+      var minute = Math.floor(median(offs) + best) % 60, hours = {}, days = [0, 0, 0, 0, 0, 0, 0];
+      inSlot.forEach(function (t) { var h = new Date(t).getHours(); hours[h] = (hours[h] || 0) + 1; });
+      // The hours it keeps: each holds a fair share of the runs, so a run made by hand at another hour is no time of its own.
+      var main = Object.keys(hours).filter(function (h) { return hours[h] >= Math.max(2, 0.2 * inSlot.length); }).map(Number).sort(function (a, b) { return a - b; });
+      var kept = main.reduce(function (t, h) { return t + hours[h]; }, 0);
+      // The days it runs, from every run: a run late on its day is still a run on that day
+      // (a task set for two mornings a week mostly ran late on one of them).
+      starts.forEach(function (t) { days[new Date(t).getDay()] += 1; });
+      var runDays = [1, 2, 3, 4, 5, 6, 0].filter(function (d) { return days[d] >= Math.max(2, 0.1 * n); });
+      var held = runDays.reduce(function (t, d) { return t + days[d]; }, 0), weekend = days[0] + days[6];
+      var on = !weekend && runDays.length >= 4 && n >= 10 ? { weekdays: true }
+        : runDays.length && runDays.length <= 3 && held >= 0.9 * n && n >= 4 ? { days: runDays } : {};
+      if (main.length >= 1 && main.length <= 3 && kept >= need * n) return Object.assign({ kind: 'daily', hours: main, minute: minute }, on);
+      return { kind: 'minute', minute: minute, hours: Object.keys(hours).length };
+    }
+    var sorted = starts.slice().sort(function (a, b) { return a - b; }), gaps = [];
+    for (var i = 1; i < sorted.length; i++) gaps.push(sorted[i] - sorted[i - 1]);
+    var g = median(gaps);
+    // A job that runs every few hours keeps its gap to a minute or two, whatever Claude takes to start; a day's runs are the minute test's.
+    if (!(g >= 60e3 && g <= 12 * 36e5)) return null;
+    var slack = Math.min(Math.max(0.2 * g, 30e3), 180e3);
+    var steady = gaps.filter(function (x) { return Math.abs(x - g) <= slack; }).length;
+    return steady >= need * gaps.length ? { kind: 'every', minutes: Math.round(g / 60e3) } : null;
+  }
+  function automatedOf(convs) {
+    var by = new Map(), of = new Set(), groups = [];
+    convs.forEach(function (c) {
+      if (c.listed || !c.prompts.length || c.prompts[0].untimed || !(c.prompts[0].ts > 0)) return;
+      var key = templateOf(c.prompts[0].text);
+      if (key.replace(/[^a-z]/g, '').length < AUTO_KEY_MIN) return;
+      var x = by.get(key);
+      if (!x) by.set(key, x = []);
+      x.push(c);
+    });
+    by.forEach(function (cs) {
+      if (cs.length < AUTO_MIN_RUNS) return;
+      // Runs happen at different times: one burst of the same message is not a schedule.
+      var at = new Set(cs.map(function (c) { return Math.floor(c.prompts[0].ts / 60e3); }));
+      if (at.size < AUTO_MIN_RUNS) return;
+      // And a program sends its message and waits for no one: a person who keeps talking in most of them is at the keyboard,
+      // however punctual they are.
+      if (cs.filter(function (c) { return c.prompts.length === 1; }).length < AUTO_ON_CLOCK * cs.length) return;
+      var clock = clockOf(cs.map(function (c) { return c.prompts[0].ts; }));
+      if (!clock) return;
+      cs.sort(function (a, b) { return a.prompts[0].ts - b.prompts[0].ts; });
+      cs.forEach(function (c) { of.add(c); });
+      groups.push({ convs: cs, clock: clock, ask: cutChars(flat(cs[cs.length - 1].prompts[0].text), 90) });
+    });
+    return { of: of, groups: groups };
+  }
+  // What a clock says in words, for the page: "Around 4:05 pm on weekdays", "At :30 past the hour", "Every 5 minutes".
+  function clockWords(k) {
+    if (!k) return '';
+    var mm = String(k.minute).padStart(2, '0');
+    if (k.kind === 'daily') {
+      var at = k.hours.map(function (h) { return (h % 12 || 12) + ':' + mm + (h < 12 ? ' am' : ' pm'); });
+      return 'Around ' + listWords(at) + (k.days ? ' on ' + listWords(k.days.map(function (d) { return RUN_DAYS[d]; })) : k.weekdays ? ' on weekdays' : '');
+    }
+    if (k.kind === 'minute') return k.hours >= 12 ? 'Every hour at :' + mm : 'At :' + mm + ' past the hour, ' + plural(k.hours, 'time', 'times') + ' a day';
+    var m = k.minutes;
+    if (m >= 90) return 'Every ' + Math.round(m / 60) + ' hours';
+    if (m >= 55 && m <= 65) return 'Every hour';
+    return 'Every ' + m + ' minutes';
+  }
+  // The automated work, for the page: each automation with its runs, clock and spend, then each run as a row the charts can count.
+  // A scheduled task Claude marked is one too, under its own name. Only counts, titles and the start of the message the program sends.
+  function automatedSummary(groups, taskRuns, scheduled, now, own) {
+    var d30 = now - 30 * 864e5, d60 = now - 60 * 864e5, byDay = {}, tokensByDay = {}, rows = [], out = [];
+    var cost = costsOf(groups.reduce(function (a, g) { return a.concat(g.convs); }, []).concat(taskRuns));
+    function addRun(c, at, group, title) {
+      var k = cost.get(c) || { usd: 0, model: '', tokens: 0 }, d = dayKey(at);
+      byDay[d] = (byDay[d] || 0) + 1;
+      c.usage.forEach(function (u) { if (u.ts > 0) { var td = dayKey(u.ts); tokensByDay[td] = (tokensByDay[td] || 0) + u.input + u.output + u.cacheRead + u.cacheWrite5m + u.cacheWrite1h; } });
+      rows.push({ title: title, group: group, source: c.source, first: d, last: d, steps: c.steps, prompts: c.prompts.length,
+        usd: k.usd, tokens: k.tokens || 0, model: k.model });
+      return k;
+    }
+    groups.forEach(function (g, i) {
+      var x = { name: g.ask, kind: 'pattern', clock: clockWords(g.clock), runs: g.convs.length, last30: 0, prior30: 0, steps: 0, usd: 0, tokens: 0,
+        days: new Set(), first: '', last: '' };
+      x.cwds = {}; x.models = {}; x.recent = 0;
+      g.convs.forEach(function (c) {
+        var at = c.prompts[0].ts, k = addRun(c, at, i, titleOf(c));
+        tally(x, c, k, at);
+        if (at > d30 && at <= now) x.last30 += 1; else if (at > d60 && at <= d30) x.prior30 += 1;
+        x.steps += c.steps; x.usd += k.usd; x.tokens += k.tokens || 0; x.days.add(dayKey(at));
+      });
+      x.first = dayKey(g.convs[0].prompts[0].ts);
+      x.last = dayKey(g.convs[g.convs.length - 1].prompts[0].ts);
+      out.push(x);
+    });
+    scheduled.filter(function (t) { return t.runs > 0; }).forEach(function (t) {
+      var i = out.length, x = { name: taskName(t.name), kind: 'task', clock: '', runs: t.runs, last30: t.last30, prior30: t.prior30, steps: t.steps,
+        usd: t.usd, tokens: 0, days: new Set(), first: t.first, last: t.last, cwds: {}, models: {}, recent: 0 }, ats = [];
+      taskRuns.forEach(function (c) {
+        if (c.scheduled.toLowerCase() !== t.name.toLowerCase()) return;
+        var k = addRun(c, c.runAt, i, taskName(t.name));
+        tally(x, c, k, c.runAt);
+        x.tokens += k.tokens || 0;
+        x.days.add(dayKey(c.runAt));
+        ats.push(c.runAt);
+      });
+      // A task's own runs say when it runs, the same way a bot's do: its newest runs, since a schedule can change.
+      // A task run fewer times than a pattern needs keeps no clock yet.
+      ats.sort(function (a, b) { return a - b; });
+      if (ats.length >= AUTO_MIN_RUNS) x.clock = clockWords(clockOf(ats.slice(-AUTO_TASK_RUNS), AUTO_TASK_CLOCK));
+      out.push(x);
+    });
+    out.forEach(function (x) { x.days = x.days.size; x.usd = Math.round(x.usd * 100) / 100; });
+    // What to check on each automation, from its own runs and the person's own work (beta feedback, 2026-12-18).
+    var ownLast = {};
+    (own || []).forEach(function (c) {
+      var at = c.prompts.length ? c.prompts[c.prompts.length - 1].ts : 0;
+      if (c.cwd && at > (ownLast[c.cwd] || 0)) ownLast[c.cwd] = at;
+    });
+    var allUsd = out.reduce(function (t, x) { return t + x.usd; }, 0);
+    out.forEach(function (x) { x.checks = checksOf(x, ownLast, allUsd, out.length, now); delete x.cwds; delete x.models; delete x.recent; });
+    var order = out.map(function (x, i) { return i; }).sort(function (a, b) { return out[b].runs - out[a].runs; }), at = {};
+    order.forEach(function (i, j) { at[i] = j; });
+    rows.forEach(function (r) { r.group = at[r.group]; });
+    rows.sort(function (a, b) { return a.first < b.first ? -1 : a.first > b.first ? 1 : 0; });
+    return { conversations: rows.length, spotted: groups.length, groups: order.map(function (i) { return out[i]; }), rows: rows, byDay: byDay, tokensByDay: tokensByDay,
+      usd: Math.round(out.reduce(function (t, x) { return t + x.usd; }, 0) * 100) / 100 };
+  }
+
+  // One run's folder and model, tallied for its automation; `recent` is the newest run.
+  function tally(x, c, k, at) {
+    if (c.cwd) x.cwds[c.cwd] = (x.cwds[c.cwd] || 0) + 1;
+    if (k.model) x.models[k.model] = (x.models[k.model] || 0) + (k.usd || 0.0001);
+    if (at > x.recent) x.recent = at;
+  }
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function modelLabel(m) {
+    var x = /^claude-([a-z]+)-(\d+)(?:-(\d+))?(?:-\d{8})?$/.exec(m || '');
+    return x ? x[1][0].toUpperCase() + x[1].slice(1) + ' ' + x[2] + (x[3] ? '.' + x[3] : '') : m;
+  }
+  function topKey(o) { var b = ''; Object.keys(o).forEach(function (k) { if (!b || o[k] > o[b]) b = k; }); return b; }
+  var AUTO_QUIET_DAYS = 21;   // an automation that ran often and not in this many days has stopped
+  var AUTO_LEFT_DAYS = 30;    // a folder with no work of the person's own in this many days is one they have left
+  // At most two things to check on one automation, the most useful first; each states only what the read measured.
+  // A count that grew is no check: a daily task in its first month always looks like it doubled.
+  // Each is { kind, say }: kind names it for the page, and say is one sentence to the person.
+  function checksOf(x, ownLast, allUsd, n, now) {
+    var out = [], day = 864e5, dir = topKey(x.cwds), model = topKey(x.models), lastAt = x.recent;
+    var since = function (t) { var d = new Date(t); return MONTHS[d.getMonth()] + ' ' + d.getDate(); };
+    if (x.runs >= 3 && lastAt && now - lastAt > AUTO_QUIET_DAYS * day) {
+      out.push({ kind: 'stopped', say: 'Last ran ' + since(lastAt) + '. If you are done with it, delete it, so it never starts again by surprise.' });
+      return out;
+    }
+    if (dir && x.last30 > 0 && x.cwds[dir] >= 0.6 * x.runs) {
+      var mine = ownLast[dir] || 0;
+      if (!mine || now - mine > AUTO_LEFT_DAYS * day) {
+        out.push({ kind: 'left', say: 'It still runs in ' + dir + ', where ' + (mine ? 'your own last work was on ' + since(mine) : 'you have done no work of your own') +
+          '. If you have moved on, turn it off.' });
+      }
+    }
+    // Spend: the automation that takes a large share of what the automations spent, with its model when it runs on Opus.
+    // Every other Opus automation gets no note, so the same advice is never said five times (beta feedback, 2026-12-18).
+    var share = allUsd > 0 ? x.usd / allUsd : 0, opus = familyOf(model) === 3 && x.last30 >= 4;
+    if (n > 1 && share >= 0.25 && x.usd >= 5) {
+      out.push({ kind: opus ? 'model' : 'costly', say: Math.round(100 * share) + '% of what your automations spent' + (opus ? ', on ' + modelLabel(model) +
+        '. A routine run may do as well on Sonnet for less: try it on a few runs and compare.' : '.') });
+    }
+    return out.slice(0, 2);
   }
 
   // Each scheduled task's runs: how many, when, the steps Claude took, and the spend at list prices.
@@ -1652,7 +1894,10 @@
           'what the person typed, and the end of each reply Claude gave, with tool output and long pastes left out. ' : '') +
         (lined ? (whole ? 'The other ' + lined + ' have' : 'Each has') + ' one line: the title, how many messages the person sent, ' +
           'Claude\'s tool steps and what it wrote, and the start of the person\'s first message.' : '') +
-        (r.conversations > r.titles.length ? ' The ' + (r.conversations - r.titles.length) + ' oldest are not here; they are counted on the page.' : ''),
+        (r.conversations > r.titles.length ? ' The ' + (r.conversations - r.titles.length) + ' oldest are not here; they are counted on the page.' : '') +
+        // Work a program ran is not here, so Claude neither tags it nor drafts a skill for work that already runs itself.
+        (r.automated && r.automated.spotted ? ' ' + plural(r.automated.spotted, 'automation', 'automations') + ' the person set up, which sent the same message on a clock, ' +
+          (r.automated.spotted === 1 ? 'is' : 'are') + ' left out: they are no work the person typed, and the page shows them apart.' : ''),
       'Read all of it, then tell them what they used AI for, tag each conversation, and draft skills from the tasks they repeat.'];
     var marked = r.titles.filter(function (t, i) { return links[i] && t.focus; }).length;
     if (links.some(Boolean) && !marked) {
@@ -1700,7 +1945,7 @@
       'Output is what the conversation produced. Where a conversation says what it wrote, go by that: code files made Code, ' +
         'documents made a document, emails made Email, whatever its title says. ' +
         'A web page may be a site\'s source, a chart, or a page of copy: judge which from what the person asked. ' +
-        'A title names its subject before its output: a blog post about a board slide is a Blog / article, and an agent that drafts emails is not an Email.',
+        'A title names its subject before its output: a blog post about a sales chart is a Blog / article, and an agent that sends emails is not an Email.',
       'Code means the conversation wrote or changed software: a script, an app, a site\'s source, a query, a test. ' +
         'Formatting or editing a document, a Notion or Google page, or a spreadsheet is not Code, and neither is a plan to build something.',
       'Pattern is how the person worked with Claude, as the Anthropic Economic Index sorts it: ' +
@@ -2034,13 +2279,15 @@
         line: (prs ? plural(prs, 'pull request', 'pull requests') + ' opened along the way. ' : '') + 'Your standup just got a lot shorter.',
         say: 'Claude and I shipped ' + plural(commits, 'commit', 'commits') + (prs ? ' and opened ' + plural(prs, 'pull request', 'pull requests') : '') + '.' });
     }
-    // The scheduled tasks: work that started without the person starting it.
-    var sch = (r.scheduled || []).filter(function (x) { return x.runs > 0; }), runs = sch.reduce(function (n, x) { return n + x.runs; }, 0);
+    // The scheduled tasks, and the work a program of the person's runs on a clock: work that started without the person starting it.
+    var sch = r.automated ? r.automated.groups.filter(function (x) { return x.runs > 0; })
+      : (r.scheduled || []).filter(function (x) { return x.runs > 0; }).map(function (x) { return { name: taskName(x.name), kind: 'task', runs: x.runs }; });
+    var runs = sch.reduce(function (n, x) { return n + x.runs; }, 0);
     if (runs >= 5) {
-      var topTask = taskName(sch[0].name);
-      out.push({ id: 'scheduled', from: 'counts', kicker: 'On a schedule', hero: count(runs), big: 'runs of your scheduled tasks',
-        line: plural(sch.length, 'task', 'tasks') + ' on a schedule, and ' + topTask + ' ran most. That’s a lot of work you didn’t have to start.',
-        say: 'While I was busy with other things, Claude ran my ' + plural(sch.length, 'scheduled task', 'scheduled tasks') + ' ' + plural(runs, 'time', 'times') + '.' });
+      var topTask = sch[0].kind === 'task' ? sch[0].name : '“' + clip(sch[0].name, 48) + '”';
+      out.push({ id: 'scheduled', from: 'counts', kicker: 'On a schedule', hero: count(runs), big: 'runs of work you automated',
+        line: plural(sch.length, 'automation', 'automations') + ' on a clock, and ' + topTask + ' ran most. That’s a lot of work you didn’t have to start.',
+        say: 'While I was busy with other things, Claude ran my ' + plural(sch.length, 'automation', 'automations') + ' ' + plural(runs, 'time', 'times') + '.' });
     }
     // The human moments lead, and the plain counts (the busiest day, the top topic) come last, after the request typed most.
     var lead = [];
@@ -2118,7 +2365,7 @@
   // The wide subtopics the page sorts into when nothing narrower matches: a place to count work, too wide to be a skill.
   var BROAD = ['Customers', 'Writing', 'Documents', 'Analysis', 'Code', 'Research', 'Strategy', 'Messages', 'Calls and meetings'];
   // A conversation's complexity when Claude has not tagged it, from how many messages the person sent and how many steps Claude took.
-  // The person's messages lead: one ask that Claude answered in 30 tool steps was still one ask (Jason's read, 2026-12-16).
+  // The person's messages lead: one ask that Claude answered in 30 tool steps was still one ask (beta feedback, 2026-12-16).
   function complexityOf(prompts, steps) {
     prompts = prompts || 0; steps = steps || 0;
     if (prompts > 12 || steps >= 150) return 'Deep';
@@ -2660,13 +2907,21 @@
       (PICK[d] || []).map(function (id) { return cards.filter(function (c) { return c.id === id; })[0]; }).filter(Boolean).slice(0, 3).forEach(function (c) { kept.push(c); });
     });
     cards = cards.filter(function (c) { return kept.indexOf(c) >= 0; });
+    // The role tip sits on the check about how asks start, or on the prompting check, whichever shows.
+    if (cur.role >= 2) {
+      var tipOn = cards.filter(function (c) { return c.id === 'opening'; })[0] || cards.filter(function (c) { return c.id === 'prompting'; })[0];
+      if (tipOn) tipOn.tip = { n: cur.role, titles: cur.roleTitles || [],
+        text: 'You opened ' + plural(cur.role, 'conversation', 'conversations') + ' with “Act as…” or “You are…”. A role still works. Claude does more with who the work is for and what good looks like.',
+        short: 'Tip: tell Claude who the work is for and what good looks like, not only who to be.' };
+    }
     var dims = DIMENSIONS.map(function (d) {
       var order = { change: 0, look: 1, strength: 2, none: 3 };
       var checks = cards.filter(function (c) { return c.dim === d; }).sort(function (a, b) { return order[a.kind] - order[b.kind] || rank(a) - rank(b); });
       if (!checks.length) return null;
       var fix = checks.filter(function (c) { return c.kind === 'change'; }), lk = checks.filter(function (c) { return c.kind === 'look'; });
       var ok = checks.filter(function (c) { return c.kind === 'strength'; }), judged = fix.length + lk.length + ok.length;
-      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged) };
+      var tipped = checks.filter(function (c) { return c.tip; })[0];
+      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged), tip: tipped ? tipped.tip : null };
     }).filter(Boolean);
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
     function summaryOf(fix, lk, ok, judged) {
@@ -2684,7 +2939,7 @@
     return { cards: cards, dims: dims, top: top, best: best };
   }
 
-  // A task or skill's folder name as words: post-call-loop reads "Post call loop".
+  // A task or skill's folder name as words: weekly-digest reads "Weekly digest".
   // A saved name as words: "exec-ai-update" reads "Exec AI update."
   var ACRONYMS = /^(ai|crm|pr|prs|api|qa|ui|ux|ci|sql|kpi|okr|qbr|seo|gtm|csm|sdr|mcp)$/i;
   function taskName(name) {
@@ -2698,7 +2953,7 @@
     NAMES: NAMES, COMPLEXITY: COMPLEXITY, OUTPUTS: OUTPUTS, promptFor: promptFor, listWords: listWords, transcriptOf: transcriptOf,
     dayKey: dayKey, isTranscript: isTranscript, SKIP_DIRS: SKIP_DIRS, sortLocally: sortLocally, BROAD: BROAD, complexityOf: complexityOf, wanted: wanted, pickFiles: pickFiles,
     newStore: newStore, addListed: addListed, savedChats: savedChats, newSession: newSession, scanFile: scanFile,
-    readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf,
+    readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf, templateOf: templateOf, clockOf: clockOf, clockWords: clockWords,
     SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS
   };
 })(typeof self !== 'undefined' ? self : globalThis);

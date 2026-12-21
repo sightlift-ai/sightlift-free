@@ -32,7 +32,7 @@ const human = (text, ts) => JSON.stringify({ type: 'user', isSidechain: false, m
 const tool = (ts) => JSON.stringify({ type: 'assistant', timestamp: ts, message: { role: 'assistant', model: 'claude-opus-5-5',
   usage: { input_tokens: 4000, output_tokens: 900, cache_read_input_tokens: 120000 }, content: [{ type: 'tool_use', name: 'Bash', input: {} }] } });
 const session = (daysAgo, asks) => asks.map((a, i) => human(a, at(daysAgo, 9 + i)) + '\n' + tool(at(daysAgo, 9 + i))).join('\n') + '\n';
-const uuid = (n) => '4851bb76-6219-41dc-9c1b-' + String(n).padStart(12, '0');
+const uuid = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 
 let root, claudeDir, coworkDir, browser;
 function write(p, text) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, text); }
@@ -134,7 +134,7 @@ async function reportOpens(f) {
   assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
   await f.click('#stSkip');
   await f.waitForSelector('#story', { state: 'hidden' });
-  // The report opens on How you stack up when it has findings, else on At a glance (Alex, 2026-12-17).
+  // The report opens on How you stack up when it has findings, else on At a glance (beta feedback, 2026-12-17).
   const graded = await f.$eval('.rail [data-tab="grade"]', (b) => !b.hidden);
   assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-overview'), true, 'Skip lands on the first tab');
   if (graded) await f.$eval('.rail [data-tab="overview"]', (b) => b.click());
@@ -228,6 +228,8 @@ test('the report has no Ask tab, and every tab opens', async () => {
   for (const t of tabs) {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
     assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
+    // The report pitches in four places: the rail, Talk to SightLift, Show your team, and the story's last screen (Michael, 2026-12-18).
+    if (t !== 'share' && t !== 'talk') assert.doesNotMatch(await o.f.textContent('#pane-' + t), /Book a call|Get a demo/, t + ' has no pitch of its own');
   }
   await o.f.click('.rail .nav[data-tab="explore"]');
   await o.f.locator('#work button.lnk.bold').first().click();
@@ -283,7 +285,8 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // Every dimension card starts at one height.
   const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
   assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
-  assert.match(await o.f.textContent('#gradeCards .gr-cta'), /See how your team stacks up/, 'the sixth card is the team offer');
+  // The report pitches in the rail and at the top right, not among the person's own findings (Michael, 2026-12-18).
+  assert.doesNotMatch(await o.f.textContent('#gradeCards'), /Book a call|your team/i, 'no team offer among the grade\'s cards');
   const adoption = o.f.locator('[data-dim="Adoption"]');
   await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
@@ -309,6 +312,11 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
   assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
   assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
+  // A role at the start of an ask is a tip, never a fault: a quiet line in the box, and in full in its check (Michael, 2026-12-18).
+  assert.match(await o.f.textContent('[data-dim="Sophistication"] .gr-sum-tip'), /^Tip: tell Claude who the work is for/);
+  // Credit first: a dimension with a fix and a strength says what goes well above the order (beta feedback, 2026-12-18).
+  const reuseSum = o.f.locator('[data-dim="Reuse"] .gr-sum > *');
+  assert.deepEqual((await reuseSum.evaluateAll((xs) => xs.map((x) => x.className))).slice(0, 2), ['gr-sum-do strength gr-sum-good', 'gr-sum-do change'], 'the green line comes before the order');
   // The order names the check it comes from, a click opens that check, and the box is never green when it holds one.
   const reuseFrom = o.f.locator('[data-dim="Reuse"] .gr-sum-from');
   if (await reuseFrom.count()) {
@@ -326,6 +334,40 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await o.f.click('#talkPill');
   assert.equal(await o.f.isVisible('#pane-talk'), true, 'Talk to SightLift opens from the top right');
   assert.equal(await o.f.textContent('#ptitle'), 'Talk to SightLift');
+  clean(o);
+  await o.close();
+});
+
+test('Your work shows the person\'s own work, the automated work, or both, and lists each automation', async () => {
+  // The example has one automation: a pipeline digest a program sends on weekday mornings (beta feedback, 2026-12-18).
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  const tile = () => o.f.locator('#tiles .tile .v').first().textContent();
+  const days = () => o.f.locator('#cal .d[data-day]').count();
+  assert.equal(await o.f.isVisible('#viewPart'), true);
+  assert.match(await o.f.textContent('#autoNote'), /^Your own work only\. 49 runs of your automation are set apart\./);
+  assert.equal(await o.f.isHidden('#autoPanel'), true, 'the list shows with the automated work');
+  const own = await tile(), ownDays = await days();
+  assert.equal(own, '42');
+  await o.f.click('#autoNote button');
+  assert.equal(await o.f.getAttribute('.toggle[data-mode="view"] [data-v="auto"]', 'aria-pressed'), 'true');
+  assert.equal(await tile(), '49');
+  assert.equal(await o.f.isVisible('#autoPanel'), true);
+  assert.match(await o.f.textContent('#autoList'), /Pull this week’s open deals|Pull this week's open deals/);
+  assert.match(await o.f.textContent('#autoList'), /Around 8:00 am on weekdays/);
+  assert.equal(await o.f.locator('#topicLegend').textContent(), 'Automated work');
+  await o.f.locator('#autoList tr').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('#drill'), /Pipeline digest for/);
+  await o.f.click('#drillClear');
+  await o.f.click('.toggle[data-mode="view"] [data-v="both"]');
+  assert.equal(await tile(), '91');
+  assert.ok(await days() > ownDays, 'the days hold both');
+  assert.match(await o.f.locator('#topicLegend').textContent(), /Automated work/);
+  // The grade and the skills stay the person's own work.
+  await o.f.click('.toggle[data-mode="view"] [data-v="own"]');
+  assert.equal(await tile(), own);
+  assert.equal(await days(), ownDays);
   clean(o);
   await o.close();
 });
@@ -365,13 +407,20 @@ test('the story plays every screen, and its one thing to change names its source
   assert.ok(grade, 'the example has the grade\'s screen');
   assert.equal(art, 1, 'the grade\'s screen draws its number');
   assert.doesNotMatch(grade, /Source|spend/i, 'it names no source, and says tokens, not spend');
-  // The CTA thanks the person and says what SightLift does, as sightlift.ai does (Michael, 2026-12-17).
-  const cta = seen.find((s) => /Thanks for using SightLift Free/.test(s));
-  assert.match(cta, /Now make every team AI-native\./);
-  assert.match(cta, /five dimensions: efficiency, sophistication, reuse, adoption and governance/);
-  assert.match(cta, /Book a demo/);
+  // The phrases the person keeps typing are in the story (beta feedback, 2026-12-18), quoted, with how many conversations each.
+  const ph = seen.find((s) => /^In your own words/.test(s));
+  assert.ok(ph, 'the story has the phrases screen');
+  assert.match(ph, /“call transcript into CRM notes”\s*7 conversations/);
+  // One pitch, on the last screen, after the payoff (beta feedback, 2026-12-18): it thanks the person and says what SightLift does for a team.
+  const cta = seen.filter((s) => /AI-native|Book a/.test(s));
+  assert.equal(cta.length, 1, 'the story pitches once');
+  assert.equal(cta[0], seen[seen.length - 1], 'on its last screen');
+  assert.match(cta[0], /Thanks for using SightLift Free/);
+  assert.match(cta[0], /Now make every team AI-native\./);
+  assert.match(cta[0], /same five dimensions/);
+  assert.match(cta[0], /You asked Claude for /, 'led by the person\'s own repeat work');
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen gave way to it');
-  // Alex (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
+  // Beta feedback (2026-12-17): fewer figures, and the grade in the story. How you stack up comes before the one change.
   const at = seen.findIndex((s) => /^How you stack up/.test(s));
   assert.ok(at > 0 && at < seen.indexOf(grade), 'How you stack up comes before the one change');
   assert.match(seen[at], /spot on|for \d\.|Easy wins/, 'it says how the person stacks up in one line');
@@ -394,7 +443,7 @@ test('the story plays every screen, and its one thing to change names its source
   await o.close();
 });
 
-// Jason (2026-12-16): the story moved on before he could read it. It waits for a click or an arrow key, and says so.
+// Beta feedback (2026-12-16): the story moved on before the person could read it. It waits for a click or an arrow key, and says so.
 test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
   const o = await example();
   await o.f.click('#railStory');
@@ -418,8 +467,8 @@ test('a read from chat says on its report that Claude Code history is not in it'
   fs.mkdirSync(out, { recursive: true });
   const chats = path.join(out, 'chats.json');
   fs.writeFileSync(chats, JSON.stringify([
-    { title: 'Convert Notion sections to collapsible accordions', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0aa', updated_at: new Date(Date.now() - 864e5).toISOString() },
-    { title: 'LinkedIn post on fundraising', url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0bb', updated_at: new Date(Date.now() - 2 * 864e5).toISOString() }]));
+    { title: 'Convert wiki sections to collapsible accordions', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0aa', updated_at: new Date(Date.now() - 864e5).toISOString() },
+    { title: 'LinkedIn post on a product launch', url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0bb', updated_at: new Date(Date.now() - 2 * 864e5).toISOString() }]));
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr);
   fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
@@ -435,7 +484,7 @@ test('a read from chat says on its report that Claude Code history is not in it'
   await o.close();
 });
 
-// Jason's read (2026-12-16): Claude read 2 chats whole and 308 by title, and every row said 1 message and no tools.
+// Beta feedback (2026-12-16): Claude read a few chats whole and the rest by title, and every row said 1 message and no tools.
 // Now Claude's quick pass counts the newest chats, the chats it reads whole get its counts, and a chat known only by its title never gets a row with numbers.
 test('a chat read counts the chats its quick pass reached, and shows no number for the rest', async () => {
   const out = path.join(root, 'out-read');
@@ -443,13 +492,13 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   fs.mkdirSync(out, { recursive: true });
   const chats = path.join(out, 'chats.json');
   const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
-  const titles = ['LinkedIn post on fundraising', 'LinkedIn post on hiring', 'LinkedIn post on pricing',
-    'Convert Notion sections to collapsible accordions', 'Build and test the Notion wiki layout', 'Notion table of contents',
+  const titles = ['LinkedIn post on a product launch', 'LinkedIn post on hiring', 'LinkedIn post on pricing',
+    'Convert wiki sections to collapsible accordions', 'Build and test the Notion wiki layout', 'Notion table of contents',
     'Board meeting agenda', 'Board update draft', 'Board deck outline', 'Recipe for dinner', 'Trip packing list', 'Gift ideas'];
   // The quick pass reached the newest six: their count of turns and the start of the first message.
   const turns = [11, 5, 5, 3, 2, 4];
   fs.writeFileSync(chats, JSON.stringify(titles.map((title, i) => Object.assign({ title,
-    url: 'https://claude.ai/chat/4851bb76-6219-41dc-9c1b-0b05c65fa0' + String(10 + i), updated_at: ago(1 + i * 7) },
+    url: 'https://claude.ai/chat/00000000-0000-4000-8000-0b05c65fa0' + String(10 + i), updated_at: ago(1 + i * 7) },
     i < 6 ? { turns: turns[i], first: 'Human: help me with ' + title.toLowerCase() } : {}))));
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, '--chats', chats], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr);
@@ -457,7 +506,7 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   fs.writeFileSync(path.join(out, 'claude.json'), JSON.stringify({
     topics: [topic('LinkedIn posts', 1, [2, 3]), topic('Notion pages', 4, [5, 6]), topic('Board work', 7, [8, 9]), topic('Home life', 10, [11, 12])],
     // Claude tags a chat it only knows by title anyway; the page keeps no number and no output for it.
-    tags: titles.map((t, i) => ({ n: i + 1, complexity: i % 2 ? 'Complex' : 'Simple', output: i >= 6 ? 'Code' : /Notion/.test(t) ? 'Documentation' : 'Social post' })),
+    tags: titles.map((t, i) => ({ n: i + 1, complexity: i % 2 ? 'Complex' : 'Simple', output: i >= 6 ? 'Code' : /Notion|wiki/.test(t) ? 'Documentation' : 'Social post' })),
     read: [{ n: 1, messages: 6, steps: 4, tools: ['web_search'] }, { n: 2, messages: 3, steps: 0, tools: [] }] }));
   const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
   assert.equal(p.status, 0, p.stderr);
@@ -510,7 +559,7 @@ test('each card copies a brief Claude can build from, with where to save it', as
   await o.close();
 });
 
-// Jason's 0.0.23 read (2026-12-15): Claude drafted skills for other work, so the requests he retyped had no draft,
+// Beta feedback on 0.0.23 (2026-12-15): Claude drafted skills for other work, so the requests the person retyped had no draft,
 // and their cards showed one line of text where the build button goes.
 test('a request retyped with no draft from Claude still gets a card that builds its skill', async () => {
   const out = path.join(root, 'out-undrafted');
@@ -529,10 +578,8 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   await o.f.click('.rail .nav[data-tab="skills"]');
   const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
   assert.equal(await typed.count(), 1, 'the retyped request has its card');
-  // The team offer is a green bar after the second skill, and the intro is icons, not paragraphs (Michael, 2026-12-18).
-  assert.equal(await o.f.locator('#skills .sk-bar').count(), 1);
-  assert.equal(await o.f.locator('#skills > :nth-child(3)').getAttribute('class'), 'sk-bar');
-  assert.equal(await o.f.locator('#skillIntro .sk-team-go').count(), 0, 'no call to action in the intro');
+  // The skills are the person's own: no team offer sits between them, and none in the intro (Michael, 2026-12-18).
+  assert.doesNotMatch(await o.f.textContent('#pane-skills'), /Book a call|Get a demo/, 'no pitch among the skills');
   for (const card of await o.f.locator('#skills .sk').all()) {
     assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
   }

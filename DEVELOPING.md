@@ -44,6 +44,22 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 - A prompt keeps the person's own words: the blocks the app wraps around them (a reminder, the artifact in view, a paste) are taken out.
 - A message the person did not type is not a prompt: the brief another session started a session with, a message between sessions, or one a script sent through the Agent SDK.
   A session with no prompt of the person's is no conversation, but its tokens count toward spend.
+- Work a program runs is set apart from the person's own: a run of a scheduled task the app marks, and a message a program sends as if the person typed it.
+  The second is spotted by its pattern: at least 6 sessions open with the same message, once numbers, dates and links are taken out, at 6 or more different times, most with no second message, and 60% of them on a clock.
+  A clock is a minute of the hour, within 6 minutes (4:05 each day, or every hour at :30), or a steady gap between runs of up to 12 hours (every 5 minutes).
+  A scheduled task says when it runs from its newest 20 runs, of which 40% must keep the clock: the app adds a fixed jitter, a Mac asleep at the hour runs it late, and a schedule can change.
+  Its days come from every run, late or not (beta feedback, 2026-12-18).
+  Each automation carries up to two `checks`, each a `kind` and one sentence (`checksOf` in `count.js`):
+  - `stopped`: it ran 3 or more times and not in 21 days, so delete it if it is done.
+  - `left`: most of its runs are in a folder where the person did none of their own work in 30 days, so turn it off if they have moved on.
+  - `model` or `costly`: it took 25% or more of what the automations spent (and at least $5), with its model when it runs on Opus.
+  A count that grew is no check, since a daily task in its first month always looks like it doubled, and only the costly ones name their model, so the same advice is never said five times (beta feedback, 2026-12-18).
+  Each session keeps the last name of the folder it ran in (`cwd`), for `left`; the page shows the checks under the automation's name, and Claude never sees them.
+  A person who types the same request often starts it at a different minute each time, or keeps talking in it, so it stays theirs.
+  A bot in one beta read (2026-12-18) started Claude Code from outside the app, so nothing marked its runs, and they were a large share of that person's conversations.
+  Runs of work a program started are no conversation: they leave the topics, days, grade, skills and phrases, and Claude never reads or tags them.
+  Their spend counts toward spend, and an automation counts toward Reuse in the grade.
+  The page's Your work tab shows the person's own work, the automated work, or both, and lists each automation with when it runs, its runs and its spend.
 - A brief the person passes on is a prompt, but not their words: a message that opens with a markdown heading and runs three lines or more, or a short line that only points Claude at a `.md` or `.txt` file ("Read ~/.claude/briefs/x.md and do it").
   It counts toward conversations and prompts, and no retyped request, task asked for again, or phrase is told from it.
 - The longest conversations are ranked by tool steps, then by the person's messages, and a chat Claude listed is never one of them.
@@ -72,11 +88,11 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   A chat has no tokens, so a chat read gets no switch, and a read with both says tokens cover Claude Code and Cowork only.
 - The count finds the work the person repeats across the whole history first: the requests that open several conversations and the tasks asked for in several.
 - Claude reads whole the three newest conversations behind each of them, and no other, up to 100,000 characters.
-  They are taken one round at a time, so each gets its newest read whole before any gets a second (Michael's history, 2026-12-17: 9 read whole, at least one for each of 6 tasks).
+  They are taken one round at a time, so each gets its newest read whole before any gets a second (beta feedback, 2026-12-17).
   Reading the newest whole as well made a chat read slow and drafted no skill.
   One conversation takes at most 12,000 characters, its first turns and its last, and Claude's reply in each turn keeps its last 1,500.
 - Every other conversation gets one line, up to 100,000 characters: its title, the person's messages, Claude's tool steps and what it wrote, and the first 120 characters of its first message.
-  So Claude sorts and tags all of a history of 400 or so, not the newest 330 by title (Michael's history, 2026-12-17: 371 conversations, every one with a line).
+  So Claude sorts and tags all of a history of 400 or so, not the newest 330 by title (beta feedback, 2026-12-17).
 - A task asked for again is a request of six words or more, typed anywhere in at least three conversations of the whole history, that does not open by approving, such as "yes" or "ok".
   Claude gets up to three examples of each of the six most asked for, up to 30,000 characters in all, so it drafts skills from how the work went rather than from titles.
   An example is the request, the end of Claude's reply, and what the person typed next.
@@ -107,7 +123,7 @@ With no change, the story shows the strongest strength, "Where you are ahead", a
   Beside it, the thinking level each conversation ran at: Max or Extra high on a Simple or Medium conversation is more than it needs, Low on a Deep one too little.
   Thinking alone makes it a change when at least 3 conversations, and 1 in 20 of those with a level, are off.
   A chat read has no model, so it shows the chats by size, and a change only when the Claude answering runs on Opus or bigger and most chats were quick.
-- **Token burn** is the share of all tokens Claude re-read from the cache in Deep sessions never compacted, from Claude Code's `compact_boundary` marks (Michael's history, 2026-12-17: 40% of tokens, 25% of what they would cost).
+- **Token burn** is the share of all tokens Claude re-read from the cache in Deep sessions never compacted, from Claude Code's `compact_boundary` marks (beta feedback, 2026-12-17).
   A chat read counts the chats that ran past 20 of the person's messages.
 - **Keeping current** shows the last 30 days' replies by model, against Anthropic's deprecations page (read 2026-12-17), and counts the conversations with prompting habits Claude Code's best practices say are no longer needed: rules in capitals, "think hard", and "keep going until done".
   Only which conversations hold a habit is kept, never the words.
