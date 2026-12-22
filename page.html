@@ -995,7 +995,7 @@ tr.pick td { background: var(--track); }
 .st-msg b { font-size: clamp(19px, 2.4vw, 30px); line-height: 1.18; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; } .st-msg em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .82; white-space: nowrap; }
 /* The badge, beside what the person already does well. */
 .st-proof { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; justify-items: start; }
-.st-proof li { display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
+.st-proof li { text-wrap: balance; display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
 .st-proof li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2F9A5C; color: #FFFFFF; font-size: 13px; font-weight: 800; }
 .st-body > .st-bdg { --s: 170px; } .st-bdg .bdg-say { display: none; }
 .st-dots { display: grid; grid-template-columns: repeat(auto-fill, 22px); gap: 6px; } .st-dots i { height: 22px; border-radius: 6px; background: var(--tint); } .st-dots i.on { background: var(--acc); }
