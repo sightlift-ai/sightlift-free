@@ -674,6 +674,23 @@ test('once Claude has answered, the greatest hit shows only for a request Claude
   assert.ok(hit({ skills: [], covered: [{ retyped: 1, skill: 'crm-notes' }] }));
 });
 
+// Michael, 2026-12-22: the order said two requests to save when the person already had a skill for one of them.
+test('a retyped request a skill already does is not counted among the ones to save', () => {
+  const day = (n) => new Date(NOW - n * 864e5 - ((n * 37) % 11) * 6 * 60e3).toISOString();
+  const ask = ['Summarize this sales call transcript into CRM notes with next steps', 'Draft the weekly update for the exec team from these notes'];
+  const r = C.finish(storeOf(ask.flatMap((t, k) => Array.from({ length: 7 - k }, (_, i) => session('c' + k + i, [human(t, day(i * (3 + k) + 1 + k))])))), NOW);
+  assert.equal(r.retyped.length, 2);
+  assert.deepEqual(C.coveredOf(r, null), {});
+  assert.deepEqual(C.coveredOf(r, { covered: [{ retyped: 2, skill: ' exec-update ' }, { retyped: 9, skill: 'x' }, { retyped: 1 }] }), { 2: 'exec-update' }, 'only a real request, with a named skill');
+  assert.deepEqual(C.coveredOf(r, { covered: [{ retyped: 2, skill: 'exec-update' }], skills: [{ retyped: 2, instructions: 'Do it.' }] }), {}, 'a draft from Claude wins');
+  const card = (a) => C.grade(r, a).cards.find((c) => c.id === 'retyped');
+  assert.equal(card({}).hero.value, '2');
+  assert.equal(card({ covered: [{ retyped: 2, skill: 'exec-update' }] }).hero.value, '1');
+  const all = card({ covered: [{ retyped: 1, skill: 'crm' }, { retyped: 2, skill: 'exec-update' }] });
+  assert.equal(all.kind, 'strength', 'nothing left to save is nothing to fix');
+  assert.equal(all.finding, '2 requests you retype, each with a skill already.');
+});
+
 test('a subagent\'s replies that carry a thinking level still count their tokens, every one', async () => {
   const store = C.newStore(), dec = new TextDecoder();
   await C.readJob(store, { kind: 'transcript', id: 's1', source: 'code', bytes: lines([human('one')]) }, dec);

@@ -186,3 +186,22 @@ With no change, the story shows the strongest strength, "Where you are ahead", a
 Hooks are not counted: the hook records in a history are mostly the desktop app's own, not ones the person set up.
 
 The build lets the page link those Anthropic pages, and only those, each opened by a click and carrying nothing from the read.
+
+## Skills to make
+
+The tab leads with one skill, the one to make first, and keeps the rest in rows that open (Michael, 2026-12-22: seven cards of the same size did not say where to start).
+`skillPlan` in page.html puts them in order: requests the person retypes, then Claude's drafts, then agents, then work the page finds by topic, the most frequent first in each.
+No work shows twice.
+A retyped request that a skill already does (`coveredOf` in count.js) leaves the list, and work found by topic is left out when half of its conversations are behind something above it.
+How you stack up reads `coveredOf` too, so its order to save retyped requests counts only the ones this tab offers.
+Orange is what the person does now, and green is what the skill does for them; each kind of row has its sticker and pattern.
+A phrase or a quoted request never stops on a small word (`phraseOf`, `quoteOf`).
+Where Claude drafted no skill for a request, the row has no phrase to say and no steps: its text has Claude read the conversations and write the skill.
+"Copy for Claude" is the one button on a skill, named for what it does.
+The four steps are icons (Michael, 2026-12-18), and a copy marks the first one done and the next one current.
+Where the browser blocks the copy, the text opens and is selected.
+Every row to make is tagged Skill or Agent, and a count is said in words, "You typed this 7 times" (Michael, 2026-12-22: "7×" was unclear).
+"Skills you already have" says how many skills the person uses regularly: each ran in the last 30 days and in the 30 days before.
+It is one closed row with the skills that ran, the scheduled tasks, the saved skills with no runs, and the requests the person still types though a skill does them.
+It opens by itself when there is no skill to make, under a line that says what makes one appear.
+The tab has no sales pitch among the skills (Michael, 2026-12-18) and no link for a teammate (Michael, 2026-12-17).

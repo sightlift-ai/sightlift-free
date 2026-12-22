@@ -677,11 +677,6 @@ tr.pick td { background: var(--track); }
 .drill .item:first-of-type { border-top: 0; }
 .chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--panel-2);
   border: 1px solid var(--border); color: var(--muted); margin-right: 4px; white-space: nowrap; }
-.sk { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1.25fr); gap: 0 14px; padding: 16px 0;
-  border-top: 1px solid var(--border); }
-.sk:first-child { border-top: 0; padding-top: 4px; }
-@media (max-width: 720px) { .sk { grid-template-columns: 1fr; } .sk-arrow { transform: rotate(90deg); justify-self: start; margin: 6px 0; } }
-.sk-side { min-width: 0; }
 .used-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-top: 12px; }
 .used-c { background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px; transition: border-color .15s, box-shadow .15s; }
 .used-c:hover { border-color: #E0892E; }
@@ -714,26 +709,7 @@ tr.pick td { background: var(--track); }
 @media (max-width: 640px) { .uc-row summary { grid-template-columns: 1fr 60px; } .uc-track { grid-column: 1 / -1; grid-row: 2; } }
 .used-b { padding: 12px 16px 16px; border-top: 1px solid var(--border); display: grid; gap: 8px; font-size: 14px; }
 .used-b p { margin: 0; }
-.sk-k { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-.sk-q { font-size: 15px; font-weight: 600; line-height: 1.4; margin: 0 0 8px; overflow-wrap: anywhere; }
-.sk-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-.sk-meta svg { flex: none; width: 64px; height: 20px; }
 .sk-titles { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
-.sk-arrow { align-self: center; font-size: 20px; color: var(--accent); text-align: center; }
-.sk-then { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; }
-.sk-say { font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.3; margin: 0 0 8px; color: var(--accent); overflow-wrap: anywhere; }
-.sk-name { font-size: 13px; margin-bottom: 6px; }
-.sk-name code { font-weight: 700; }
-.sk-steps { margin: 0 0 10px; padding-left: 20px; font-size: 12.5px; }
-.sk-steps li + li { margin-top: 3px; }
-.sk-then .btns { align-items: center; }
-.sk-what { font-size: 13.5px; line-height: 1.5; margin: 0 0 10px; color: var(--text); }
-.sk-how { margin: 0 0 12px; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--muted); }
-.sk-how li::marker { color: var(--accent); font-weight: 800; }
-.sk-peek { margin-top: 10px; font-size: 12.5px; }
-.sk-peek summary { cursor: pointer; color: var(--accent); font-weight: 700; }
-.sk-peek pre { white-space: pre-wrap; font-size: 12px; line-height: 1.5; max-height: 260px; overflow: auto; padding: 10px 12px; border-radius: 8px; }
-.sk-then pre { background: var(--panel); margin: 10px 0 0; }
 .sk-status { font-size: 12px; margin: 8px 0 0; }
 /* The opening: the composed line, every day as a square, three figures, and the one way to pass it on. */
 /* Overview: three sections in the story's colors, each one step of what SightLift does. */
@@ -745,7 +721,6 @@ tr.pick td { background: var(--track); }
 .ov.ov2 { background: #E7F4EC; color: #2B2722; border: 0; }
 .ov2 .ov-deco { width: 260px; height: 260px; right: -60px; bottom: -120px; border: 34px solid #2F9E5E; opacity: .1; }
 .ov-cards { display: grid; gap: 10px; margin: 14px 0 16px; position: relative; }
-.ov-cards .sk, .ov-cards .sk:first-child { background: rgba(255,255,255,.72); border: 0; border-radius: 16px; padding: 16px 18px; }
 .ov-cost { margin: 12px 0 0; font-size: 13.5px; position: relative; }
 .ov.ov3 { background: #EEF0FA; color: #2B2722; border: 0; }
 .ov3 .ov-deco { width: 220px; height: 220px; right: 40px; top: -150px; background: #6E7FD0; opacity: .16; }
@@ -782,8 +757,6 @@ tr.pick td { background: var(--track); }
 .ov-subs { margin: 4px 0 6px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.6); border-left: 5px solid var(--c); max-width: 640px; }
 .ov-sub { display: grid; grid-template-columns: minmax(110px, 1.2fr) 2fr auto; gap: 12px; align-items: center; font-size: 14px; padding: 4px 0; }
 .ov-sub > span:last-child { color: #6B6357; font-size: 13px; white-space: nowrap; }
-.sk-intro { background: #EEF0FA; border-radius: 12px; padding: 14px 18px; margin: 4px 0 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; }
-.sk-lede { margin: 0; flex: 1 1 220px; font-size: 16px; font-weight: 800; line-height: 1.3; }
 /* How a skill gets made, as four icons joined by arrows rather than numbered sentences (Michael, 2026-12-18). */
 .sk-flow { margin: 0; padding: 0; list-style: none; display: flex; align-items: flex-start; gap: 6px; flex: 0 1 auto; }
 .sk-flow li { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 84px; font-size: 12.5px; font-weight: 700; line-height: 1.2; text-align: center; position: relative; }
@@ -794,7 +767,7 @@ tr.pick td { background: var(--track); }
 .sk-flow li:last-child svg { stroke: #FFFFFF; stroke-width: 2.6; }
 @media (max-width: 760px) { .sk-flow li { width: 70px; } }
 /* The team offer, as a green bar between the skill cards. */
-.sk-exk { margin-top: 10px; }
+
 .ov-sub-d { margin: 0 0 8px; font-size: 14px; line-height: 1.4; color: #4A443B; max-width: 62ch; }
 .ov-sub-k { font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #6B6357; margin: 2px 0 4px; }
 .ov-sub + .ov-sub-k, .ov-sub-k + .ov-ex { margin-top: 10px; }
@@ -1295,21 +1268,75 @@ tr.pick td { background: var(--track); }
 .tip { position: fixed; z-index: 70; max-width: 280px; background: #2B2722; color: #FCF8F1; font-size: 12.5px; line-height: 1.45; font-weight: 500;
   padding: 9px 11px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); pointer-events: none; }
 /* Skills: one bubbly card a request, its detail folded away. */
-#pane-skills .sk { background: #FCF3E8; border: 0; border-radius: 18px; padding: 20px 22px; margin-bottom: 14px; }
-#pane-skills .sk:first-child { padding-top: 20px; }
-#pane-skills .sk-then { background: #FFFFFF; border-radius: 14px; padding: 16px 18px; }
-#pane-skills .sk-q { font-size: 17px; font-weight: 700; }
-.sk-count { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; margin: 0 0 10px; color: #A8590F; }
-#pane-skills .sk-say { font-size: 21px; }
-.sk-more { margin-top: 10px; }
-.sk-more > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--accent); list-style: none; }
-.sk-more > summary::-webkit-details-marker { display: none; }
-.sk-more > summary::before { content: '+'; display: inline-block; width: 16px; font-weight: 800; }
-.sk-more[open] > summary::before { content: '−'; }
-.sk-more > :not(summary) { margin-top: 8px; }
-.sk-pre { max-height: 260px; overflow: auto; font-size: 12px; background: var(--panel-2); border-radius: 8px; padding: 10px; white-space: pre-wrap; }
-#pane-skills .sk.flash { animation: skflash 2.2s ease-out; }
-@keyframes skflash { 0%, 35% { box-shadow: 0 0 0 4px #A8590F; } 100% { box-shadow: 0 0 0 0 rgba(168,89,15,0); } }
+/* Skills to make (Michael, 2026-12-22). What the person does now is orange, what the skill does for them is green.
+   Rows borrow the bands of How you stack up: a color, a sticker and a pattern for where the work was found. */
+#pane-skills { --go: #23784A; --go-t: #FFFFFF; }
+.gr-tint.k-typed { --acc: #F08A24; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='76'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M8 8h46v22H24l-9 8v-8H8z'/%3E%3Cpath d='M18 19h24'/%3E%3Cpath d='M66 40h46v22H82l-9 8v-8h-7z'/%3E%3Cpath d='M76 51h24'/%3E%3C/g%3E%3C/svg%3E"); }
+.gr-tint.k-again { --acc: #8195DE; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.5'%3E%3Ccircle cx='0' cy='24' r='18'/%3E%3Ccircle cx='30' cy='24' r='18'/%3E%3Ccircle cx='60' cy='24' r='18'/%3E%3C/g%3E%3C/svg%3E"); }
+.gr-tint.k-agent { --acc: #3BBFAD; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='96'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M18 22L62 40L104 16M62 40L46 78M62 40L112 70M46 78L112 70'/%3E%3C/g%3E%3Ccircle cx='18' cy='22' r='5'/%3E%3Ccircle cx='104' cy='16' r='5'/%3E%3Ccircle cx='46' cy='78' r='5'/%3E%3Ccircle cx='112' cy='70' r='4'/%3E%3Ccircle cx='62' cy='40' r='8'/%3E%3C/svg%3E"); }
+.gr-tint.k-have { --acc: #4BC47D; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='56'%3E%3Cg fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 16l8 8L32 8'/%3E%3Cpath d='M52 42l8 8 16-16'/%3E%3C/g%3E%3C/svg%3E"); }
+.sk-lead { position: relative; overflow: hidden; isolation: isolate; border-radius: 20px; padding: 32px 34px 26px;
+  background: radial-gradient(52% 80% at 100% 4%, rgba(75,196,125,.42), rgba(75,196,125,.12) 54%, transparent 80%), radial-gradient(48% 80% at -4% 100%, rgba(255,178,92,.55), rgba(255,178,92,.16) 54%, transparent 80%),
+    radial-gradient(34% 60% at 46% 0%, rgba(129,149,222,.2), transparent 70%), color-mix(in srgb, #F08A24 5%, var(--panel)); }
+.sk-lead::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(color-mix(in srgb, var(--text) 17%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  -webkit-mask-image: linear-gradient(240deg, #000 10%, transparent 62%); mask-image: linear-gradient(240deg, #000 10%, transparent 62%); }
+.sk-lead .gr-line { margin-bottom: 22px; }
+.sk-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px 40px; align-items: start; }
+.sk-k { font-size: 13px; font-weight: 800; color: var(--deep, var(--muted)); margin: 0 0 8px; }
+.sk-will .sk-k { color: var(--go); }
+.sk-will { background: var(--panel); border-radius: 16px; padding: 18px 20px; box-shadow: 0 14px 30px -24px rgba(43,39,34,.55); min-width: 0; }
+.sk-was { min-width: 0; }
+/* The request as a chat message, with the times it was typed as more messages behind it. */
+.sk-bub { position: relative; margin: 0 22px 34px 0; padding: 16px 18px; border-radius: 18px 18px 18px 5px; background: var(--panel); font-size: 17px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere;
+  border: 1.5px solid color-mix(in srgb, var(--acc) 45%, var(--panel));
+  box-shadow: 8px 8px 0 -1.5px color-mix(in srgb, var(--acc) 16%, var(--panel)), 8px 8px 0 0 color-mix(in srgb, var(--acc) 45%, var(--panel)), 16px 16px 0 -1.5px color-mix(in srgb, var(--acc) 26%, var(--panel)), 16px 16px 0 0 color-mix(in srgb, var(--acc) 45%, var(--panel)); }
+.sk-lead .sk-bub { font-size: 20px; padding: 20px 22px; }
+.sk-work { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.01em; text-wrap: pretty; }
+.sk-was .sk-titles { font-size: 14px; color: var(--text); }
+.sk-when { margin: 0; font-size: 14px; line-height: 1.5; } .sk-when .lnk { font-size: 14px; }
+.sk-say { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; margin: 0 0 14px; color: var(--go); overflow-wrap: anywhere; }
+.sk-lead .sk-say { font-size: clamp(21px, 2.3vw, 27px); }
+.sk-steps { margin: 0 0 14px; padding-left: 20px; font-size: 14.5px; line-height: 1.45; }
+.sk-steps li + li { margin-top: 4px; }
+.sk-steps li::marker { color: var(--go); font-weight: 800; }
+.sk-what { font-size: 14.5px; line-height: 1.5; margin: 0 0 14px; }
+.sk-will .sk-small { font-size: 13.5px; line-height: 1.45; }
+.sk-act { margin-top: 14px; }
+.sk-copy { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 10px; font-size: 15px; font-weight: 700; background: var(--go); color: var(--go-t); }
+.sk-copy svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sk-copy:hover { filter: brightness(1.08); } .sk-copy:focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+.sk-act .sk-status { font-size: 14px; line-height: 1.45; font-weight: 700; color: var(--go); margin: 10px 0 0; } .sk-act .sk-status.plain { color: var(--text); }
+.sk-peek { margin-top: 12px; font-size: 13.5px; }
+.sk-peek summary { cursor: pointer; color: var(--muted); font-weight: 700; width: fit-content; }
+.sk-peek pre { margin: 10px 0 0; font-size: 12px; line-height: 1.5; max-height: 260px; }
+.sk-next { margin: 26px 0 12px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.sk-none { margin: 0; font-size: 17px; line-height: 1.45; font-weight: 700; max-width: 62ch; }
+#pane-skills .gr-areas { margin-top: 0; } #skillHave { margin-top: 26px; }
+.gr-area.sk-row > h3 > .gr-top { grid-template-columns: 44px minmax(0, 1fr) auto 14px; padding: 15px 0; }
+.sk-t { min-width: 0; } .sk-t .gr-act { overflow-wrap: anywhere; }
+.sk-row .gr-say { color: var(--text); }
+/* The pattern keeps to the row's end, clear of its words, and leaves an open row to its two sides. */
+.gr-area.sk-row::before { width: 42%; } .gr-area.sk-row.open::before { display: none; }
+.sk-row .gr-abody { padding: 4px 0 22px 60px; }
+.sk-have { background: var(--panel); border-radius: 14px; padding: 16px 18px; } .sk-have > .sk-k { margin-top: 14px; } .sk-have > .sk-k:first-child { margin-top: 0; }
+.sk-had { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; font-size: 14.5px; line-height: 1.5; background: color-mix(in srgb, #4BC47D 13%, var(--panel)); }
+.uc-name .used-tr { white-space: normal; }
+/* In the large band the steps sit under the request, beside the skill. A copy marks the first done and rings the next. */
+.sk-lead .sk-will { grid-column: 2; grid-row: 1 / span 2; }
+.sk-lead .sk-flow { align-self: end; justify-self: start; margin-left: -14px; } .sk-lead .sk-flow li { width: 104px; font-size: 13.5px; }
+.sk-lead .sk-flow li + li::before { left: -10px; width: 20px; }
+.sk-flow li.done i { background: #2F9A5C; } .sk-flow li.done svg { stroke: #FFFFFF; } .sk-flow li.now i { box-shadow: 0 0 0 3px #8195DE; }
+@media (max-width: 860px) { .sk-body { grid-template-columns: minmax(0, 1fr); } .sk-lead .sk-will { grid-column: auto; grid-row: auto; } .sk-lead .sk-flow { margin-left: 0; } }
+@media (max-width: 760px) {
+  .sk-flow, .sk-lead .sk-flow { width: 100%; gap: 0; flex-wrap: nowrap; } .sk-flow li, .sk-lead .sk-flow li { flex: 1 1 0; width: auto; min-width: 0; flex-direction: column; gap: 6px; font-size: 12.5px; }
+  .sk-flow li + li::before, .sk-lead .sk-flow li + li::before { left: -8px; width: 16px; }
+}
+@media (max-width: 640px) {
+  .sk-lead { padding: 22px 16px 18px; } .sk-lead .sk-bub { font-size: 17px; padding: 16px 18px; } .sk-will { padding: 16px; }
+  .gr-area.sk-row > h3 > .gr-top { grid-template-columns: 40px minmax(0, 1fr) 14px; gap: 6px 12px; } .gr-area.sk-row > h3 .gr-stk { grid-row: 1; }
+  .gr-area.sk-row > h3 .gr-state { grid-column: 2; grid-row: 2; justify-self: start; } .gr-area.sk-row > h3 .gr-chev { grid-column: 3; grid-row: 1; } .sk-row > h3 .gr-top > span:empty { display: none; }
+  .gr-area.sk-row::before { opacity: .14; } .sk-row .gr-abody { padding-left: 0; } .sk-have { padding: 14px 12px; }
+}
 /* The pop-up's table, with the app's columns. */
 .dt td, .dt th { vertical-align: middle; }
 .pop-box { position: relative; }
@@ -1767,7 +1794,7 @@ em.free { font-style: normal; }
 :root[data-theme="dark"] .sf-links a, :root[data-theme="dark"] .site-foot a.sf-mail { color: var(--o-hi); text-decoration-color: rgba(245,178,107,.4); }
 :root[data-theme="dark"] .reading { background: rgba(53,48,42,.92); border-color: rgba(251,248,242,.08); }
 :root[data-theme="dark"] .ov.ov1 { background: var(--ink-o); color: var(--text); } :root[data-theme="dark"] .ov.ov2 { background: var(--ink-g); color: var(--text); }
-:root[data-theme="dark"] .ov-cards .sk { background: rgba(255,255,255,.06); }
+
 :root[data-theme="dark"] .ov.ov3 { background: var(--ink-b); color: var(--text); }
 :root[data-theme="dark"] .ov1 { --hl: var(--o-hi); --hlbg: rgba(240,138,36,.28); } :root[data-theme="dark"] .ov2 { --hl: var(--g-hi); --hlbg: rgba(47,158,94,.3); }
 :root[data-theme="dark"] .ov3 { --hl: var(--b-hi); --hlbg: rgba(110,127,208,.32); }
@@ -1776,10 +1803,10 @@ em.free { font-style: normal; }
 :root[data-theme="dark"] .ov-ex li, :root[data-theme="dark"] .ov-sub-d { color: #D9D0C2; }
 :root[data-theme="dark"] .ov-subs { background: rgba(0,0,0,.2); }
 :root[data-theme="dark"] .ov-t { background: var(--panel); color: var(--text); }
-:root[data-theme="dark"] .sk-intro { background: var(--ink-b); }
+:root[data-theme="dark"] #pane-skills { --go: var(--g-hi); --go-t: #1F1B17; }
 :root[data-theme="dark"] .used-c { background: var(--panel); } :root[data-theme="dark"] .uc-sw.now, :root[data-theme="dark"] .uc-now { background: #F5B26B; } :root[data-theme="dark"] .uc-sw.old, :root[data-theme="dark"] .uc-old { background: #7A5330; } :root[data-theme="dark"] .uc-name .used-tr.up { color: var(--g-hi); } :root[data-theme="dark"] .used-c .used-n { background: var(--ink-o2); color: var(--o-hi); }
-:root[data-theme="dark"] #pane-skills .sk { background: #33281F; } :root[data-theme="dark"] #pane-skills .sk-then { background: var(--panel); }
-:root[data-theme="dark"] .sk-count, :root[data-theme="dark"] .dt th.on .dh, :root[data-theme="dark"] .headrow .pop-ex:hover { color: var(--o-hi); }
+
+:root[data-theme="dark"] .dt th.on .dh, :root[data-theme="dark"] .headrow .pop-ex:hover { color: var(--o-hi); }
 :root[data-theme="dark"] .dt-bar::before { background: rgba(245,178,107,.16); }
 :root[data-theme="dark"] #pane-explore { --tab-bg: var(--ink-o); } :root[data-theme="dark"] #pane-skills { --tab-bg: var(--ink-g); } :root[data-theme="dark"] #shippedPart { --tab-bg: var(--ink-b); }
 :root[data-theme="dark"] .chart-ex:hover { color: var(--o-hi); }
@@ -1828,7 +1855,7 @@ em.free { font-style: normal; }
   :root:not([data-theme="light"]) .sf-links a, :root:not([data-theme="light"]) .site-foot a.sf-mail { color: var(--o-hi); text-decoration-color: rgba(245,178,107,.4); }
   :root:not([data-theme="light"]) .reading { background: rgba(53,48,42,.92); border-color: rgba(251,248,242,.08); }
   :root:not([data-theme="light"]) .ov.ov1 { background: var(--ink-o); color: var(--text); } :root:not([data-theme="light"]) .ov.ov2 { background: var(--ink-g); color: var(--text); }
-  :root:not([data-theme="light"]) .ov-cards .sk { background: rgba(255,255,255,.06); }
+  
   :root:not([data-theme="light"]) .ov.ov3 { background: var(--ink-b); color: var(--text); }
   :root:not([data-theme="light"]) .ov1 { --hl: var(--o-hi); --hlbg: rgba(240,138,36,.28); } :root:not([data-theme="light"]) .ov2 { --hl: var(--g-hi); --hlbg: rgba(47,158,94,.3); }
   :root:not([data-theme="light"]) .ov3 { --hl: var(--b-hi); --hlbg: rgba(110,127,208,.32); }
@@ -1837,10 +1864,10 @@ em.free { font-style: normal; }
   :root:not([data-theme="light"]) .ov-ex li, :root:not([data-theme="light"]) .ov-sub-d { color: #D9D0C2; }
   :root:not([data-theme="light"]) .ov-subs { background: rgba(0,0,0,.2); }
   :root:not([data-theme="light"]) .ov-t { background: var(--panel); color: var(--text); }
-  :root:not([data-theme="light"]) .sk-intro { background: var(--ink-b); }
+  :root:not([data-theme="light"]) #pane-skills { --go: var(--g-hi); --go-t: #1F1B17; }
   :root:not([data-theme="light"]) .used-c { background: var(--panel); } :root:not([data-theme="light"]) .uc-sw.now, :root:not([data-theme="light"]) .uc-now { background: #F5B26B; } :root:not([data-theme="light"]) .uc-sw.old, :root:not([data-theme="light"]) .uc-old { background: #7A5330; } :root:not([data-theme="light"]) .uc-name .used-tr.up { color: var(--g-hi); } :root:not([data-theme="light"]) .used-c .used-n { background: var(--ink-o2); color: var(--o-hi); }
-  :root:not([data-theme="light"]) #pane-skills .sk { background: #33281F; } :root:not([data-theme="light"]) #pane-skills .sk-then { background: var(--panel); }
-  :root:not([data-theme="light"]) .sk-count, :root:not([data-theme="light"]) .dt th.on .dh, :root:not([data-theme="light"]) .headrow .pop-ex:hover { color: var(--o-hi); }
+  
+  :root:not([data-theme="light"]) .dt th.on .dh, :root:not([data-theme="light"]) .headrow .pop-ex:hover { color: var(--o-hi); }
   :root:not([data-theme="light"]) .dt-bar::before { background: rgba(245,178,107,.16); }
   :root:not([data-theme="light"]) #pane-explore { --tab-bg: var(--ink-o); } :root:not([data-theme="light"]) #pane-skills { --tab-bg: var(--ink-g); } :root:not([data-theme="light"]) #shippedPart { --tab-bg: var(--ink-b); }
   :root:not([data-theme="light"]) .chart-ex:hover { color: var(--o-hi); }
@@ -2115,40 +2142,22 @@ em.free { font-style: normal; }
       <div id="gradeCards"></div>
     </div>
     <div class="pane" id="pane-skills" hidden>
-      <div class="panel" id="skillPanel" hidden>
-        <p class="sub" id="skillSub"></p>
-        <div class="sk-intro" id="skillIntro" hidden>
-          <p class="sk-lede">We learned how you work with Claude, and found where skills make you faster.</p>
-          <ol class="sk-flow" id="skillSteps">
-            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></i><span>Copy</span></li>
-            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span>Paste into Claude</span></li>
-            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></i><span>Claude writes it</span></li>
-            <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>You approve</span></li>
-          </ol>
-        </div>
-        <div id="skills"></div>
+      <div id="skillPanel" hidden>
+        <section class="sk-lead" id="skillLead"></section>
+        <p class="sk-next" id="skillNext" hidden>Then make these</p>
+        <div class="gr-stack"><div class="gr-areas" id="skills"></div></div>
         <p class="note" id="skillHow"></p>
       </div>
-      <div class="panel" id="agentPanel" hidden>
-        <h2>Agent opportunities<span class="ib" tabindex="0" role="note" aria-label="Claude drafted these agents from your conversations, and it can get them wrong. How often you did the work is counted from your history." data-tip="Claude drafted these agents from your conversations, and it can get them wrong. How often you did the work is counted from your history.">i</span></h2>
-        <p class="sub">Work that took Claude many steps, more than once. An agent does the steps on its own.</p>
-        <div id="agents"></div>
-        <p class="note" id="agentHow"></p>
-      </div>
-      <section class="ov ov2" id="skillTop" hidden></section>
-      <div class="strip" id="skillStrip"></div>
-      <div class="panel" id="schedBox" hidden>
-        <h2>Tasks that run on a schedule</h2>
-        <p class="sub">The scheduled tasks Claude ran for you, most runs first. Open one to see when it ran.</p>
-        <div class="used-grid" id="sched"></div>
-      </div>
-      <div class="panel" id="usedBox" hidden>
-        <h2>Skills you already use</h2>
-        <p class="sub">The skills Claude ran for you, most used first. Open one to see where it ran.</p>
-        <div class="uc-legend" aria-hidden="true"><span><i class="uc-sw now"></i>Last 30 days</span><span><i class="uc-sw old"></i>Earlier</span></div>
-        <div class="uc" id="used"></div>
-        <p class="note" id="savedNote"></p>
-      </div>
+      <p class="sk-none" id="skillNone" hidden>No skill to make yet. A task shows up here once you have asked Claude for it in three conversations.</p>
+      <div class="gr-stack" id="skillHave"></div>
+      <template id="skillFlow">
+      <ol class="sk-flow">
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></i><span>Copy</span></li>
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span>Paste into Claude</span></li>
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg></i><span>Claude writes it</span></li>
+        <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i><span>You approve</span></li>
+      </ol>
+      </template>
     </div>
 
     <div class="pane" id="pane-share" hidden>
@@ -3103,7 +3112,7 @@ self.onmessage = async function (ev) {
     overview: 'Counted from your Claude history, on your computer. Nothing is sent to SightLift.',
     explore: 'Claude sorted your conversations into topics, and it can get some wrong.',
     grade: 'Five dimensions of how you use Claude, each against a published benchmark where there is one.',
-    skills: 'Claude drafted these skills from your conversations, and it can get them wrong. How often you did the work is counted from your history.',
+    skills: 'How often you did the work is counted from your history. Claude drafts the skills, and it can get them wrong.',
     share: 'Pictures and text to share. Each says what of yours is on it.',
     talk: 'How SightLift helps a whole team use AI.'
   };
@@ -3395,7 +3404,6 @@ self.onmessage = async function (ev) {
       W.appendChild(item('✓', 'good', head, typeof w === 'object' ? str(w.sentence) : '', ''));
     });
     renderSkills(a);
-    renderAgents(a);
     renderGrade();
     renderTopics(topics);
     renderExplore(topics);
@@ -3423,6 +3431,22 @@ self.onmessage = async function (ev) {
     });
     return out;
   }
+  // The start of a request as a phrase to say: six words at most, never past a sentence's end,
+  // and cut back so it does not stop on a small word ("turn this sales call transcript into", 2026-12-22).
+  var SMALL_WORD = /^(a|about|an|and|as|at|by|covering|for|from|in|into|is|my|of|on|or|our|so|that|the|their|this|these|to|using|with|your)$/i;
+  function phraseOf(shown) {
+    var out = [];
+    shown.replace(/…$/, '').split(/\s+/).slice(0, 6).some(function (w) { out.push(w); return /[.,;:!?]$/.test(w); });
+    while (out.length > 2 && SMALL_WORD.test(out[out.length - 1])) out.pop();
+    return lowerLabel(out.join(' ').replace(/[.,;:!?]+$/, ''));
+  }
+  // The start of a long request as the read keeps it, cut back to a word that can end it: "next steps, owners…", not "owners, and…".
+  function quoteOf(shown) {
+    if (!/…$/.test(shown)) return shown;
+    var w = shown.replace(/…$/, '').split(/\s+/).filter(Boolean);
+    while (w.length > 2 && SMALL_WORD.test(w[w.length - 1])) w.pop();
+    return w.join(' ').replace(/[.,;:!?]+$/, '') + '…';
+  }
   function skillsOf(a) {
     var raw = list(a && a.skills), R = list(result && result.retyped), T = list(result && result.tasks);
     if (!raw.length && a && a.skill && typeof a.skill === 'object') raw = [a.skill];
@@ -3430,8 +3454,8 @@ self.onmessage = async function (ev) {
     // the request in the person's own words, kept so a few words do it instead of retyping it.
     if (!raw.length) raw = R.map(function (re, i) {
       if (re.conversations < 3 || !re.shown) return null;
-      var say = re.shown.replace(/…$/, '').split(/\s+/).slice(0, 6).join(' ').replace(/[.,;:]+$/, '');
-      return { retyped: i + 1, name: say, say: say.toLowerCase(), description: 'Use when I ask to ' + say.toLowerCase() + '.',
+      var say = phraseOf(re.shown);
+      return { byPage: true, retyped: i + 1, name: say, say: say, description: 'Use when I ask to ' + say + '.',
         instructions: 'I ask for this often. Each time, do what this request says, the way I wrote it:\n\n"' + re.shown + '"\n\n' +
           '1. Use what I give you in the message: the file, the notes, the person, the date.\n2. Ask me only for what is missing.\n' +
           '3. Keep the format the same every time, so I can use it without editing.' };
@@ -3450,7 +3474,7 @@ self.onmessage = async function (ev) {
       var desc = str(sk.description, 400);
       var text = '---\nname: ' + name + '\ndescription: "' + desc.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"\n---\n\n' +
         String(sk.instructions).trim() + '\n';
-      return { name: name, desc: desc, say: str(sk.say, 120).replace(/^["“]|["”]$/g, ''), from: from, re: re, k: re ? k : 0,
+      return { byPage: !!sk.byPage, name: name, desc: desc, say: str(sk.say, 120).replace(/^["“]|["”]$/g, ''), from: from, re: re, k: re ? k : 0,
         count: tk ? Math.max(tk.conversations, from.length) : 0,
         text: text, body: String(sk.instructions).trim(), steps: stepsOf(sk.instructions) };
     }).filter(Boolean);
@@ -3503,17 +3527,6 @@ self.onmessage = async function (ev) {
         '',
         'The skill drafts and hands its work back to me. It never sends anything for me.']).join('\n');
   }
-  function askButton(t) {
-    var label = 'Build it in your Claude', b = el('button', 'btn', label);
-    b.type = 'button';
-    b.addEventListener('click', function () {
-      copyOut(skillAsk(t), function (ok) {
-        b.textContent = ok ? '✓ Copied. Now paste it into Claude' : 'Copy failed. Try again';
-        setTimeout(function () { b.textContent = label; }, 5000);
-      });
-    });
-    return b;
-  }
   function daysSpan(days) {
     var a = days[0], b = days[days.length - 1], years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
     return a === b ? 'on ' + day(a, years) : day(a, years) + ' to ' + day(b, years);
@@ -3524,75 +3537,6 @@ self.onmessage = async function (ev) {
     b.addEventListener('click', function () { drill({ ns: ns, label: label }); });
     b.dataset.opens = cap(label) + ': ' + plural(list(ns).length, 'conversation', 'conversations');
     return b;
-  }
-  // One request or task: what the person does now on the left, the skill that does it on the right.
-  // A folded "More" that holds a card's detail, so the card shows only the request and the skill.
-  function moreBox(label) {
-    var m = el('details', 'sk-more');
-    m.appendChild(el('summary', null, label));
-    return m;
-  }
-  function skillCard(re, d, coveredBy) {
-    var box = el('div', 'sk'), now = el('div', 'sk-side'), then = el('div', 'sk-side sk-then');
-    if (d) box.dataset.name = d.name;
-    if (re) {
-      now.appendChild(el('div', 'sk-k', 'You type'));
-      now.appendChild(el('p', 'sk-q', '“' + re.shown + '”'));
-      now.appendChild(el('p', 'sk-count', plural(re.conversations, 'time', 'times')));
-      var by = {}, meta = el('div', 'sk-meta'), m1 = moreBox('When you typed it');
-      re.days.forEach(function (k) { by[k] = (by[k] || 0) + 1; });
-      meta.appendChild(spark(weekly(by, 12, result.span.to)));
-      meta.appendChild(el('span', null, daysSpan(re.days) + ', about ' + plural(re.words, 'word', 'words') + ' each time'));
-      m1.appendChild(meta);
-      if (re.titles.length) m1.appendChild(seeThem(re.titles, 'the request you retype'));
-      now.appendChild(m1);
-    } else {
-      now.appendChild(el('div', 'sk-k', 'You asked for this'));
-      // A task found across the whole history counts every conversation it came up in, listed here or older.
-      now.appendChild(el('p', 'sk-count', d.count ? 'In ' + plural(d.count, 'conversation', 'conversations') : plural(d.from.length, 'time', 'times')));
-      if (d.from.length) {
-        var m2 = moreBox('Where'), ul = el('ul', 'sk-titles');
-        d.from.slice(0, 3).forEach(function (n) { var x = rows[n - 1]; ul.appendChild(el('li', null, x.title + ', ' + day(x.last))); });
-        m2.appendChild(ul);
-        m2.appendChild(seeThem(d.from, d.name));
-        now.appendChild(m2);
-      }
-    }
-    box.appendChild(now);
-    var arrow = el('div', 'sk-arrow', '→');
-    arrow.setAttribute('aria-hidden', 'true');
-    box.appendChild(arrow);
-    if (d) {
-      then.appendChild(el('div', 'sk-k', d.say ? 'Say instead' : 'Skill to make'));
-      if (d.say) then.appendChild(el('p', 'sk-say', '“' + d.say + '”'));
-      saveButtons(then, d, 'skill', true);
-      var m3 = moreBox('What the skill would do'), nm = el('div', 'sk-name');
-      nm.appendChild(el('code', null, d.name));
-      if (d.desc) nm.appendChild(el('span', 'sub', ' ' + d.desc));
-      m3.appendChild(nm);
-      if (d.steps.length) {
-        var ol = el('ol', 'sk-steps');
-        d.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); });
-        m3.appendChild(ol);
-      }
-      var whole = el('pre', 'sk-pre', d.text);
-      var wb = moreBox('The draft Claude starts from');
-      wb.appendChild(whole);
-      m3.appendChild(wb);
-      then.appendChild(m3);
-    } else if (coveredBy) {
-      then.appendChild(el('div', 'sk-k', 'You have a skill for this'));
-      then.appendChild(el('p', 'sk-say', C.taskName(coveredBy)));
-      var cv = el('p', 'sk-name');
-      cv.appendChild(el('code', 'sk-file', fileOf(coveredBy)));
-      then.appendChild(cv);
-      then.appendChild(el('p', 'sub', 'It does the same task. Ask for it by name, and it runs.'));
-    } else {
-      // No draft from Claude and no skill that covers it: the same build step a repeated task's card has.
-      askSide(then, { label: re.shown.replace(/…$/, ''), ns: re.titles, count: re.conversations, typed: true }, 'A skill for this request');
-    }
-    box.appendChild(then);
-    return box;
   }
   // ---- Get more from Claude ----
   // Five parts of how the person works with Claude, from count.js's grade: each a chart, a finding, one next step, and the page it is judged by.
@@ -4058,76 +4002,220 @@ self.onmessage = async function (ev) {
     }
     return W;
   }
-  function renderSkills(a) {
-    var R = list(result.retyped), drafts = skillsOf(a), used = list(result.skillsUsed), S = $('skills'), byK = {}, cov = {};
+  // ---- Skills to make ----
+  // One large band holds the skill to make first, above closed rows (Michael, 2026-12-22, who picked it over one list with its first row open).
+  // The stickers say where a row came from: a request typed again, work done again, work Claude took many steps on, and what already runs.
+  var SK_ICON = {
+    typed: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5',
+    again: 'M17 2l3 3-3 3 M4 11V9a4 4 0 0 1 4-4h12 M7 22l-3-3 3-3 M20 13v2a4 4 0 0 1-4 4H4',
+    agent: 'M5 9h14v10H5z M12 9V5 M10 5h4 M9 13v2 M15 13v2',
+    have: 'M5 12.5l4.5 4.5L19 7.5'
+  };
+  // The work worth a skill, the one to make first at the top, and the requests a skill the person has already does.
+  // Requests typed again lead, since the person's own words are the surest sign, then Claude's drafts, then agents, then work the page found by topic.
+  // The same work never shows twice (Michael, 2026-12-22): work found by topic is left out when half its conversations are behind something above it.
+  function skillPlan(a) {
+    var R = list(result.retyped), drafts = skillsOf(a), have = C.coveredOf(result, a), byK = {}, make = [], had = [], taken = {};
+    var take = function (ns) { list(ns).forEach(function (n) { taken[n] = true; }); };
     drafts.forEach(function (d) { if (d.k && !byK[d.k]) byK[d.k] = d; });
-    list(a && a.covered).forEach(function (c) {
-      var k = Number(c && c.retyped), skill = str(c && c.skill, 80);
-      if (k >= 1 && k <= R.length && skill && !byK[k]) cov[k] = skill;
+    R.forEach(function (re, i) {
+      // A draft the page made has no steps from the person's own work, so its row has Claude read the conversations and write the skill instead.
+      var d = byK[i + 1] && !byK[i + 1].byPage ? byK[i + 1] : null;
+      take(re.titles);
+      if (!d && have[i + 1]) { had.push({ re: re, skill: have[i + 1] }); return; }
+      make.push({ kind: 'typed', turn: 0, n: re.conversations, d: d, ns: re.titles, re: re, quote: quoteOf(re.shown), days: re.days, name: 'the request you retype', say: d ? d.say : '',
+        ask: d ? buildAsk(d, 'skill') : skillAsk({ label: quoteOf(re.shown), ns: re.titles, count: re.conversations, typed: true }) });
     });
-    S.textContent = '';
-    R.forEach(function (re, i) { S.appendChild(skillCard(re, byK[i + 1], cov[i + 1])); });
-    drafts.forEach(function (d) { if (byK[d.k] !== d) S.appendChild(skillCard(null, d)); });
-    // The work repeated most that no skill covers yet, each with the sentence that has Claude write its skill.
-    var tasks = repeatedTasks().slice(0, Math.max(0, 3 - drafts.length));
-    tasks.forEach(function (t) { S.appendChild(taskCard(t)); });
-    $('skillIntro').hidden = !S.childNodes.length;
-    // The copy-and-paste steps sit above the cards whenever one of them builds from a copied ask.
-    $('skillSteps').hidden = !tasks.length && !R.some(function (re, i) { return !byK[i + 1] && !cov[i + 1]; });
-    var U = $('used'), years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
-    U.textContent = '';
-    var most = Math.max.apply(null, used.map(function (u) { return u.runs; }).concat([1]));
-    // A bar chart reads longest first: most runs in all, then most in the last 30 days.
-    used.slice().sort(function (x, y) { return y.runs - x.runs || y.last30 - x.last30; })
-      .forEach(function (u) { U.appendChild(usedCard(u, years, most)); });
+    drafts.forEach(function (d) {
+      take(d.from);
+      if (byK[d.k] === d) return;
+      make.push({ kind: 'again', turn: 1, n: d.count || d.from.length, d: d, ns: d.from, name: C.taskName(d.name), say: d.say, ask: buildAsk(d, 'skill') });
+    });
+    agentsOf(a).forEach(function (d) {
+      take(d.from);
+      make.push({ kind: 'agent', turn: 2, n: d.from.length, d: d, ns: d.from, name: C.taskName(d.name), say: d.say, ask: buildAsk(d, 'agent') });
+    });
+    repeatedTasks(50).filter(function (t) { return t.ns.filter(function (n) { return taken[n]; }).length * 2 < t.ns.length; })
+      .slice(0, Math.max(0, 3 - drafts.length))
+      .forEach(function (t) { make.push({ kind: 'again', turn: 3, n: t.ns.length, d: null, ns: t.ns, name: t.label, say: '', ask: skillAsk(t) }); });
+    make.sort(function (x, y) { return x.turn - y.turn || y.n - x.n; });
+    return { make: make, had: had };
+  }
+  // The one button on a skill: it copies what Claude needs, and says so (Michael, 2026-12-22: "Build it in your Claude" did not say it copies).
+  // Where the browser blocks the copy, the text opens and is selected, so there is always a way on.
+  function copyPart(it) {
+    var W = el('div', 'sk-act'), b = el('button', 'btn sk-copy'), st = el('p', 'sk-status'), pk = el('details', 'sk-peek'), pre = el('pre', null, it.ask);
+    b.type = 'button';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+    b.appendChild(el('span', null, 'Copy for Claude'));
+    st.hidden = true;
+    st.setAttribute('role', 'status');
+    pk.appendChild(el('summary', null, 'See what you will paste'));
+    pk.appendChild(pre);
+    b.addEventListener('click', function () {
+      copyOut(it.ask, function (ok) {
+        st.hidden = false;
+        st.classList.toggle('plain', !ok);
+        st.textContent = !ok ? 'Your browser blocked the copy. The text is selected below, so copy it from there.'
+          : it.kind === 'agent' ? 'Copied. Paste it into Claude. Claude Code saves it as an agent, and any other Claude saves it as a skill.'
+          : 'Copied. Paste it into Claude, and Claude writes the skill with you.';
+        document.querySelectorAll('#skillLead .sk-flow li').forEach(function (li, i) { li.className = !ok || i > 1 ? '' : i ? 'now' : 'done'; });
+        if (ok) return;
+        pk.open = true;
+        var range = document.createRange(), sel = window.getSelection();
+        range.selectNodeContents(pre);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+    });
+    W.appendChild(b);
+    W.appendChild(st);
+    W.appendChild(pk);
+    return W;
+  }
+  // What the person does now beside what the skill does for them. The lead says the short phrase here; a row's own title says it.
+  function skillBody(it, lead) {
+    var B = el('div', 'sk-body gr-tint k-' + it.kind), L = el('div', 'sk-was'), W = el('div', 'sk-will'), d = it.d;
+    // A row's title already names work that has no short phrase yet, so its body goes straight to the conversations.
+    var named = !lead && it.kind !== 'agent' && !it.say;
+    L.appendChild(el('div', 'sk-k', named ? 'Your conversations' : it.kind === 'typed' ? (lead ? 'You typed this ' + plural(it.n, 'time', 'times') : 'Your request') : it.kind === 'agent' ? 'You do this by hand' : 'You keep asking for'));
+    // The request as a message, with more like it stacked behind. Its count is in words above it, since "7×" did not say what it counted (Michael, 2026-12-22).
+    if (it.kind === 'typed' && !named) L.appendChild(el('p', 'sk-bub', '“' + it.quote + '”'));
+    else if (!named) L.appendChild(el('p', 'sk-work', it.kind === 'agent' && d.problem ? d.problem : it.name));
+    if (it.kind !== 'typed') {
+      var ul = el('ul', 'sk-titles');
+      examples(it.ns, 3).forEach(function (t) { ul.appendChild(el('li', null, t)); });
+      L.appendChild(ul);
+    }
+    var wh = el('p', 'sk-when', it.kind === 'typed' ? cap(daysSpan(it.days)) + '. ' : !lead ? ''
+      : it.kind === 'agent' ? plural(it.n, 'time', 'times') + '. ' : 'In ' + plural(it.n, 'conversation', 'conversations') + '. ');
+    if (list(it.ns).length) wh.appendChild(seeThem(it.ns, it.name));
+    L.appendChild(wh);
+    if (lead) {
+      W.appendChild(el('div', 'sk-k', it.say ? 'Say instead' : 'Skill to make'));
+      W.appendChild(el('p', 'sk-say', it.say ? '“' + it.say + '”' : it.kind === 'typed' ? 'A skill for this request' : 'A skill for your ' + lowerLabel(it.name)));
+    }
+    if (d && d.steps.length) {
+      W.appendChild(el('div', 'sk-k', it.kind === 'agent' ? 'What the agent does' : 'What the skill does'));
+      var ol = el('ol', 'sk-steps');
+      d.steps.slice(0, 6).forEach(function (t) { ol.appendChild(el('li', null, t)); });
+      W.appendChild(ol);
+    } else W.appendChild(el('p', 'sk-what', d && d.desc ? d.desc : 'Claude reads those conversations, keeps the steps you repeat, and shows you the skill before it saves it.'));
+    if (it.kind === 'agent') {
+      [['It works when ', d.success.join('; ') + '.', d.success.length], ['Check: ', d.risks, d.risks]].forEach(function (r) {
+        if (!r[2]) return;
+        var s = el('p', 'sk-small');
+        s.appendChild(el('b', null, r[0]));
+        s.appendChild(document.createTextNode(r[1]));
+        W.appendChild(s);
+      });
+      W.appendChild(el('p', 'sk-small', 'An agent is a helper that Claude Code hands the whole job to.'));
+    }
+    W.appendChild(copyPart(it));
+    B.appendChild(L);
+    B.appendChild(W);
+    return B;
+  }
+  // A row that opens: its sticker, what it is, the count behind it, and a pill where there is something to say.
+  function openRow(kind, title, sub, pill, body, open) {
+    var R = el('section', 'gr-area gr-tint sk-row k-' + kind), H = el('h3'), b = el('button', 'gr-top'), T = el('span', 'sk-t'), S = el('span', 'gr-stk md'), A = el('div', 'gr-abody');
+    b.type = 'button';
+    S.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + SK_ICON[kind] + '"/></svg></i>';
+    T.appendChild(el('span', 'gr-act', title));
+    T.appendChild(el('span', 'gr-say', sub));
+    b.appendChild(S);
+    b.appendChild(T);
+    b.appendChild(pill || el('span'));
+    b.insertAdjacentHTML('beforeend', '<svg class="gr-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    var set = function (on) { R.classList.toggle('open', on); b.setAttribute('aria-expanded', String(on)); A.hidden = !on; };
+    b.addEventListener('click', function () { set(A.hidden); });
+    A.appendChild(body);
+    H.appendChild(b);
+    R.appendChild(H);
+    R.appendChild(A);
+    set(!!open);
+    return R;
+  }
+  function skillRow(it) {
+    var sub = it.kind === 'typed' ? 'You typed this ' + (it.say ? 'request ' : '') + plural(it.n, 'time', 'times')
+      : it.kind === 'agent' ? 'Claude worked through this ' + plural(it.n, 'time', 'times')
+      : (it.d ? 'You asked for this in ' : 'You worked on this in ') + plural(it.n, 'conversation', 'conversations');
+    // Each row says which it is, a skill or an agent (Michael, 2026-12-22).
+    var pill = el('span', 'gr-state', it.kind === 'agent' ? 'Agent' : 'Skill');
+    return openRow(it.kind, it.say ? '“' + it.say + '”' : it.kind === 'typed' ? '“' + it.quote + '”' : it.name, sub, pill, skillBody(it), false);
+  }
+  // Why this one comes first, said only as far as the counts back it.
+  function leadLine(it) {
+    if (it.kind === 'agent') return 'Start with this agent.';
+    if (it.kind !== 'typed') return 'Start with this skill.';
+    var others = list(result.retyped).filter(function (re) { return re !== it.re; });
+    return others.length && others.every(function (re) { return re.conversations < it.n; }) ? 'Start with the request you type most.' : 'Start with a request you keep typing.';
+  }
+  function renderSkills(a) {
+    var plan = skillPlan(a), make = plan.make, S = $('skills'), L = $('skillLead'), H = $('skillHave');
+    var have = haveRow(plan.had, !make.length);
+    S.textContent = L.textContent = H.textContent = '';
+    if (make.length) {
+      var lead = skillBody(make[0], true);
+      // The four steps are icons, not numbered sentences (Michael, 2026-12-18), and they mark how far a copy has got.
+      lead.appendChild($('skillFlow').content.cloneNode(true));
+      L.appendChild(el('h2', 'gr-line', leadLine(make[0])));
+      L.appendChild(lead);
+      make.slice(1).forEach(function (it) { S.appendChild(skillRow(it)); });
+    }
+    $('skillNext').hidden = make.length < 2;
+    $('skillPanel').hidden = !make.length;
+    $('skillNone').hidden = !!make.length;
+    if (have) H.appendChild(have);
+    $('skillHow').textContent = list(a && a.skills).length && filledPage ? 'Claude also offers these in the conversation where you ran this. Nothing is saved until you say so.' : '';
+    railShow('skills', !!make.length || !!have);
+  }
+  // What already runs for the person, once, in one row (Michael, 2026-12-22): their skills, their scheduled tasks, and the requests they still type
+  // though a skill does the same work.
+  function haveRow(had, open) {
+    var used = list(result.skillsUsed).slice().sort(function (x, y) { return y.runs - x.runs || y.last30 - x.last30; }), sched = list(result.scheduled);
     // Skills the person saved that did not run in this history, by name, so the list of what they keep is whole.
     var ran = {};
-    used.forEach(function (u) { ran[String(u.name).replace(/^[a-z0-9-]+:/i, '').toLowerCase()] = 1; });
+    used.forEach(function (u) { ran[fileOf(u.name).toLowerCase()] = 1; });
     var idle = list(result.savedSkills).filter(function (s) { return !s.plugin && !ran[String(s.name).toLowerCase()]; });
-    $('savedNote').textContent = idle.length ? 'Also saved, with no runs here: ' + idle.map(function (s) { return C.taskName(s.name) + ' (' + fileOf(s.name) + ')'; }).join(', ') + '.' : '';
-    $('usedBox').hidden = !used.length && !idle.length;
-    var sched = list(result.scheduled), SC = $('sched');
-    SC.textContent = '';
-    sched.forEach(function (t) { SC.appendChild(schedCard(t, years)); });
-    $('schedBox').hidden = !sched.length;
-    $('skillPanel').hidden = !S.childNodes.length;
-    say('skillSub', '');
-    $('skillHow').textContent = drafts.length && filledPage ? 'Claude also offers these in the conversation where you ran this. Nothing is saved until you say so.' : '';
+    if (!used.length && !sched.length && !idle.length && !had.length) return null;
+    var years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
+    var B = el('div', 'sk-have');
+    had.forEach(function (h) {
+      var p = el('p', 'sk-had');
+      p.appendChild(el('b', null, 'You typed “' + quoteOf(h.re.shown) + '” ' + plural(h.re.conversations, 'time', 'times') + '.'));
+      p.appendChild(document.createTextNode(' You have a skill for this. Ask for '));
+      p.appendChild(el('code', 'sk-file', fileOf(h.skill)));
+      p.appendChild(document.createTextNode(' by name, and it runs. '));
+      if (h.re.titles.length) p.appendChild(seeThem(h.re.titles, 'the request you retype'));
+      B.appendChild(p);
+    });
+    if (used.length) {
+      if (sched.length) B.appendChild(el('div', 'sk-k', 'Skills'));
+      B.insertAdjacentHTML('beforeend', '<div class="uc-legend" aria-hidden="true"><span><i class="uc-sw now"></i>Last 30 days</span><span><i class="uc-sw old"></i>Earlier</span></div>');
+      // A bar chart reads longest first: most runs in all, then most in the last 30 days.
+      var U = el('div', 'uc'), most = Math.max.apply(null, used.map(function (u) { return u.runs; }).concat([1]));
+      used.forEach(function (u) { U.appendChild(usedCard(u, years, most)); });
+      B.appendChild(U);
+    }
+    if (idle.length) B.appendChild(el('p', 'note', (used.length ? 'Also saved, with no runs here: ' : 'Saved, with no runs here: ') + idle.map(function (s) { return C.taskName(s.name) + ' (' + fileOf(s.name) + ')'; }).join(', ') + '.'));
+    if (sched.length) {
+      B.appendChild(el('div', 'sk-k', 'Scheduled tasks'));
+      var G = el('div', 'used-grid');
+      sched.forEach(function (t) { G.appendChild(schedCard(t, years)); });
+      B.appendChild(G);
+    }
+    // How many skills the person uses regularly, in place of runs and a request they still type (Michael, 2026-12-22).
+    // Regularly is a run in the last 30 days and one in the 30 days before; with none, the line says what the counts do back.
+    var often = used.filter(function (u) { return u.last30 && u.prior30; }).length, lately = used.filter(function (u) { return u.last30; }).length;
+    var uses = often ? 'You use ' + plural(often, 'skill', 'skills') + ' regularly' : lately ? 'You used ' + plural(lately, 'skill', 'skills') + ' in the last 30 days'
+      : used.length ? 'You used ' + plural(used.length, 'skill', 'skills') + ', none in the last 30 days' : '';
+    var runsFor = sched.length ? plural(sched.length, 'scheduled task', 'scheduled tasks') : '';
+    return openRow('have', !used.length && sched.length ? 'Tasks that already run for you' : sched.length ? 'Skills and tasks that already run for you' : 'Skills you already have',
+      [uses, runsFor].filter(Boolean).join(', and ') || (idle.length ? plural(idle.length, 'skill', 'skills') + ' saved, with no runs here' : 'Ask for one by name, and it runs'),
+      null, B, open);
   }
 
-  function taskCard(t) {
-    var box = el('div', 'sk'), now = el('div', 'sk-side'), then = el('div', 'sk-side sk-then');
-    now.appendChild(el('div', 'sk-k', 'Your repeated work'));
-    now.appendChild(el('p', 'sk-q', t.label));
-    now.appendChild(el('p', 'sk-count', plural(t.ns.length, 'conversation', 'conversations')));
-    var ul = el('ul', 'sk-titles');
-    examples(t.ns, 3).forEach(function (x) { ul.appendChild(el('li', null, x)); });
-    now.appendChild(el('div', 'sk-k sk-exk', 'Example conversations'));
-    now.appendChild(ul);
-    now.appendChild(seeThem(t.ns, lowerLabel(t.label)));
-    box.appendChild(now);
-    var arrow = el('div', 'sk-arrow', '→');
-    arrow.setAttribute('aria-hidden', 'true');
-    box.appendChild(arrow);
-    askSide(then, t, 'A skill for your ' + lowerLabel(t.label));
-    box.appendChild(then);
-    return box;
-  }
-  // A card's right side when the page has no draft: the skill to make, the build button, and what gets pasted.
-  // The skill builder has no teammate link (Michael, 2026-12-17): a card builds the person's own skill.
-  function askSide(then, t, say) {
-    then.appendChild(el('div', 'sk-k', 'Skill to make'));
-    then.appendChild(el('p', 'sk-say', say));
-    // What a skill is and how one is made sits once above the cards, so each card says only its own step.
-    then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
-    var b = el('div', 'btns');
-    b.appendChild(askButton(t));
-    then.appendChild(b);
-    var peek = el('details', 'sk-peek'), ps = el('summary', null, 'See what you will paste');
-    peek.appendChild(ps);
-    peek.appendChild(el('pre', null, skillAsk(t)));
-    then.appendChild(peek);
-  }
   // A scheduled task, as a card that opens to what it does, how often and when it ran, and its spend at list prices.
   function schedCard(t, years) {
     var c = el('details', 'used-c'), sm = el('summary');
@@ -6605,18 +6693,6 @@ self.onmessage = async function (ev) {
   });
 
   // ---- What you got done, and the next move ----
-  // Opens the Skills page at one skill or agent, opens its card, and marks it for a moment.
-  function openSkill(name) {
-    showTab('skills');
-    var card = document.querySelector('#pane-skills .sk[data-name="' + name + '"]');
-    if (!card) return;
-    var more = card.querySelector('.sk-then > details');
-    if (more) more.open = true;
-    card.scrollIntoView({ block: 'center' });
-    card.classList.remove('flash');
-    void card.offsetWidth;
-    card.classList.add('flash');
-  }
   // A card's small chart, drawn as the map's is: one bar of every item, a tip on each block on hover, and the biggest as chips.
   // A block or a chip opens the conversations behind it.
   function miniStack(items, chips) {
@@ -6739,14 +6815,9 @@ self.onmessage = async function (ev) {
       M.appendChild(headline(el('h2', 'ov-h'), nMade ? ['Make ', [plural(nMade, kinds[0], kinds[1])], ' from your own work.']
         : tied ? ['Your most common repeat work is ', [lowerLabel(tks[0].label)], ' and ', [lowerLabel(tks[1].label)], '.']
         : ['Your most common repeat work is ', [lowerLabel(tks[0].label)], '.']));
-      // The first skill and the first agent, each as the card the Skills and agents tab draws, so the thing to do is on the first screen.
-      var R0 = list(result.retyped), firsts = sks.slice(0, 1).map(function (d) { return skillCard(d.k ? R0[d.k - 1] : null, d); })
-        .concat(ags.slice(0, 1).map(agentCard));
-      if (firsts.length) {
-        var F = el('div', 'ov-cards');
-        firsts.forEach(function (c) { F.appendChild(c); });
-        M.appendChild(F);
-      }
+      // The first thing to make, as Skills to make shows it, so the thing to do is on the first screen.
+      var first = skillPlan(a).make.filter(function (x) { return x.d; })[0];
+      if (first) { var F = el('div', 'ov-cards'); F.appendChild(skillBody(first, true)); M.appendChild(F); }
       if (tks.length) {
         M.appendChild(miniStack(tks.map(function (t, i) {
           return { label: t.label, n: t.ns.length, color: colorOfNs(t.ns, i), chip: plural(t.ns.length, 'time', 'times'),
@@ -6769,7 +6840,7 @@ self.onmessage = async function (ev) {
       }
       // The skills made for the person, or the ones ready to make, in one line under the chart.
       var made2 = sks.concat(ags), line = el('p', 'ov-p ov-ready');
-      if (firsts.length) {
+      if (first) {
         // The cards above already name what to make.
       } else if (made2.length) {
         line.appendChild(el('b', null, plural(made2.length, sks.length && ags.length ? 'skill or agent' : ags.length ? 'agent' : 'skill',
@@ -6780,7 +6851,7 @@ self.onmessage = async function (ev) {
         line.appendChild(document.createTextNode(', for your ' + listWords(ready.map(function (t) { return lowerLabel(t.label); })) + '.'));
       }
       if (line.childNodes.length) M.appendChild(line);
-      var all = el('button', 'lnk ov-go', nMade > firsts.length ? 'See all ' + plural(nMade, kinds[0], kinds[1]) + ' →' : 'See your skill opportunities and the skills you use →');
+      var all = el('button', 'lnk ov-go', nMade > (first ? 1 : 0) ? 'See all ' + plural(nMade, kinds[0], kinds[1]) + ' →' : 'See your skill opportunities and the skills you use →');
       all.type = 'button';
       all.dataset.go = 'skills';
       M.appendChild(all);
@@ -7005,8 +7076,7 @@ self.onmessage = async function (ev) {
         success: list(ag.success).map(function (x) { return str(x, 120); }).filter(Boolean).slice(0, 3) };
     }).filter(Boolean);
   }
-  // The buttons under a skill or an agent: save it, copy it, or read it whole.
-  // One filled button saves it. The same skill, as a message, is what a teammate can use without running anything.
+  // The same skill, as a message a teammate can use without running anything.
   function teamMessage(d, kind) {
     return C.teammateMessage({ name: d.name, say: d.say, desc: d.desc, body: d.body, tools: d.tools, retyped: d.re ? d.re.conversations : 0, from: d.from.length }, kind);
   }
@@ -7041,149 +7111,6 @@ self.onmessage = async function (ev) {
       'The ' + kind + ':',
       '',
       d.text.trim()]).join('\n');
-  }
-  // The buttons under a skill or an agent: build it in the person's own Claude, and read it whole.
-  // The same copy works in the conversation that ran the read and in any other.
-  function saveButtons(then, d, kind, brief) {
-    then.appendChild(el('p', 'sk-what', 'Copy it, paste it into Claude, and Claude builds it with you.'));
-    var btns = el('div', 'btns'), make = el('button', 'btn', 'Build it in your Claude');
-    var whole = el('button', 'lnk', 'See the whole ' + kind), pre = el('pre', null, d.text), status = el('p', 'sk-status');
-    make.type = whole.type = 'button';
-    pre.hidden = status.hidden = true;
-    status.setAttribute('role', 'status');
-    btns.appendChild(make);
-    if (!brief) btns.appendChild(whole);
-    then.appendChild(btns);
-    then.appendChild(status);
-    then.appendChild(pre);
-    make.addEventListener('click', function () {
-      copyOut(buildAsk(d, kind), function (ok) {
-        status.hidden = false;
-        status.classList.toggle('plain', !ok);
-        status.textContent = !ok ? 'Copy failed. Try again.'
-          : 'Copied: the ' + kind + ', the conversations it came from, and how to build it. Paste it into Claude' +
-            (kind === 'agent' ? '. In Claude Code it saves as an agent; elsewhere, as a skill.' : ', and Claude saves it as a skill once you say it is right.');
-      });
-    });
-    whole.addEventListener('click', function () { pre.hidden = !pre.hidden; whole.textContent = pre.hidden ? 'See the whole ' + kind : 'Hide the ' + kind; });
-  }
-  function agentCard(d) {
-    var box = el('div', 'sk'), now = el('div', 'sk-side'), then = el('div', 'sk-side sk-then');
-    box.dataset.name = d.name;
-    now.appendChild(el('div', 'sk-k', 'Claude worked through this'));
-    now.appendChild(el('p', 'sk-count', plural(d.from.length, 'time', 'times')));
-    if (d.problem) now.appendChild(el('p', 'sk-q', d.problem));
-    var mw = moreBox('Where'), ul = el('ul', 'sk-titles');
-    d.from.slice(0, 3).forEach(function (n) {
-      var x = rows[n - 1];
-      ul.appendChild(el('li', null, x.title + ', ' + (x.steps ? plural(x.steps, 'step', 'steps') : day(x.last))));
-    });
-    mw.appendChild(ul);
-    mw.appendChild(seeThem(d.from, d.name));
-    now.appendChild(mw);
-    box.appendChild(now);
-    var arrow = el('div', 'sk-arrow', '→');
-    arrow.setAttribute('aria-hidden', 'true');
-    box.appendChild(arrow);
-    then.appendChild(el('div', 'sk-k', d.say ? 'Say instead' : 'Agent to make'));
-    if (d.say) then.appendChild(el('p', 'sk-say', '“' + d.say + '”'));
-    saveButtons(then, d, 'agent', true);
-    var mo = moreBox('What the agent would do'), nm = el('div', 'sk-name');
-    nm.appendChild(el('code', null, d.name));
-    if (d.desc) nm.appendChild(el('span', 'sub', ' ' + d.desc));
-    mo.appendChild(nm);
-    if (d.steps.length) {
-      var ol = el('ol', 'sk-steps');
-      d.steps.forEach(function (t) { ol.appendChild(el('li', null, t)); });
-      mo.appendChild(ol);
-    }
-    if (d.tools.length) {
-      var tl = el('div', 'tools');
-      d.tools.forEach(function (t) { tl.appendChild(el('span', 'chip', t)); });
-      mo.appendChild(tl);
-    }
-    if (d.success.length) {
-      var ok = el('p', 'sk-small');
-      ok.appendChild(el('b', null, 'It works when '));
-      ok.appendChild(document.createTextNode(d.success.join('; ') + '.'));
-      mo.appendChild(ok);
-    }
-    if (d.risks) {
-      var rk = el('p', 'sk-small');
-      rk.appendChild(el('b', null, 'Check: '));
-      rk.appendChild(document.createTextNode(d.risks));
-      mo.appendChild(rk);
-    }
-    var wb = moreBox('The whole agent');
-    wb.appendChild(el('pre', 'sk-pre', d.text));
-    mo.appendChild(wb);
-    then.appendChild(mo);
-    box.appendChild(then);
-    return box;
-  }
-  function renderAgents(a) {
-    var ds = agentsOf(a), A = $('agents');
-    A.textContent = '';
-    ds.forEach(function (d) { A.appendChild(agentCard(d)); });
-    $('agentPanel').hidden = !ds.length;
-    $('agentHow').textContent = !ds.length ? '' : filledPage
-      ? 'An agent is a helper Claude Code hands the whole job to. Nothing is saved until you say so.'
-      : 'An agent is a helper Claude Code hands the whole job to. Claude makes each agent with you, and saves it only once you say it is right.';
-    var used = list(result.skillsUsed), drafts = skillsOf(a), K = $('skillStrip');
-    K.textContent = '';
-    if (skillTop(used, list(result.scheduled).filter(function (t) { return t.runs; }))) {
-      railShow('skills', true);
-      return;
-    }
-    var last30 = used.reduce(function (t, u) { return t + u.last30; }, 0), prior = used.reduce(function (t, u) { return t + u.prior30; }, 0);
-    if (used.length) {
-      cell(K, 'Skill runs', num(last30), '', 'in the last 30 days' + (prior ? ', ' + (last30 >= prior ? '▲ ' + num(last30 - prior) : '▼ ' + num(prior - last30)) + ' on the 30 before' : ''));
-      cell(K, 'Skills you ran', num(used.length), '', 'since ' + day(result.span.from, true));
-    }
-    if (list(result.retyped).length) cell(K, 'Requests you retype', num(result.retyped.length), '', 'each typed to start six or more conversations');
-    if (drafts.length + ds.length) cell(K, drafts.length && ds.length ? 'Skill and agent opportunities' : ds.length ? 'Agent opportunities' : 'Skill opportunities', num(drafts.length + ds.length), '', listWords([drafts.length ? plural(drafts.length, 'skill', 'skills') : '',
-      ds.length ? plural(ds.length, 'agent', 'agents') : ''].filter(Boolean)) + ' to make from your work');
-    railShow('skills', !$('skillPanel').hidden || !$('agentPanel').hidden || !$('schedBox').hidden || !$('usedBox').hidden);
-  }
-
-  // The top of Skills and agents: what ran, as one bar of every skill and scheduled task by runs, each opening in place.
-  function skillTop(used, sched) {
-    var T = $('skillTop');
-    T.textContent = '';
-    T.hidden = !used.length && !sched.length;
-    if (T.hidden) return false;
-    var runs = function (xs) { return xs.reduce(function (t, x) { return t + x.runs; }, 0); };
-    var last30 = used.concat(sched).reduce(function (t, x) { return t + x.last30; }, 0), prior = used.concat(sched).reduce(function (t, x) { return t + x.prior30; }, 0);
-    T.appendChild(el('i', 'ov-deco'));
-    T.appendChild(el('div', 'ov-k', 'Your skills and scheduled tasks'));
-    var parts = [];
-    if (used.length) parts.push(plural(used.length, 'skill', 'skills') + ' ran ' + plural(runs(used), 'time', 'times'));
-    if (sched.length) parts.push(plural(sched.length, 'scheduled task', 'scheduled tasks') + ' ran ' + plural(runs(sched), 'time', 'times'));
-    T.appendChild(headline(el('h2', 'ov-h'), ['Your ', [parts[0]]].concat(parts[1] ? [', and your ' + parts[1]] : []).concat(['.'])));
-    T.appendChild(el('p', 'ov-p ov-ready', num(last30) + ' of those runs were in the last 30 days' +
-      (prior ? ', ' + (last30 >= prior ? 'up from ' : 'down from ') + num(prior) + ' in the 30 before.' : '.')));
-    var years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
-    var items = used.map(function (u) { return { u: u, kind: 'skill' }; }).concat(sched.map(function (t) { return { u: t, kind: 'task' }; }))
-      .sort(function (a, b) { return b.u.runs - a.u.runs; }).slice(0, 10).map(function (x, i) {
-        var u = x.u, nm = C.taskName(u.name);
-        return { label: nm, n: u.runs, color: OUTPUT_COLORS[i % OUTPUT_COLORS.length], chip: plural(u.runs, 'run', 'runs'),
-          tipN: (x.kind === 'task' ? 'A scheduled task, ' : 'A skill, ') + plural(u.runs, 'run', 'runs'), lines: x.kind === 'skill' ? examples(u.titles, 4) : [],
-          detail: function (det) {
-            if (x.kind === 'skill') { var fn = el('p', 'ov-sub-d'); fn.appendChild(el('code', 'sk-file', fileOf(u.name))); det.appendChild(fn); }
-            if (u.description) det.appendChild(el('p', 'ov-sub-d', u.description));
-            det.appendChild(el('div', 'ov-sub-k', 'Your runs'));
-            detailRows(det, [['Last 30 days', u.last30], ['The 30 before', u.prior30]], ['run', 'runs']);
-            det.appendChild(el('p', 'ov-sub-d', (x.kind === 'task' ? 'First ran ' + day(u.first, years) + ', last ran ' : 'Last used ') + day(u.last, years) + '.'));
-            if (x.kind === 'skill' && list(u.titles).length) {
-              detailTitles(det, u.titles);
-              var bt = el('div', 'ov-sub-go');
-              bt.appendChild(detailOpen(u.titles, nm));
-              det.appendChild(bt);
-            }
-          } };
-      });
-    T.appendChild(miniStack(items, 5));
-    return true;
   }
   // ---- The overview's cards: one to each place with something new ----
   // ---- Putting it together ----
