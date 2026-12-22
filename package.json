@@ -18,6 +18,7 @@
   "files": [
     "cli.mjs",
     "count.js",
+    "connectors.js",
     "INSTRUCTIONS.md",
     "SKILL.md",
     "dist/page.html",
@@ -31,6 +32,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "connectors": "node connectors.mjs",
     "test": "node --test",
     "e2e": "node --test --test-concurrency=1 e2e/*.e2e.mjs"
   },

@@ -27,7 +27,10 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
-createRequire(import.meta.url)('./count.js');
+// The connectors a read can suggest, then the count that reads the list.
+const require = createRequire(import.meta.url);
+require('./connectors.js');
+require('./count.js');
 const C = globalThis.SLCount;
 const SKIP = new Set(C.SKIP_DIRS);
 function fail(message) {
@@ -199,7 +202,7 @@ async function count(flags, paths) {
 // Claude's answer is checked for its shape, so a slip shows as a message rather than a broken page.
 function checkClaude(c) {
   if (!c || typeof c !== 'object' || !Array.isArray(c.topics)) return 'it has no "topics" list';
-  for (const k of ['tags', 'wins', 'skills', 'covered', 'agents', 'moments', 'questions']) {
+  for (const k of ['tags', 'wins', 'skills', 'covered', 'agents', 'connect', 'moments', 'questions']) {
     if (c[k] != null && !Array.isArray(c[k])) return `"${k}" is not a list`;
   }
   return '';
@@ -219,6 +222,15 @@ function page(flags) {
     // Tags come as short lines, which the page reads as the objects they stand for.
     if (Array.isArray(c.tags)) c.tags = C.expandTags(c.tags);
     filled.claude = c;
+  }
+  // Every connector the person has is told to Claude, so it suggests none of them, and stays off the page, which a person may pass on.
+  // Claude's own suggestions are checked against it here, while it is still at hand.
+  if (filled.read && filled.read.connect) {
+    const have = filled.read.connect.have || [];
+    if (filled.claude && Array.isArray(filled.claude.connect)) {
+      filled.claude.connect = filled.claude.connect.filter((x) => x && !have.some((h) => C.sameTool(h, x.tool)));
+    }
+    delete filled.read.connect.have;
   }
   const template = fs.readFileSync(path.join(here, 'dist', 'page.html'), 'utf8');
   // The read goes inside a script tag, so nothing in a title can close the tag.
