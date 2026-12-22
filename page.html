@@ -12,7 +12,7 @@
      reads it on their own computer with lines on where the files go,
      then opens the read as an app, on the skills and agents to make first; the story plays from a button.
    Story: full screen, one moment a screen in SightLift's colors, moving on only when the person clicks, taps, or presses an arrow key; each moment copies as text or a picture.
-     It is short: the work, what it made, the commits, one moment, the one change that cuts spend, and the skill to make.
+     It is short: the work, the phrases the person keeps typing, one moment, their badge, the one thing to change, and how they stack up.
    Layout: one column, 720px at most, until the read opens as an app: a bar of four places and the story across the top,
      a drawer under 768px, and Talk to SightLift at the top right of every place. Overview, in one column: one sentence, the days as squares,
      two or three counts, the one skill to save next, what got done, and the topics. Your work, as the app's Data tab draws it,
@@ -955,7 +955,7 @@ tr.pick td { background: var(--track); }
   .st-dims .gr-over-t { padding: 8px; gap: 4px; }
   .st-dims .gr-over-t .gr-stk, .st-dims .gr-over-seg { display: none; }
   .st-dims .gr-over-x b { font-size: 11.5px; letter-spacing: -.01em; hyphens: auto; }
-  .st-dims .gr-over-x .gr-pill { font-size: 11px; padding: 2px 6px; }
+  .st-dims .gr-over-x .gr-pill { font-size: 10.5px; letter-spacing: -.01em; padding: 2px 0; gap: 3px; background: none; } .st-dims .gr-over-x .gr-pill .gi.badge { width: 14px; height: 14px; }
   .st-dims .gr-over-tag { top: -9px; right: 4px; font-size: 10px; padding: 2px 7px; }
 }
 .st-line { font-size: clamp(15px, 2vw, 20px); margin-top: 18px; opacity: .92; text-wrap: balance; }
@@ -982,17 +982,35 @@ tr.pick td { background: var(--track); }
 .st-hero.word { font-size: clamp(60px, 11vw, 140px); letter-spacing: -.035em; line-height: 1; margin-bottom: .3em; }
 .st-hero .qm { font-size: .55em; color: var(--kick); vertical-align: .55em; margin: 0 .04em; letter-spacing: 0; }
 /* A word's descenders (the y in "yes") need the room a number's digits do not. */
-.st-hero.sm { font-size: clamp(56px, 8vw, 96px); }
-.st-list { display: grid; gap: 12px; margin-top: 22px; max-width: 640px; }
-.st-li { display: grid; gap: 5px; }
-.st-li-t { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 17px; }
-.st-li-t b { font-weight: 800; } .st-li-t em { font-style: normal; font-weight: 800; color: var(--kick); }
-.st-li-bar { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 12%, transparent); position: relative; overflow: hidden; }
-.st-li-bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; background: var(--acc); }
-.st-body.in .st-li-bar::after { animation: li-grow .9s cubic-bezier(.2,.7,.2,1) calc(.6s + var(--q) * .15s) forwards; }
-@keyframes li-grow { to { width: var(--w); } }
-.st-li small { font-size: 13.5px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (prefers-reduced-motion: reduce) { .st-li-bar::after { width: var(--w); } }
+/* The topics, each a circle as big as its share. Its words are sized from the map (cqw), so they fit at any width. */
+.st-map { position: relative; aspect-ratio: var(--ar); container-type: inline-size; }
+.st-orb { position: absolute; box-sizing: border-box; border-radius: 50%; display: grid; grid-template-columns: 82%; place-content: center; justify-items: center; gap: 2px; text-align: center; color: #2B2722;
+  background: radial-gradient(circle at 32% 26%, color-mix(in srgb, #FFFFFF 38%, var(--c)), var(--c) 58%); border: 4px solid #FFFFFF; box-shadow: 0 14px 24px -16px rgba(43,39,34,.6); }
+.st-orb b { font-size: min(17px, calc(var(--fs) * 1cqw)); line-height: 1.1; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.st-orb em { font-style: normal; font-size: min(26px, calc(var(--ps) * 1cqw)); line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+/* The phrases, each as the message it was. */
+.st-said { display: grid; gap: 14px; margin-top: 26px; justify-items: start; }
+.st-msg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; max-width: 100%; padding: 14px 24px; border-radius: 26px 26px 26px 7px; background: #F9B66E; color: #2B2722; box-shadow: 0 14px 24px -18px rgba(43,39,34,.55); }
+.st-msg:nth-child(2) { background: #B4C1F1; margin-left: 9%; border-radius: 26px 26px 7px 26px; } .st-msg:nth-child(3) { background: #97DDD2; margin-left: 3%; }
+.st-msg b { font-size: clamp(19px, 2.4vw, 30px); line-height: 1.18; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; } .st-msg em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .82; white-space: nowrap; }
+/* The badge, beside what the person already does well. */
+.st-proof { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; justify-items: start; }
+.st-proof li { display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
+.st-proof li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2F9A5C; color: #FFFFFF; font-size: 13px; font-weight: 800; }
+.st-body > .st-bdg { --s: 170px; } .st-bdg .bdg-say { display: none; }
+.st-dots { display: grid; grid-template-columns: repeat(auto-fill, 22px); gap: 6px; } .st-dots i { height: 22px; border-radius: 6px; background: var(--tint); } .st-dots i.on { background: var(--acc); }
+@media (min-width: 900px) {
+  .st-body.wide { max-width: 1040px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: min(480px, 58vh); padding-right: 50%; }
+  .st-body.wide > .st-map, .st-body.wide > .st-bdg { position: absolute; top: 50%; right: 0; translate: 0 -50%; }
+  .st-body.wide > .st-map { width: min(47%, calc(58vh * var(--ar)), var(--mw)); } .st-body.wide > .st-bdg { --s: min(400px, 50vh); right: 3%; }
+  /* The heading keeps to its half on one line, however many digits it has. */
+  .st-body.wide > .st-big { font-size: min(62px, calc(min(980px, 80vw) / var(--len))); white-space: nowrap; }
+}
+@media (max-width: 899px) {
+  .st-map { width: min(100%, calc(33vh * var(--ar)), var(--mw)); margin: 20px auto 0; } .st-orb { border-width: 3px; }
+  .st-body:has(.st-bdg) { display: flex; flex-direction: column; align-items: flex-start; } .st-bdg { order: -1; align-self: center; margin-bottom: 18px; }
+  .st-msg { padding: 12px 18px; } .st-msg:nth-child(2) { margin-left: 6%; } .st-msg:nth-child(3) { margin-left: 0; }
+}
 .st-week { display: flex; align-items: flex-end; gap: 10px; height: 96px; margin-top: 22px; }
 .st-wd { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 6px; height: 100%; width: 30px; }
 .st-wd i { align-self: end; width: 100%; height: var(--h); border-radius: 6px 6px 3px 3px; background: color-mix(in srgb, var(--acc) 28%, transparent);
@@ -1006,16 +1024,6 @@ tr.pick td { background: var(--track); }
 .st-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .st-facts span { font-size: 15px; font-weight: 700; padding: 7px 13px; border-radius: 999px; background: var(--tint);
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
-.st-float { position: absolute; inset: 0; }
-.st-chip { position: absolute; display: inline-flex; align-items: baseline; gap: 7px; padding: 7px 12px; border-radius: 999px; white-space: nowrap;
-  font-size: 12.5px; color: #2B2722; background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
-  opacity: 0; animation: chip-in .9s cubic-bezier(.2,.7,.2,1) var(--d) forwards, chip-bob var(--f) ease-in-out calc(var(--d) + .9s) infinite alternate; }
-.st-chip.big { font-size: 14px; padding: 7px 13px; }
-.st-chip b { font-weight: 700; } .st-chip em { font-style: normal; font-weight: 800; opacity: .75; }
-@keyframes chip-in { from { opacity: 0; transform: translateY(6px); } to { opacity: .5; transform: none; } }
-@keyframes chip-bob { from { opacity: .5; transform: none; } to { opacity: .5; transform: translate(3px, -5px); } }
-@media (max-width: 700px) { .st-chip:not(.big) { display: none; } .st-chip { font-size: 11.5px; } }
-@media (prefers-reduced-motion: reduce) { .st-chip { animation: none; opacity: .55; } }
 .st-sub { font-size: clamp(22px, 3.4vw, 38px); font-weight: 700; letter-spacing: -.015em; line-height: 1.15; max-width: 24ch; }
 @media (min-width: 700px) { .st-sub.one { max-width: none; white-space: nowrap; } }
 .st-deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: var(--acc); }
@@ -1029,6 +1037,8 @@ tr.pick td { background: var(--track); }
 .st-stk svg { width: 54%; height: 54%; fill: none; stroke: #2B2722; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes stk-bob { to { transform: translateY(-8px) rotate(-6deg); } }
 @media (max-width: 700px) { .st-stk { width: 64px; top: -30px; } }
+/* Beside the topics the sticker sits at the foot, clear of the label and the circles. */
+.st-body.wide > .st-stk { left: auto; right: 0; top: auto; bottom: -8px; }
 @media (prefers-reduced-motion: reduce) { .st-stk i { animation: none; } }
 /* The band along the bottom: SightLift's blocks rising in ink, a few lit in the accent, and the ring mark cropped at the right. */
 .st-band { position: absolute; left: 0; right: 0; bottom: 0; height: var(--band); display: block; color: #2B2722; opacity: .13; }
@@ -1094,7 +1104,6 @@ tr.pick td { background: var(--track); }
 /* A screen's words, figures, and charts are there at once, and the story waits for the person to move on:
    moving on by itself, it left people pressing the back arrow to finish reading (beta feedback, 2026-12-16). */
 .st-body > *, .st-body.in > *, .st-sq i, .st-body.in .st-sq i, .st-wd i, .st-body.in .st-wd i { animation: none; opacity: 1; transform: none; }
-.st-li-bar::after, .st-body.in .st-li-bar::after { animation: none; width: var(--w); }
 @keyframes st-pop { to { transform: none; opacity: 1; } }
 .st-foot { position: relative; z-index: 2; padding: 10px 18px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 92px; }
 .st-acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -3853,23 +3862,14 @@ self.onmessage = async function (ev) {
     B.addEventListener('click', function () { badgeAt = ownBadge(); showTab('share'); });
     return B;
   }
-  // How the person stacks up, in plain counts: how many of the five areas are working well, then the one thing to do next.
+  // How the person stacks up, in plain counts: how many of the five areas are working well.
   // "1 of 5 spot on" left people asking 1 of 5 what, and a verdict read as a grade (Michael, 2026-12-21), so the line names the areas and judges nothing.
-  // The next step is the first thing to do on the tab (count.js, todos), so the story and the report name the same one (Michael, 2026-12-22).
-  function stackWords(dims, me, todos) {
-    var n = dims.length, good = dims.filter(function (d) { return !d.fix; }).length;
-    var td = todos && todos[0] && todos[0].kind === 'change' ? todos[0] : null, nx = td ? dims.filter(function (d) { return d.name === td.dim; })[0] : null;
-    var areas = 'areas of how ' + (me ? 'I' : 'you') + ' use Claude';
-    var count = good === n ? 'All ' + n + ' ' + areas + ' are working well.'
-      : good ? good + ' of ' + n + ' ' + areas + (good === 1 ? ' is' : ' are') + ' working well.'
-      : 'Each of the ' + n + ' ' + areas + ' has something to try.';
-    var step = td && td.act;
-    var next = !nx ? 'Your report shows what works in each one.'
-      : 'Next up, ' + nx.name + ': ' + (step ? step.charAt(0).toLowerCase() + step.slice(1) : nx.line.toLowerCase() + '.');
-    return { count: count, next: next, nx: nx };
+  // It is in the person's voice where they share it.
+  function overLine(dims, me) {
+    var n = dims.length, good = dims.filter(function (d) { return !d.fix; }).length, use = ' of how ' + (me ? 'I' : 'you') + ' use Claude', areas = ' areas' + use;
+    if (good === n) return n === 1 ? 'One area' + use + ' is working well.' : (n === 2 ? 'Both' : 'All ' + n) + areas + ' are working well.';
+    return good ? good + ' of ' + n + areas + (good === 1 ? ' is' : ' are') + ' working well.' : 'Each of the ' + n + areas + ' has something to try.';
   }
-  // The one line, in the person's voice where they share it.
-  function overLine(dims, me) { return stackWords(dims, me).count; }
 
 
   // The five dimensions as tiles, for the story's last screen: each one's state and its checks as a strip of marks (Michael, 2026-12-18).
@@ -5833,6 +5833,7 @@ self.onmessage = async function (ev) {
   function momentsNow() { return result ? C.moments(result, answer, { topic: topTopic }) : []; }
   // Each slide says what of the person's is on it, so they know before they send it.
   var COUNTS_NOTE = 'It shows counts from your history. Nothing you wrote is on it.';
+  var BADGE_NOTE = 'Your badge is counted from your history. Nothing you wrote is on it.';
   var MOMENT_NOTES = {
     counts: COUNTS_NOTE,
     topic: 'It names the topic Claude gave most of your conversations. Nothing you wrote is on it.',
@@ -5842,9 +5843,9 @@ self.onmessage = async function (ev) {
   function slideNote(s) {
     var x = s.x || {}, m = s.kind === 'moment' ? s.m : x.card && x.card.kind === 'moment' ? x.card.m : null;
     if (m) return MOMENT_NOTES[m.from] || COUNTS_NOTE;
-    if (x.id === 'skill') return 'Claude named this skill from your conversations. Read it before you share it.';
-    if (x.id === 'phrases') return 'It quotes words you typed. Read it before you share it.';
-    if (x.list) return 'It shows the titles of some of your conversations. Read it before you share it.';
+    if (x.badge) return BADGE_NOTE;
+    if (x.said) return 'It quotes words you typed. Read it before you share it.';
+    if (x.map) return 'It names the topics Claude gave your conversations. Read them before you share it.';
     return COUNTS_NOTE;
   }
   // The slides are the story's own screens, in its order, and the PDF holds the same ones.
@@ -5983,7 +5984,7 @@ self.onmessage = async function (ev) {
     var fan = [0, slideAt || Math.floor(n / 2), n - 1].filter(function (i, k, all) { return all.indexOf(i) === k; });
     fan.forEach(function (i, k) { var cv = el('canvas'); cv.dataset.i = i; cv.style.setProperty('--i', k - (fan.length - 1) / 2); F.appendChild(cv); });
     $('pdfSub').textContent = n === 1 ? 'The slide above, as a PDF.' : 'All ' + n + ' slides above, in one PDF.';
-    $('pdfNote').textContent = slides.some(function (s) { return slideNote(s) !== COUNTS_NOTE; }) ? 'Some show words from your conversations. Read them before you share it.' : '';
+    $('pdfNote').textContent = slides.some(function (s) { return [COUNTS_NOTE, BADGE_NOTE].indexOf(slideNote(s)) < 0; }) ? 'Some show words from your conversations. Read them before you share it.' : '';
     say('pdfStatus', '');
     showSlide();
     function small(cv, pic) {
@@ -6166,11 +6167,10 @@ self.onmessage = async function (ev) {
     });
   }
   // The story as other people get it, in Show your team and the PDF. What the person should change is theirs to act on, so its screen stays behind,
-  // and How you stack up shows only the areas working well, or stays behind too when none is. The skill's screen drops the line that points to the report.
+  // and How you stack up shows only the areas working well, or stays behind too when none is.
   function sharedStory() {
     return storySlides().map(function (x) {
       if (x.private || (x.end && !x.stack)) return null;
-      if (x.id === 'skill') return Object.assign({}, x, { line: '' });
       if (!x.stack) return x;
       var good = workingWell(x.dims);
       return good.length ? Object.assign({}, x, { line: '', next: '', dims: good }) : null;
@@ -6225,56 +6225,38 @@ self.onmessage = async function (ev) {
   // A screen moves on by itself, holds while a finger or the pointer rests on it, and steps with a tap, the arrows, or a swipe.
   var story = [], storyAt = 0, storyOpen = false, holdT = 0, storyPaused = false, storyBack = 'explore';
   var TOUCH = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-  function workSlides() {
-    var out = [], total = rows.length || 1, years = result.span.from.slice(0, 4) !== result.span.to.slice(0, 4);
-    var tp = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic').slice(0, 4);
-    if (tp.length >= 2) {
-      out.push({ kicker: 'What you work on most', hero: pct(tp[0][1], total) + '%', big: 'of your conversations were ' + lowerLabel(tp[0][0]), id: 'work', tone: 2,
-        list: tp.map(function (t) {
-          var sb = countBy(rows.filter(function (x) { return x.topic === t[0] && x.sub && x.sub !== t[0] && !GENERAL_SUB.test(x.sub); }), 'sub').slice(0, 3).map(function (q) { return q[0]; });
-          var ex = examples(rows.filter(function (x) { return x.topic === t[0]; }).map(function (x) { return x.n; }), 2);
-          return { label: t[0], share: t[1] / tp[0][1], note: pct(t[1], total) + '%', small: (sb.length ? sb : ex).join(' · ') };
-        }) });
-    }
-    var dl = delivered().slice(0, 4);
-    if (dl.length >= 2) {
-      out.push({ kicker: 'What you made most', hero: num(dl[0].n), big: outWords(dl[0].key, dl[0].n) + ', with Claude', id: 'made', tone: 4,
-        list: dl.map(function (o) {
-          return { label: num(o.n) + ' ' + outWords(o.key, o.n), share: o.n / dl[0].n, note: '', small: examples(o.ns, 2).join(' · ') };
-        }) });
-    }
-    return out;
-  }
-  // Up to three phrases the person typed in three or more conversations each, as bars; none when fewer than two.
+  // The topics Claude gave the conversations, each with its count, the biggest first.
+  function namedTopics() { return countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic'); }
+  // Up to three phrases the person typed in three or more conversations each, drawn as the messages they were; none when fewer than two.
+  // A phrase is a habit of speech, such as "one more thing" or "make it shorter", not work to hand over, so it pitches no skill (Michael, 2026-12-21).
   function phraseSlide() {
     var ps = (result.phrases || []).filter(function (p) { return p.conversations >= 3; }).slice(0, 3);
     if (ps.length < 2) return null;
     return { kicker: 'In your own words', big: 'Phrases you keep typing', id: 'phrases', tone: 1,
-      // A phrase is a habit of speech, such as "one more thing" or "make it shorter", not work to hand over, so the line pitches no skill (Michael, 2026-12-21).
-      line: 'The words you reach for most, across all your conversations.',
-      list: ps.map(function (p) {
-        return { label: '“' + p.shown + '”', share: p.conversations / ps[0].conversations, note: plural(p.conversations, 'conversation', 'conversations') };
-      }) };
+      said: ps.map(function (p) { return { text: p.shown, note: 'in ' + plural(p.conversations, 'conversation', 'conversations') }; }) };
+  }
+  // The person's badge, with up to three things they already do well: the first sentence of each of its checks on track.
+  function badgeSlide() {
+    var g = C.grade(result, answer), b = g.badge;
+    if (!b) return null;
+    var does = g.cards.filter(function (c) { return c.dim === b.dim && c.kind === 'strength' && c.good; }).slice(0, 3)
+      .map(function (c) { return c.good.split(/(?<=\.) /)[0].replace(/\.$/, ''); });
+    return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, does: does, tone: Number(badgeLook(b.dim).tone.slice(1)), id: 'badge', card: { kind: 'badge' } };
   }
   function storySlides() {
     var r = result, out = [], s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4);
-    var tps = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic'),
-      sbs = countBy(rows.filter(function (x) { return x.sub && !isOther(x.topic) && !isOther(x.sub); }), 'sub');
+    var tps = namedTopics();
     // A chat Claude read whole adds the messages it counted; a read with no messages counted says nothing about them.
     var typedN = r.prompts + rows.reduce(function (n, x) { return n + (x.read && !x.counted ? x.prompts : 0); }, 0);
     var facts = typedN ? [plural(typedN, 'message', 'messages') + ' typed'] : [];
-    if (tps.length) facts.push(plural(tps.length, 'topic', 'topics'));
-    if (sbs.length > tps.length) facts.push(plural(sbs.length, 'kind of task', 'kinds of task'));
     facts.push(plural(r.activeDays, 'day', 'days') + ' with Claude');
     out.push({ kicker: example ? 'An example, from a made-up history' : 'Your work with AI', id: 'intro', facts: facts,
-      big: plural(r.conversations, 'conversation', 'conversations') + '', line: 'Mapped since ' + day(s.from, years) + '. Here are the moments.' });
-    // Then the detail of the work: what the person works on most, each topic with its kinds of task,
-    // and what they made most, each kind of output with the titles of the conversations that made it.
-    // Not every reader is a numbers person (beta feedback, 2026-12-17): the story keeps one figure about the work, and What you made stays in the report.
-    var detail = workSlides().filter(function (d) { return d.id !== 'made'; });
-    detail.forEach(function (d) { out.push(d); });
-    // A short story, from what people said they valued in the beta: the work, what it made, the commits when Claude Code is in the read,
-    // the one moment that made people laugh, the one change that cuts spend, and the skill to make.
+      big: plural(r.conversations, 'conversation', 'conversations'), map: tps.length ? tps.slice(0, 6) : null,
+      // The topic that leads gets a sentence of its own, so its name keeps its capitals. A tie names none.
+      line: 'Since ' + day(s.from, years) + '.' + (tps.length < 2 ? '' : tps[0][1] > tps[1][1] ? ' ' + tps[0][0] + ' came up most.' : ' These came up most.') });
+    // A short story, from what people said they valued in the beta: the work, their own phrases, the one moment that made people laugh,
+    // a badge for what they do well, the one thing to change, and how they stack up. Each screen makes one point (Michael, 2026-12-22).
+    // Not every reader is a numbers person (beta feedback, 2026-12-17), so the topics are one picture and the other counts stay in the report.
     // Share offers the story's screens, so the moments cut here leave Share too.
     var all = momentsNow(), at = 0;
     function moment(id) {
@@ -6290,13 +6272,13 @@ self.onmessage = async function (ev) {
     if (ph) out.push(ph);
     // One moment, the one that made people laugh; commits and the other counts stay in the report (beta feedback, 2026-12-17).
     moment('thanks');
-    // The one change the grade puts first, or where the person is ahead, from "Get more from Claude"; the old spend screen when the grade has neither.
-    var gs = gradeSlide() || costSlide();
+    // The badge names what the person does well before the story names what to change. Beta readers asked for a type of their own (2026-12-18).
+    var bs = badgeSlide();
+    if (bs) out.push(bs);
+    // The first thing to do on How you stack up. With nothing to change the badge has said what goes well, so only a read with no badge shows
+    // where the person is ahead, or the old spend screen when the grade has neither.
+    var gs = gradeSlide(!!bs) || (bs ? null : costSlide());
     if (gs) out.push(gs);
-    // The last screen names the skill to make, and says the report shows how.
-    var sk = skillsOf(answer)[0];
-    if (sk) out.push({ kicker: 'The skill you need', big: sk.say ? 'A skill for “' + sk.say + '”' : 'A skill called ' + sk.name,
-      line: '(Keep going. Your report shows how to make it.)', tone: 4, id: 'skill' });
     // The last screen is How you stack up, the perspective beta readers asked for (2026-12-17), and it leads into the report, which opens on it,
     // where each area says what works and what to do first (Michael, 2026-12-21: the pitch box gave way to it).
     var st = stackSlide();
@@ -6331,7 +6313,7 @@ self.onmessage = async function (ev) {
     });
     return L.concat(['', 'From SightLift Free, which read my own Claude history in my own account: ' + C.SITE]).join('\n');
   }
-  // The grade's screen draws its number: a share as one long bar, a weekday as twelve squares, a comparison as two bars.
+  // The grade's screen draws its number: a share as one long bar, a few conversations as lit blocks, a weekday as twelve squares, a comparison as two bars.
   function storyArt(a) {
     var W = el('div', 'st-art');
     if (a.type === 'meter') {
@@ -6340,6 +6322,12 @@ self.onmessage = async function (ev) {
       M.appendChild(i);
       W.appendChild(M);
       if (a.label) W.appendChild(el('small', null, a.label));
+    } else if (a.type === 'dots') {
+      // A block a conversation, sixty at most; past that each block stands for an equal share, and at least one is lit.
+      var Dt = el('div', 'st-dots'), many = Math.min(60, a.of), on = Math.max(1, Math.round(a.lit * many / a.of)), step = many % 23 ? 23 : 1;
+      for (var z = 0; z < many; z++) Dt.appendChild(el('i', (z * step + 17) % many < on ? 'on' : null));
+      W.appendChild(Dt);
+      W.appendChild(el('small', null, a.label));
     } else if (a.type === 'strip') {
       var S = el('div', 'st-strip');
       for (var k = 0; k < 12; k++) { var q = el('i', k < a.filled ? 'on' : null); q.style.setProperty('--q', k); S.appendChild(q); }
@@ -6360,24 +6348,57 @@ self.onmessage = async function (ev) {
     return W;
   }
   // A change is the person's to act on, not to post: its screen stays out of Share and the story's text. A strength can go in both.
-  function gradeSlide() {
-    var g = C.grade(result, answer), c = g.top, change = true;
-    if (!c) { c = g.best; change = false; }
+  function gradeSlide(badged) {
+    var g = C.grade(result, answer), change = !!g.top, c = g.top || (badged ? null : g.best);
     if (!c) return null;
     return { kicker: change ? 'One thing to change' : 'Where you are ahead', hero: c.story.hero, big: c.story.big, line: c.story.line,
-      art: c.story.art, tone: change ? 2 : 5, id: 'grade', private: change };
+      art: c.story.art, dim: c.dim, tone: change ? 2 : 5, id: 'grade', private: change };
   }
   // Its picture is Share's own How you stack up card, so the screen itself stays out of Share.
-  // It is the story's last screen: the line under the count is the one thing to do next, and its tile says Start here.
+  // It is the story's last screen. The tile of the first thing to do says Start here, which the report opens on and the screen before it named, so no line repeats it.
   function stackSlide() {
-    var g = C.grade(result, answer), dims = g.dims;
+    var g = C.grade(result, answer), dims = g.dims, first = g.todos[0], next = first && first.kind === 'change' ? first.dim : '';
     if (!dims.length) return null;
-    var w = stackWords(dims, false, g.todos);
-    return { kicker: 'How you stack up', big: w.count, line: w.next, next: w.nx ? w.nx.name : '', dims: dims, tone: 3, id: 'stack', stack: true };
+    return { kicker: 'How you stack up', big: overLine(dims), line: next ? '' : 'Your report shows what works in each one.', next: next, dims: dims, tone: 3, id: 'stack', stack: true };
   }
   function costSlide() {
     var w = saverWords();
     return w ? { kicker: 'One way to use fewer tokens', hero: w.hero, big: w.big, line: w.line, tone: 2, id: 'cost' } : null;
+  }
+  // The topics as round shapes, each as big as its share, the biggest in the middle and the rest packed against it.
+  // Places and sizes are shares of the map, so it is the same picture on a phone, a laptop and in the PDF.
+  function topicMap(tps) {
+    var M = el('div', 'st-map'), total = rows.length || 1, tones = [SIG.orange, SIG.peri, SIG.teal, SIG.coral, SIG.green, BADGE_SUN], put = [];
+    tps.forEach(function (t, q) {
+      var r = Math.max(9.5, 21 * Math.sqrt(t[1] / tps[0][1])), best = q ? null : { x: 0, y: 0 };
+      for (var a = 0; q && a < 360; a += 4) for (var d = 0; d < 90; d += 1) {
+        var x = d * Math.cos(a * Math.PI / 180), y = d * Math.sin(a * Math.PI / 180);
+        if (put.some(function (p) { return Math.hypot(p.x - x, p.y - y) < p.r + r + 1.4; })) continue;
+        if (!best || d < best.d) best = { x: x, y: y, d: d };
+        break;
+      }
+      put.push({ x: best.x, y: best.y, r: r, name: t[0], n: t[1], c: tones[q % tones.length] });
+    });
+    function edge(of, k, sign) { return of.apply(null, put.map(function (p) { return p[k] + sign * p.r; })); }
+    var L = edge(Math.min, 'x', -1), T = edge(Math.min, 'y', -1), W = edge(Math.max, 'x', 1) - L, H = edge(Math.max, 'y', 1) - T;
+    M.style.setProperty('--ar', (W / H).toFixed(4));
+    // One or two topics stay the size they would be among six.
+    M.style.setProperty('--mw', Math.round(W * 5.6) + 'px');
+    put.forEach(function (p) {
+      var b = el('span', 'st-orb'), wide = 2 * p.r / W * 100, words = p.name.split(/\s+/), long = Math.min(14, Math.max.apply(null, words.map(function (w) { return w.length; })));
+      b.style.left = ((p.x - p.r - L) / W * 100).toFixed(2) + '%';
+      b.style.top = ((p.y - p.r - T) / H * 100).toFixed(2) + '%';
+      b.style.width = wide.toFixed(2) + '%';
+      b.style.height = (2 * p.r / H * 100).toFixed(2) + '%';
+      b.style.setProperty('--c', p.c);
+      // The name is as big as its longest word lets it be inside the circle, smaller where three lines reach the narrow top. A word past 14 letters may break in its middle, with a hyphen.
+      b.style.setProperty('--fs', Math.min(wide * .118, wide * (words.length > 2 ? .66 : .78) / (.58 * long)).toFixed(3));
+      b.style.setProperty('--ps', (wide * .185).toFixed(3));
+      b.appendChild(el('b', null, p.name.replace(/\S{15,}/g, function (w) { var at = Math.ceil(w.length / 2); return w.slice(0, at) + '\u00AD' + w.slice(at); })));
+      b.appendChild(el('em', null, pct(p.n, total) + '%'));
+      M.appendChild(b);
+    });
+    return M;
   }
   function openStory(at) {
     if (!result) return;
@@ -6409,13 +6430,16 @@ self.onmessage = async function (ev) {
     storyAt = Math.max(0, Math.min(story.length - 1, n));
     var x = story[storyAt], B = $('stBody'), tone = x.tone || (storyAt === story.length - 1 ? 3 : 1);
     $('story').className = 'story t' + tone;
-    B.className = 'st-body';
+    // The topics and the badge are a picture beside the words, so their screens are wider.
+    B.className = 'st-body' + (x.map || x.badge ? ' wide' : '');
+    B.style.setProperty('--len', x.big.length);
     B.textContent = '';
     deco(storyAt, x.id);
     B.appendChild(el('div', 'st-kick', x.kicker));
-    if (x.id !== 'about') B.appendChild(sticker(x.id || 'intro'));
+    // The badge is its own sticker.
+    if (x.id !== 'about' && !x.badge) B.appendChild(sticker(x.id || 'intro', x.dim));
     if (x.hero) {
-      var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word') + (x.list ? ' sm' : ''), x.hero);
+      var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word'), x.hero);
       B.appendChild(H);
       // A time keeps its a.m. or p.m. small, so the hour stays on one line.
       var ampm = /^(.+?)\s([ap]\.m\.)$/.exec(x.hero);
@@ -6465,22 +6489,23 @@ self.onmessage = async function (ev) {
       SD.appendChild(OV);
       B.appendChild(SD);
     }
-    if (x.list) {
-      var Ls = el('div', 'st-list');
-      x.list.forEach(function (it, q) {
-        var row = el('div', 'st-li');
-        var top = el('div', 'st-li-t');
-        top.appendChild(el('b', null, it.label));
-        if (it.note) top.appendChild(el('em', null, it.note));
-        row.appendChild(top);
-        var bar = el('i', 'st-li-bar');
-        bar.style.setProperty('--w', Math.max(6, Math.round(it.share * 100)) + '%');
-        bar.style.setProperty('--q', q);
-        row.appendChild(bar);
-        if (it.small) row.appendChild(el('small', null, it.small));
-        Ls.appendChild(row);
+    if (x.said) {
+      var Sd = el('div', 'st-said');
+      x.said.forEach(function (p) {
+        var m = el('div', 'st-msg');
+        m.appendChild(el('b', null, p.text));
+        m.appendChild(el('em', null, p.note));
+        Sd.appendChild(m);
       });
-      B.appendChild(Ls);
+      B.appendChild(Sd);
+    }
+    if (x.map) B.appendChild(topicMap(x.map));
+    if (x.badge) {
+      var Pr = el('ul', 'st-proof'), Ba = badgeArt(x.badge.dim, x.badge.name);
+      x.does.forEach(function (t) { Pr.appendChild(el('li', null, t)); });
+      if (x.does.length) B.appendChild(Pr);
+      Ba.classList.add('st-bdg');
+      B.appendChild(Ba);
     }
     // A week of bars, Monday first, the busiest day in the screen's color.
     if (x.week) {
@@ -6539,9 +6564,12 @@ self.onmessage = async function (ev) {
         snapDraw(snapNode(x), function (cv) {
           if (!cv) {
             cv = document.createElement('canvas');
-            cv.width = K.w;
-            cv.height = K.h;
-            drawCard(cv.getContext('2d'), x.card);
+            if (x.badge) drawBadgePost(cv, x.badge.all.filter(function (a) { return a.mine; })[0]);
+            else {
+              cv.width = K.w;
+              cv.height = K.h;
+              drawCard(cv.getContext('2d'), x.card);
+            }
           }
           copyImage(cv, function (ok, done, otherwise) { stSay(ok ? done : otherwise); });
         });
@@ -6559,12 +6587,10 @@ self.onmessage = async function (ev) {
         : '<span class="st-next-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>';
       var tx = el('span', 'st-next-t');
       tx.appendChild(el('b', null, toGrade ? 'See how to do more' : 'Your report, just for you'));
-      // When the read drafted skills or agents, the card says the report has them to make, as the skill screen does.
+      // When the read drafted skills or agents, the card says the report has them to make. Beside the five tiles it needs no line of its own.
       var nS = skillsOf(answer).length, nA = agentsOf(answer).length;
       var made = nS && nA ? 'the skills and agents' : nS ? (nS === 1 ? 'the skill' : 'the skills') : nA ? (nA === 1 ? 'the agent' : 'the agents') : '';
-      tx.appendChild(el('span', null, toGrade
-        ? (x.next ? 'Your report starts with what to do first, then shows how each area stands.' : 'Your report shows how each area stands, and what works in it.') + (made ? ' After that, ' + made + ' to make.' : '')
-        : made ? 'Every topic, task, and conversation, plus ' + made + ' to make next.' : 'Every topic, task, and conversation from your story, to explore and sort.'));
+      if (!toGrade) tx.appendChild(el('span', null, made ? 'Every topic, task, and conversation, plus ' + made + ' to make next.' : 'Every topic, task, and conversation from your story, to explore and sort.'));
       cd.appendChild(tx);
       cd.appendChild(el('span', 'st-next-go', 'Open your report →'));
       cd.addEventListener('pointerup', function (e) { e.stopPropagation(); });
@@ -6597,7 +6623,6 @@ self.onmessage = async function (ev) {
     D.className = 'st-deco shape';
     D.insertAdjacentHTML('beforeend', scene(id || (n ? 'blocks' : 'intro'), n));
     if (id && SHAPES[id]) SHAPES[id](D, h);
-    if (id === 'intro') floatTopics(D);
     D.insertAdjacentHTML('beforeend', band(n));
     void D.offsetWidth;
     D.classList.add('in');
@@ -6625,8 +6650,6 @@ self.onmessage = async function (ev) {
   // A sticker for each screen: what the screen is about, drawn as one ink line drawing.
   var STICK = {
     intro: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5',
-    work: 'M12 3l9 5-9 5-9-5z M3 13l9 5 9-5',
-    made: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 14l2 2 4-4',
     thanks: 'M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z',
     cost: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15 8.5h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9 M12 6v2.5 M12 16.5V19',
     typed: 'M17 2l3 3-3 3 M4 11V9a4 4 0 0 1 4-4h12 M7 22l-3-3 3-3 M20 13v2a4 4 0 0 1-4 4H4',
@@ -6636,7 +6659,7 @@ self.onmessage = async function (ev) {
     run: 'M13 2L4 14h7l-1 8 9-12h-7z',
     shipped: 'M12 15l-3-3c1-5 4-8 10-9-1 6-4 9-9 10z M9 12l-4 1 2-4 M12 15l-1 4 4-2',
     days: 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5',
-    skill: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+    phrases: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5',
     busiest: 'M12 3a9 9 0 1 0 .01 0z M12 8a4 4 0 1 0 .01 0z M12 11.5v1',
     topic: 'M12 3a9 9 0 1 0 .01 0z M12 8a4 4 0 1 0 .01 0z M12 11.5v1',
     questions: 'M12 3a9 9 0 1 0 .01 0z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14 M12 17h.01',
@@ -6644,36 +6667,12 @@ self.onmessage = async function (ev) {
     stack: 'M4 20V13 M10 20V8 M16 20V11 M22 20H2 M3 9l6-4 6 3 6-5',
     claude: 'M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'
   };
-  function sticker(id) {
-    var d = STICK[id] || (/^claude/.test(id || '') ? STICK.claude : STICK.claude);
+  // The one thing to change wears its area's own.
+  function sticker(id, dim) {
+    var d = (dim && dimLook(dim)[1]) || STICK[id] || STICK.claude;
     var w = el('div', 'st-stk');
     w.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg></i>';
     return w;
-  }
-  // The first screen shows how much was mapped: the person's topics and tasks drift around the edges as chips,
-  // each with its share of the conversations, the way the exec deck's last page floats its categories.
-  function floatTopics(D) {
-    var total = rows.length || 1, tp = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic').slice(0, 4);
-    var sb = countBy(rows.filter(function (x) { return x.sub && tps0(x) && !GENERAL_SUB.test(x.sub); }), 'sub')
-      .filter(function (q) { return !tp.some(function (t) { return t[0].toLowerCase() === q[0].toLowerCase(); }); }).slice(0, 4);
-    function tps0(x) { return x.sub !== x.topic; }
-    var items = tp.map(function (t) { return [t[0], pct(t[1], total) + '%', 1]; }).concat(sb.map(function (t) { return [t[0], t[1] + '', 0]; }));
-    // Spots around the edges, clear of the top bar and of the text in the middle; x past 60 is measured from the right edge.
-    var SPOTS = [[5, 11], [55, 12], [79, 26], [4, 62], [30, 8], [74, 56], [16, 80], [62, 80]];
-    var tones = ['orange', 'teal', 'peri', 'green', 'coral'];
-    var L = el('div', 'st-float');
-    items.slice(0, SPOTS.length).forEach(function (it, q) {
-      var c = el('span', 'st-chip' + (it[2] ? ' big' : ''));
-      c.appendChild(el('b', null, it[0]));
-      c.appendChild(el('em', null, it[1]));
-      if (SPOTS[q][0] > 60) c.style.right = (100 - SPOTS[q][0] - 14) + '%'; else c.style.left = SPOTS[q][0] + '%';
-      c.style.top = SPOTS[q][1] + '%';
-      c.style.setProperty('--c', SIG[tones[q % tones.length]]);
-      c.style.setProperty('--d', (.4 + q * .25).toFixed(2) + 's');
-      c.style.setProperty('--f', (14 + (q * 7 % 5) * 2.3).toFixed(1) + 's');
-      L.appendChild(c);
-    });
-    D.appendChild(L);
   }
   // The scene is drawn on the screen's own proportions: W by 100, with sizes in u, a hundredth of the shorter side,
   // so a phone gets the same picture as a laptop rather than a crop of it.
@@ -6762,16 +6761,21 @@ self.onmessage = async function (ev) {
         ring(6 * u, 8 * u, 16 * u, C, .1, 2.4 * u, true); ring(R, B, 24 * u, C, .08, 3 * u, true); dot(R, B, 6 * u, K, .2, true);
         for (i = 0; i < 12; i++) blk(W * .5 + (i % 6) * 5 * u, (6 + Math.floor(i / 6) * 5) * u, 3.4 * u, i % 5 ? C : SIG.orange, i % 5 ? .08 : .3, .3);
       },
-      // The skill: one block that reaches every stack, the shared skill the blog draws as spread.
-      skill: function () {
-        blk(8 * u, 8 * u, 9 * u, K, .5, .3, true);
-        var xs = [W * .35, W * .58, R - 10 * u];
-        xs.forEach(function (x, q) {
-          for (j = 0; j < 3 + q; j++) blk(x, B - (j + 1) * 6 * u, 5 * u, C, .08, .3);
-          blk(x, B - (4 + q) * 6 * u, 5 * u, SIG.teal, .35, .3);
-          link('M' + f(17 * u) + ' ' + f(12.5 * u) + 'C' + f(x * .5) + ' ' + f(6 * u) + ' ' + f(x) + ' ' + f(10 * u) + ' ' + f(x + 2.5 * u) + ' ' + f(B - (4 + q) * 6 * u - 2 * u), C, .35);
+      // The phrases: messages trading sides down the right and along the foot, clear of the words.
+      phrases: function () {
+        if (W > 110) [[34, 9, 26, C, .12, 0], [22, 17, 18, SIG.teal, .3, 1], [30, 25, 24, SIG.peri, .24, 0]].forEach(function (b) { bubble(R - b[0] * u, b[1] * u, b[2] * u, 5 * u, b[3], b[4], !!b[5]); });
+        bubble(R - 40 * u, B - 14 * u, 26 * u, 5 * u, C, .1, true); bubble(R - 24 * u, B - 6 * u, 22 * u, 5 * u, SIG.coral, .2, false);
+        field(4 * u, B + 4 * u, 30 * u, SIG.peri); field(R, 0, 26 * u, SIG.orange);
+      },
+      // The badge: confetti in the story's tints, at fixed places round the edges, clear of the words.
+      badge: function () {
+        var cs = [SIG.orange, SIG.peri, SIG.teal, SIG.coral, SIG.green, BADGE_SUN];
+        [[.05, .2], [.12, .1], [.22, .16], [.34, .08], [.46, .13], [.56, .09], [.66, .15], [.76, .08], [.87, .14], [.95, .24], [.97, .42], [.03, .4], [.96, .62], [.9, .82], [.05, .7], [.52, .86], [.7, .9]].forEach(function (p, q) {
+          var x = p[0] * W, y = p[1] * H, s = (2 + q % 3 * .7) * u, c = cs[q % 6];
+          if (q % 3 === 1) { dot(x, y, s * .6, c, .75, true); return; }
+          o.push('<g' + at(.8, true) + '><rect x="' + f(x) + '" y="' + f(y) + '" width="' + f(s * (q % 3 ? 1 : 1.7)) + '" height="' + f(s * .8) + '" rx="' + f(s * .22) + '" fill="' + c + '" transform="rotate(' + (q * 47 % 80 - 40) + ' ' + f(x) + ' ' + f(y) + ')"/></g>');
         });
-        field(R, 0, 26 * u, SIG.green);
+        field(R, B, 34 * u, SIG.peri); field(4 * u, B, 26 * u, SIG.orange);
       },
       // About SightLift: Map, Lift, and Grow as three skylines, rings over them like a contour map.
       about: function () {
@@ -6786,8 +6790,8 @@ self.onmessage = async function (ev) {
         ring(8 * u, 8 * u, 14 * u, C, .1, 2 * u, true); field(R, 0, 26 * u, SIG.orange);
       }
     };
-    // The first screen's picture is its floating topics, and a list screen's is its bars, so each keeps only soft corners.
-    if (id === 'intro' || id === 'work' || id === 'made') { field(W * .92, B, 34 * u, SIG.peri); ring(W - 8 * u, 8 * u, 12 * u, C, .07, 2 * u, true); field(2 * u, 2 * u, 22 * u, SIG.teal); }
+    // The first screen's picture is its topics, so it keeps only soft corners. With no topics it draws the conversations.
+    if (id === 'intro' && namedTopics().length) { field(W * .92, B, 34 * u, SIG.peri); ring(W - 8 * u, 8 * u, 12 * u, C, .07, 2 * u, true); field(2 * u, 2 * u, 22 * u, SIG.teal); }
     else (D[id] || (/^claude/.test(id) ? D.claude : D.blocks))();
     return '<svg class="scene" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + o.join('') + '</svg>';
   }
