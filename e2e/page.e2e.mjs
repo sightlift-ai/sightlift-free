@@ -864,6 +864,38 @@ test('on sightlift.ai mail links become addresses to copy; in Claude they stay l
   await framed.close();
 });
 
+// The bar of tabs ran off the right edge from 768 to 850px and from 1100 to 1230px (Michael, 2026-12-22).
+test('the bar of tabs fits the window at both ends of each of its layouts, on every tab', async () => {
+  const o = await open(dist('web.html'));
+  await o.f.click('#example');
+  await o.f.waitForSelector('#stSkip:visible');
+  await o.f.click('#stSkip');
+  const seen = [];
+  for (const tab of ['grade', 'explore', 'skills', 'share']) {
+    await o.f.click(`.rail .nav[data-tab="${tab}"]`);
+    for (const width of [1280, 1279, 1160, 1159, 900, 899, 768]) {
+      await o.page.setViewportSize({ width, height: 860 });
+      const bar = await o.f.locator('.rail').evaluate((r) => {
+        const right = (q) => Math.max(...[...r.querySelectorAll(q)].filter((e) => e.offsetWidth).map((e) => e.getBoundingClientRect().right));
+        return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, spare: r.querySelector('.rail-foot').getBoundingClientRect().left - right('.nav[data-tab]'),
+          inside: right('.rail-foot > .nav') <= r.getBoundingClientRect().right, tabs: [...r.querySelectorAll('.nav[data-tab] span')].filter((e) => e.offsetWidth > 40).length, tall: r.offsetHeight };
+      });
+      const at = `${tab} at ${width}px: ${JSON.stringify(bar)}`;
+      assert.equal(bar.over, 0, 'nothing runs off the side, ' + at);
+      assert.ok(bar.inside, 'the buttons stay in the bar, ' + at);
+      assert.ok(bar.spare >= 17, 'a scrollbar that takes 15px still fits, ' + at);
+      assert.equal(bar.tabs, 4, 'every tab keeps its name, ' + at);
+      assert.equal(bar.tall, 52, 'the bar stays one line, ' + at);
+      seen.push(at);
+    }
+    await o.page.setViewportSize({ width: 1280, height: 860 });
+  }
+  assert.equal(seen.length, 28);
+  assert.equal((await o.f.locator('.rail [data-act="more"]').textContent()).trim(), 'Add more history', 'its name is whole for a screen reader');
+  clean(o);
+  await o.close();
+});
+
 test('on a phone the start and the report fit the screen', async () => {
   const o = await open(dist('web.html'), { viewport: { width: 390, height: 844 } });
   const wide = () => o.f.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

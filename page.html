@@ -1722,14 +1722,25 @@ em.free { font-style: normal; }
   #read .app .top { top: var(--barh); margin-top: 0; }
   #shippedPart { scroll-margin-top: calc(76px + var(--barh)); }
 }
-/* On a narrow screen the tabs keep their names and drop their icons, and the story its words. */
-@media (min-width: 768px) and (max-width: 1099px) {
+/* The bar gives things up in steps as the window narrows, each with 15px to spare for a scrollbar that takes room, as on Windows (Michael, 2026-12-22: it ran off the right edge):
+   first the story's words, then the tabs' icons and the name, then room around the words, down to the drawer at 768px. The tabs keep their names. */
+@media (min-width: 768px) and (max-width: 1279px) {
+  #railStory span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (min-width: 768px) and (max-width: 1159px) {
   .rail .nav[data-tab] svg { display: none; }
   .rail .nav[data-tab] { padding: 8px 10px; }
   .rail-foot .nav.small { padding: 6px 8px; }
   .rail-head b { font-size: 0; gap: 0; }
   .rail-head .mk { width: 24px; height: 24px; }
-  #railStory span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (min-width: 768px) and (max-width: 899px) {
+  .rail, .rail-foot { gap: 2px; }
+  .rail-head { padding: 0 2px 0 4px; }
+  .rail .nav[data-tab] { padding: 8px 6px; font-size: 13.5px; }
+  .rail-foot .nav.small { padding: 6px; }
+  .rail-foot #railStory { padding: 7px; }
+  .rail-foot .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 /* The story's play button, bordered, beside the places. */
 #railStory { gap: 9px; padding: 8px 10px; border: 1px solid #F0D8BB; background: rgba(255, 255, 255, .55); color: var(--text); font: 700 13px var(--sans); }
@@ -2072,7 +2083,7 @@ em.free { font-style: normal; }
       <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Show your team</span></button>
       <div class="rail-foot">
         <button type="button" class="nav small" id="railStory" title="Replay your story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Replay your story</span></button>
-        <button type="button" class="nav small" data-act="more"><span>Add more history</span></button>
+        <button type="button" class="nav small" data-act="more"><span>Add more<span class="wide"> history</span></span></button>
         <button type="button" class="nav small" id="again"><span>Start over</span></button>
         <div class="more-ex" id="moreEx" role="status" hidden>
           <p>This example is a made-up history, so there is nothing to add to it. Mapping your own takes a minute, and your data never leaves Claude or your machine.</p>
