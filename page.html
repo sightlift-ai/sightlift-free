@@ -311,9 +311,6 @@ main:has(> #start:not([hidden])) { max-width: 860px; }
 .pathbtn.done .copied { background: #2F9E5E; animation: chip-pop .5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes path-flash { 0% { box-shadow: 0 0 0 0 rgba(47,158,94,.55); } 100% { box-shadow: 0 0 0 12px rgba(47,158,94,0); } }
 @keyframes chip-pop { from { transform: scale(.4) rotate(-12deg); } }
-.mailcopy code { font: inherit; }
-.tk-mail { margin: 18px 0 0; font-weight: 600; }
-.tk-btns:empty { display: none; }
 .pathbtn .float { position: absolute; right: 0; top: -6px; white-space: nowrap; font-size: 11.5px; font-weight: 800; color: #23784A; pointer-events: none;
   animation: float-up 1.8s ease both; }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
@@ -2406,32 +2403,6 @@ self.onmessage = async function (ev) {
   var $ = function (id) { return document.getElementById(id); };
   // The way out to the same page in the browser shows everywhere but on sightlift.ai itself.
   if (location.hostname !== 'sightlift.ai' && $('elsewhere')) $('elsewhere').hidden = false;
-  // On sightlift.ai a mail link opens nothing for a person with no mail app set up, so there each one shows the address, with a button that copies it.
-  // In Claude the links stay as they are.
-  if (location.hostname === 'sightlift.ai') {
-    [].forEach.call(document.querySelectorAll('a[href]'), function (a) {
-      if (!/^mail/.test(a.protocol)) return;
-      var addr = a.getAttribute('href').slice(7).split('?')[0], b = el('button', 'pathbtn mailcopy'), tag = el('span', 'copied', 'Copy');
-      b.type = 'button';
-      b.appendChild(el('code', null, addr));
-      b.appendChild(tag);
-      b.addEventListener('click', function () {
-        copyOut(addr, function (ok) { tag.textContent = ok ? '✓ Copied' : 'Select it to copy'; });
-      });
-      var row = a.closest('.tk-btns');
-      if (row) {
-        // The thank-you's two mail buttons become one line with the address.
-        if (row.dataset.mail) { a.remove(); return; }
-        row.dataset.mail = '1';
-        var line = el('p', 'tk-mail', 'Write to us at ');
-        line.appendChild(b);
-        row.parentNode.insertBefore(line, row);
-        a.remove();
-        return;
-      }
-      a.parentNode.replaceChild(b, a);
-    });
-  }
 
   // The start's video, where the build names one, which is on sightlift.ai: it waits for a click, then plays with its controls and sound.
   // A video the viewer cannot play hides the frame, so the start never shows a broken box.
