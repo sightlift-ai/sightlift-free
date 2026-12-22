@@ -46,6 +46,7 @@ What you can reach depends on where you are running.
   Chats inside a Claude project may not come through these tools when this conversation is outside that project.
   If the listing tool can list or search a project's chats, list those too, in the same file; if it cannot, say in one line, after the page, that chats inside projects are not in this read.
   If you have no such tools, go on with any other history you can reach, and never ask the person to change a setting.
+  In chat, that usually leaves nothing to read: go straight to "When a history is out of reach," which opens the page that reads it beside this conversation.
   Do not ask for a chat export: on a work account, most people cannot make one.
 - **Cowork**: since Cowork moved into the Claude app, its tasks are kept with the person's account and come through the tools above.
   Do not ask for Claude Code's history or Cowork's older tasks on the computer: Cowork refuses both folders, `~/.claude` and the Claude app's folder inside Library, as protected locations, without asking the person.
@@ -161,12 +162,19 @@ When a folder or file cannot be read, try these in order, and stop at the first 
    Say in one line which history the read leaves out and why, in plain words.
    If it is Claude Code's or Cowork's history on their computer, add that running this same prompt in Claude Code reads it, if they use Claude Code.
 
-4. If you reach no history at all, show the page that reads the history in the person's browser.
-   Run `work-with-ai start --dir work-with-ai`, which writes `work-with-ai/work-with-ai.html` with no read in it.
-   It opens on its start, where the person chooses Cowork, Claude Code, or both, and drops their Claude folder, which the page then reads in their browser.
-   Show it as step 5 says, with two differences: publish it as a new artifact titled "SightLift Free for Claude," and never as a new version of an earlier "Your work with AI" page, which holds a read.
-   Then say, in no more than two short lines, that you could not reach their history from here, and that dropping their Claude folder on the page reads it there, with nothing sent anywhere.
-   If you have no way to show the page, or the person says the drop does nothing, give them https://sightlift.ai/free/start, the same page, which reads the folder in their own browser.
+4. If you reach no history at all, open the page that reads it, beside this conversation, so the person can go on right there.
+   It is SightLift Free's start: the person chooses Cowork, Claude Code, or both, and drops their Claude folder, which the page then reads in their browser.
+   Use the first of these that works, and open it for them yourself:
+   - **The Claude app's own browser**, which opens a web page beside the conversation: if you have its tools, such as `preview_start` or `navigate` with `Claude_Browser` in their names, open https://sightlift.ai/free/start in it, in front.
+     If those tools are listed but not loaded or not turned on, load them or turn them on first.
+     Open the page and leave it to the person: do not click through it.
+   - **A page you publish**: run `work-with-ai start --dir work-with-ai`, which writes `work-with-ai/work-with-ai.html` with no read in it, and show it as step 5 says, with two differences.
+     Publish it as a new artifact titled "SightLift Free for Claude," and never as a new version of an earlier "Your work with AI" page, which holds a read.
+     There is no `saved-read.json` to publish with it.
+   - **A link**, only when you can do neither, or when the person says the drop does nothing: give them https://sightlift.ai/free/start, the same page in their own browser.
+
+   Then say, in no more than two short lines, that you could not reach their history from here, and that they can go on in the page beside this conversation, or at the link: drop their Claude folder on it, and it is read there, with nothing sent anywhere.
+   Those two lines take the place of step 2's line about Claude Code's history, since the page reads it.
    Do not list each history you tried, and do not ask the person to change a setting.
    Skip "Count," "Write the read's words," and "Offer the skills and agents," which need a read.
 

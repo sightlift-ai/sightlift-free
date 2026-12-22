@@ -59,14 +59,9 @@ fs.mkdirSync(new URL('dist/', here), { recursive: true });
 // since a finished read never shows the start.
 if (html.split('@SAMPLE@').length !== 2) throw new Error('the page must hold @SAMPLE@ once');
 const sample = JSON.stringify(JSON.parse(text('sample.json'))).replace(/[<\u2028\u2029]/g, (ch) => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
-// The start's video rides only on dist/index.html too, and only once video/start.mp4 exists.
-// It needs no still: the play screen covers the frame until the click, and the film's first frame is the same picture.
-// It is built in as data, so showing it asks no host for anything.
+// The start's film plays only on sightlift.ai, which serves it by path. dist/index.html goes without it:
+// built in, it made that page 9.4 MB, and Claude reads a page through before it publishes one (beta feedback, 2026-12-22).
 if (html.split('@VIDEO@').length !== 2) throw new Error('the page must hold @VIDEO@ once');
-const media = (p) => (fs.existsSync(new URL(p, here)) ? fs.readFileSync(new URL(p, here)) : null);
-const mp4 = media('video/start.mp4');
-if (mp4 && mp4.length > 8e6) throw new Error(`video/start.mp4 is ${(mp4.length / 1e6).toFixed(1)} MB; keep it under 8 MB, so the page stays under the artifact's 16 MB`);
-const video = mp4 ? JSON.stringify({ src: 'data:video/mp4;base64,' + mp4.toString('base64') }) : 'null';
 // The stills from the start film ride on every page, built in as data, so showing them asks no host for anything:
 // one in the phone's menu, and one on each tab's strip for SightLift (Michael, 2026-12-22).
 // They go in last, after the checks above, so a run of letters in their data cannot read as a request.
@@ -78,7 +73,7 @@ const clay = (page) => Object.entries(STILLS).reduce((out, [hole, file]) => {
 }, page);
 html = clay(html);
 fs.writeFileSync(new URL('dist/page.html', here), html.replace('@SAMPLE@', 'null').replace('@VIDEO@', 'null'));
-fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', () => video));
+fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () => sample).replace('@READ@', 'null').replace('@VIDEO@', 'null'));
 // dist/web.html is the page sightlift.ai/free/start serves: the same page with no read, for a person whose Claude cannot run the package or reach their history.
 // Its film is the one sightlift.ai/free already serves, by path on the same site, so the page stays small; it asks no other host for anything.
 // Cloudflare, which serves sightlift.ai, rewrites every email address it finds into a link to its own decoder, and the page's policy blocks that decoder, so each address showed as "[email protected]" and went nowhere.
@@ -93,5 +88,4 @@ for (const name of ['page.html', 'index.html', 'web.html']) {
   const left = leftover(filled(fs.readFileSync(new URL('dist/' + name, here), 'utf8')), '.html');
   if (left.length) throw new Error(`dist/${name} still holds a comment: ${left.join('; ')}`);
 }
-console.log(`dist/page.html, dist/index.html, and dist/web.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming` +
-  (mp4 ? `; dist/index.html also holds the start's video, ${(mp4.length / 1e6).toFixed(1)} MB` : ''));
+console.log(`dist/page.html, dist/index.html, and dist/web.html, ${(Buffer.byteLength(html) / 1024).toFixed(0)} KB each, from ${(Buffer.byteLength(full) / 1024).toFixed(0)} KB before slimming`);

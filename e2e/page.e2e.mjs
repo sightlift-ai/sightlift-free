@@ -1459,6 +1459,15 @@ test('with scripts off the page says to open it in a browser, and shows no start
   const o = await open(dist('index.html'), { where: 'claude', picker: 'native' });
   assert.equal(await o.f.locator('.nojs').count(), 0);
   assert.equal(await o.f.isVisible('#example'), true);
+  assert.equal(await o.f.isVisible('#shVid'), false, 'with no film there, the start shows no empty frame for one');
+  for (const width of [480, 710, 760, 790]) {
+    await o.page.setViewportSize({ width, height: 900 });
+    const past = await o.f.evaluate(() => [...document.querySelectorAll('.choice')].filter((c) => {
+      const words = document.createRange();
+      return [...c.querySelectorAll('b, .ch-sub')].some((e) => { words.selectNodeContents(e); return words.getBoundingClientRect().right > c.getBoundingClientRect().right - 10; });
+    }).map((c) => c.textContent));
+    assert.deepEqual(past, [], `at ${width}, about as wide as Claude's side panel, every card holds its words`);
+  }
   clean(o);
   await o.close();
 });

@@ -98,7 +98,30 @@ test('with no history reached, start gives the page with no read, which opens on
   assert.match(html, /<section id="start">/);
   assert.match(html, /id="drop"/);
   for (const hole of ['@READ@', '@SAMPLE@', '@VIDEO@', '@COUNT@', '@JAKARTA@']) assert.ok(!html.includes(hole), hole + ' is filled');
+  assert.ok(html.length < 1e6, 'the page is small enough for Claude to publish beside the conversation');
+  assert.ok(!html.includes('data:video/'), 'no film is built in');
   assert.ok(!fs.existsSync(path.join(root, 'out', 'read.json')), 'start reads nothing');
+});
+
+test('with no history on this computer, find says to open the page that reads it, and the instructions open it beside the conversation before giving a link', () => {
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const find = (home) => spawnSync(process.execPath, [cli, 'work-with-ai', 'find'], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming') } });
+  let r = find(empty);
+  assert.equal(r.status, 0);
+  assert.ok(JSON.parse(r.stdout).every((p) => !p.found), 'the list stays plain JSON');
+  assert.match(r.stderr, /do not stop at a link: open the page/);
+  const named = /as "([^"]+)" in the instructions says/.exec(r.stderr)[1];
+  fs.mkdirSync(path.join(empty, '.claude', 'projects', 'p'), { recursive: true });
+  fs.writeFileSync(path.join(empty, '.claude', 'projects', 'p', 'a.jsonl'), '{}\n');
+  r = find(empty);
+  assert.equal(JSON.parse(r.stdout)[0].found, true);
+  assert.equal(r.stderr, '', 'with a history found, it says nothing more');
+
+  const told = run(['instructions'], here).stdout;
+  const part = told.split('## ' + named)[1].split('\n## ')[0];
+  const at = ['open https://sightlift.ai/free/start in it', 'work-with-ai start --dir work-with-ai', 'give them https://sightlift.ai/free/start'].map((words) => part.indexOf(words));
+  assert.ok(at.every((i) => i > 0), 'all three ways are there');
+  assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the link comes last');
 });
 
 test('the page sightlift.ai/free/start serves is the drop page, small, with the film the site serves and a way out of a pane that refuses a drop', () => {
