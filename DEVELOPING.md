@@ -193,7 +193,8 @@ A check with no score comes after the others.
 Inside an area the changes come first, then the checks to look at, then the strengths, each group in score order.
 A dimension with no check that ran on the read has no band.
 A change goes on the story's "One thing to change" screen, the first of `todos`, with its number drawn as a chart and its step as the report words it, and stays out of Share, the story's PDF and the story's text: it is the person's to act on, not to post.
-The last slide and the PDF's last page show only the areas working well, and with none there is no such page.
+The last slide and the PDF's last page show every area the headline counts: the ones working well with their checks, and the rest plain, by name, with nothing on them to fix (`sharedDims`; Michael, 2026-12-22).
+With no area working well there is no such page.
 With no change and no badge, the story shows the strongest strength, "Where you are ahead", and Share offers it. A Reuse check is never that strength with nothing in use.
 
 ### The badge
@@ -227,7 +228,7 @@ Three bands, one for each thing to share (Michael, 2026-12-22: the badge, the st
 - **A slide** is any screen of the story as a picture, opening on the thank-you one, with a line on what of the person's is on it (`slideNote`).
 - **The full story** is those same slides as one PDF, a page each and no other page.
 
-The slides are `sharedStory`: the story without the screens marked `private`, and with only the areas working well.
+The slides are `sharedStory`: the story without the screens marked `private`, and with nothing left to do on How you stack up.
 Each is drawn once from the page's own styles, through an SVG image (`slidePictures`, `snapDraw`), and kept until the read changes.
 The badge and the slides are always drawn light, so they look the same whoever opens them.
 Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a canvas stand in, and the PDF holds those.
