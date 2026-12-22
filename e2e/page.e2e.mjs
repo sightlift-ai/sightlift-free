@@ -677,6 +677,87 @@ test('a read with no badge shares its slides and its story, with no empty place 
   await o.close();
 });
 
+// Reuse was called working well for a person with no skill, scheduled task or connector in use (Michael, 2026-12-22). The example is graded here as such
+// a read, then as one from chat only, where none of the three can be seen. Everything the page says of Reuse has to agree.
+test('Reuse with nothing in use is never said to work well: not in the story, the report, or what is shared', async () => {
+  const WELL = /working well|On track|All good|Claude handles your repeat work|You save what you repeat/;
+  for (const [kind, mark, found] of [
+    ['idle', 'None found yet', 'No skills, scheduled tasks or connectors in use, and no request you type over and over.'],
+    ['chat', 'Not in this read', 'Chat history does not show whether you use skills, scheduled tasks or connectors.']]) {
+    const o = await open(dist('web.html'));
+    await o.f.evaluate((kind) => {
+      const real = SLCount.grade;
+      SLCount.grade = (r, a) => {
+        const f = Object.assign({}, r.grade.features, { skillsUsed: 0, scheduled: 0, connectors: 0, kinds: [], connected: ['email', 'meetings'], weekly: [] });
+        return real(Object.assign({}, r, { retyped: [], tasks: [], connect: { apps: [], have: [] }, grade: Object.assign({}, r.grade, { features: f, savedSkills: null }) },
+          kind === 'chat' ? { sources: { chat: 42 } } : {}), Object.assign({}, a, { skills: [], connect: [], session: { memory: true, web_search: true, connectors: 3, skills: 7 } }));
+      };
+      // The words drawn into each shared slide, as its picture is made.
+      window.__drawn = [];
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) {
+        const doc = new DOMParser().parseFromString(decodeURIComponent(v.slice(v.indexOf(',') + 1)), 'image/svg+xml');
+        doc.querySelectorAll('style').forEach((e) => e.remove());
+        window.__drawn.push(doc.documentElement.textContent);
+        src.set.call(this, v);
+      } });
+    }, kind);
+    await o.f.click('#example');
+    await o.f.waitForSelector('#story:not([hidden])');
+    for (let n = await o.f.locator('#stProg i').count(); n > 1; n--) {
+      assert.doesNotMatch(await o.f.textContent('#stBody'), /The Automator|You save what you repeat|Claude handles/, kind);
+      await o.f.click('#stNext');
+    }
+    // The story's last screen: a tile that says none was found, or no tile where the read could not see.
+    const tiles = await o.f.$$eval('#stBody .gr-over-t', (xs) => xs.map((x) => [x.querySelector('b').textContent, x.className, x.querySelector('.gr-pill').textContent, x.querySelectorAll('.gr-over-seg .strength').length]));
+    const tile = tiles.filter((t) => t[0] === 'Reuse')[0], well = tiles.filter((t) => / strength| look/.test(t[1])).length;
+    if (kind === 'chat') assert.equal(tile, undefined, 'an area the read cannot see has no tile');
+    else { assert.match(tile[1], / none$/); assert.deepEqual(tile.slice(2), [mark, 0]); }
+    const line = (at) => o.f.textContent(at).then((t) => t.trim()), says = well + ' of ' + tiles.length + ' areas of how you use Claude ' + (well === 1 ? 'is' : 'are') + ' working well.';
+    assert.equal(await line('#stBody .st-big'), says, kind + ': the line counts the tiles in view');
+    await o.f.press('#story', 'Escape');
+    await o.f.waitForSelector('#story', { state: 'hidden' });
+    await o.f.click('.rail .nav[data-tab="grade"]');
+    assert.equal(await line('#gradeCards .gr-line'), says, kind + ': the report and the story say the same');
+    const R = o.f.locator('.gr-area[data-dim="Reuse"]');
+    assert.equal(await R.locator('.gr-state').textContent(), mark);
+    assert.equal(await R.locator('.gr-state .gi').count(), 0, 'no green check');
+    await R.locator('h3 .gr-top').click();
+    assert.equal(await R.locator('.gr-goal div', { hasText: 'What this read found' }).locator('p').textContent(), found);
+    assert.doesNotMatch(await R.textContent(), WELL, kind);
+    assert.equal(await o.f.locator('.gr-todo', { hasText: /skill|connect|schedul/i }).count(), 0, 'nothing to do is made up');
+    // On a phone the open band keeps to the width of the page: its sentence once stretched every band past it.
+    await o.page.setViewportSize({ width: 390, height: 844 });
+    const [band, page] = await o.f.$eval('#gradeCards .gr-areas', (e) => [Math.max(...[...e.children].map((x) => x.offsetWidth)), e.parentElement.clientWidth]);
+    assert.ok(band <= page, kind + ': a band is ' + band + ' wide on a page of ' + page);
+    await o.page.setViewportSize({ width: 1280, height: 860 });
+    await o.f.click('.rail .nav[data-tab="share"]');
+    await slidesDrawn(o.f);
+    const drawn = await o.f.evaluate(() => window.__drawn.filter((t) => /How you stack up/.test(t)));
+    assert.ok(drawn.length >= 1, kind + ': the shared slide was read');
+    drawn.forEach((t) => assert.doesNotMatch(t, /Reuse|None found yet|Not in this read/, kind + ': the shared slide shows only what works well'));
+    // A small read may judge only an area or two. Its headline says what is true of those, on two lines at most, on a phone too.
+    if (kind === 'idle') {
+      await o.f.evaluate(() => { const all = SLCount.grade; SLCount.grade = (r, a) => { const g = all(r, a); return Object.assign(g, { dims: g.dims.filter((d) => window.__only.includes(d.name)) }); }; });
+      for (const [only, says] of [[['Reuse'], 'This read found nothing to change.'], [['Governance'], 'One area has something to try.'], [['Reuse', 'Governance'], '1 of 2 areas has something to try.']]) {
+        await o.f.evaluate((x) => { window.__only = x; }, only);
+        await o.f.click('#railStory', { timeout: 5000 });
+        await o.f.waitForSelector('#story:not([hidden])');
+        for (let n = await o.f.locator('#stProg i').count(); n > 1; n--) await o.f.click('#stNext');
+        await o.page.setViewportSize({ width: 390, height: 844 });
+        const [t, lines] = await o.f.$eval('#stBody .st-big', (e) => [e.textContent, Math.round(e.offsetHeight / parseFloat(getComputedStyle(e).lineHeight))]);
+        assert.equal(t, says);
+        assert.ok(lines <= 2, says + ' runs to ' + lines + ' lines');
+        await o.page.setViewportSize({ width: 1280, height: 860 });
+        await o.f.press('#story', 'Escape');
+        await o.f.waitForSelector('#story', { state: 'hidden' });
+      }
+    }
+    clean(o);
+    await o.close();
+  }
+});
+
 // Beta feedback (2026-12-16): the story moved on before the person could read it. It waits for a click or an arrow key, and says so.
 test('the story waits for the person, says how to go on, and moves with the arrow keys', async () => {
   const o = await example();

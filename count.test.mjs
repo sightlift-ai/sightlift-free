@@ -821,8 +821,8 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
     assert.doesNotMatch(c.why || '', /None published|Target: none|^Anthropic:/, c.title + ' has no advice for a benchmark');
     assert.doesNotMatch((c.what || '') + (c.why || ''), /\u2014/, 'no em dashes');
   });
-  const scores = out.cards.map((c) => c.score);
-  assert.deepEqual(scores, scores.slice().sort((a, b) => a - b));
+  const scores = out.cards.map((c) => c.score), scored = scores.filter((s) => s !== null);
+  assert.deepEqual(scores, scored.slice().sort((a, b) => a - b).concat(Array(scores.length - scored.length).fill(null)), 'a check with nothing to judge has no score and comes last');
   out.cards.forEach((c) => {
     assert.ok(!c.source || Object.values(C.GRADE_SOURCES).some((s) => s[1] === c.source.url), c.id + ' cites a listed source, or none when it compares the person with themselves');
     assert.ok(c.finding.split(/\s+/).length <= 15, c.id + ': ' + c.finding);
@@ -1281,16 +1281,60 @@ test('each of the five badges is reached from a history that earns it, and a his
   assert.deepEqual(badge(daily, kinds), ['The Daily Driver', 'All 3 of your Adoption checks are on track.']);
   // No key sent and no risky action, and nothing else that stands higher.
   assert.deepEqual(badge(g, { tags: [] }), ['The Guardian', 'Both of your Governance checks are on track.']);
-  // Reuse was on track there too, with nothing in use: nothing found to repeat is no Automator.
-  const reuse = C.grade(g, { tags: [] }).dims.find((d) => d.name === 'Reuse');
-  assert.deepEqual(reuse.checks.map((c) => [c.id, c.kind]), [['features', 'strength'], ['retyped', 'strength']]);
-  assert.equal(reuse.checks[0].used, 0);
-  // Two old conversations: the one check on track is Reuse with nothing in use, so there is no badge to wear.
+  // Two old conversations with nothing on track: no badge to wear, and nowhere the person is ahead.
   const few = C.grade(C.finish(storeOf([session('f1', [human('an ask', OLD)]), session('f2', [human('another ask', OLD)])]), NOW), { tags: [] });
-  assert.deepEqual(few.cards.filter((c) => c.kind === 'strength').map((c) => [c.id, c.used]), [['features', 0]]);
+  assert.deepEqual(few.cards.filter((c) => c.kind === 'strength'), []);
   assert.equal(few.badge, null);
-  // Nor is it where the person is ahead: "0 of 3 ways in use" is not Claude handling their repeat work.
   assert.equal(few.best, null);
+});
+
+// "On track" with no skill, scheduled task or connector in use was a claim the page could not back (Michael, 2026-12-22).
+test('Reuse is working well only with a skill, a scheduled task or a connector in use, and what a read cannot see is not held against the person', () => {
+  const PLAIN = { input_tokens: 200000, output_tokens: 10 }, CLAIMS = /Claude handles your repeat work|You save what you repeat|Your skills earn their keep/;
+  const reuse = (r, answer = { tags: [] }) => { const g = C.grade(r, answer), d = g.dims.find((x) => x.name === 'Reuse'); return Object.assign({ g, words: JSON.stringify(d) }, d); };
+  const kinds = (d) => Object.fromEntries(d.checks.map((c) => [c.id, c.kind]));
+  // Nothing in use and nothing found to repeat: no strength, no fault and nothing to do, said plainly.
+  const none = dozen('claude-opus-5-5', PLAIN), idle = reuse(none);
+  assert.deepEqual([idle.fix, idle.look, idle.mark, idle.seen], [0, 0, 'None found yet', true]);
+  assert.equal(idle.found, 'No skills, scheduled tasks or connectors in use, and no request you type over and over.');
+  assert.deepEqual(kinds(idle), { features: 'none', retyped: 'strength' });
+  assert.equal(idle.checks.find((c) => c.id === 'features').say, '0 skills, scheduled tasks or connectors found in this read');
+  assert.doesNotMatch(idle.words, CLAIMS);
+  assert.doesNotMatch(idle.words, /All good/);
+  assert.ok(!idle.g.todos.some((c) => c.dim === 'Reuse'), 'no to-do is made up for it');
+  assert.notEqual(idle.g.badge.dim, 'Reuse');
+  assert.notEqual(idle.g.best.dim, 'Reuse', 'nor is it where the person is ahead');
+  // A task asked for again in other words was found, so the line does not say nothing was.
+  assert.equal(reuse(Object.assign({}, none, { tasks: [{ conversations: 3 }] })).found, 'No skills, scheduled tasks or connectors in use.');
+  // Little history says so, and does not say what the person repeats.
+  const few = reuse(C.finish(storeOf([session('f1', [human('an ask', OLD)]), session('f2', [human('another ask', OLD)])]), NOW));
+  assert.deepEqual([few.fix, few.mark, few.seen], [0, 'None found yet', true]);
+  assert.equal(few.found, 'No skills, scheduled tasks or connectors in use. With only 2 conversations, it is too early to say what you repeat.');
+  // Something to repeat or connect was found: the area says its next step, and still claims nothing.
+  const mails = reuse(none, { tags: none.titles.map((t, i) => ({ n: i + 1, complexity: 'Simple', output: 'Email', pattern: 'Learning' })) });
+  assert.deepEqual([mails.fix, mails.mark, mails.found], [1, '', '']);
+  assert.doesNotMatch(mails.words, CLAIMS);
+  // One of the three in use, and Reuse is on track as before. A connector saves no request as a skill, so the line about retyping says only what was counted.
+  const by = (more) => reuse(dozen('claude-opus-5-5', PLAIN, more));
+  const skill = by((i) => [call('t' + i, 'Skill', { skill: 'weekly-report' }, ownTime(i % 3))]), wired = by((i) => [call('t' + i, 'mcp__claude_ai_Gmail__search_threads', {}, ownTime(i % 3))]);
+  const task = reuse(Object.assign({}, none, { grade: Object.assign({}, none.grade, { features: Object.assign({}, none.grade.features, { scheduled: 1 }) }) }));
+  for (const d of [skill, wired, task]) assert.deepEqual([d.fix, d.mark, d.found, d.seen, kinds(d)], [0, '', '', true, { features: 'strength', retyped: 'strength' }]);
+  assert.deepEqual(skill.summary.good, ['Claude handles your repeat work.', 'You save what you repeat.']);
+  assert.deepEqual(wired.summary.good, ['Claude handles your repeat work.', 'You rarely retype a request.']);
+  // Chat history shows none of the three. What the Claude answering could use, its built-in skills among them, is not what the person used.
+  const zero = { measured: 0, tiers: {}, big: 0, small: 0, bigTitles: [], smallTitles: [], bigModel: '', bigUsd: 0, cheaperUsd: 0, each: [] };
+  const chats = Object.assign({}, none, { sources: { chat: 12 }, byDay: {}, grade: Object.assign({}, none.grade, { model: zero }) });
+  const chat = reuse(chats, { tags: [], session: { model: 'Claude Opus 5.5', memory: true, web_search: true, connectors: 3, skills: 7 } });
+  assert.deepEqual([chat.fix, chat.mark, chat.seen], [0, 'Not in this read', false]);
+  assert.equal(chat.found, 'Chat history does not show whether you use skills, scheduled tasks or connectors.');
+  assert.deepEqual(chat.summary.good, ['Claude remembers your work.'], 'memory on is still a good thing, and says only that');
+  assert.equal(C.badgeOf([chat]), null, 'a count of what Claude could use earns no Automator');
+  assert.equal(reuse(chats, { tags: [], session: { memory: false } }).fix, 1, 'memory off is still a next step');
+  // The same rule for every area: one whose checks have nothing to judge is not on track.
+  const blind = C.grade(C.finish(storeOf([session('f1', [human('an ask', OLD)])]), NOW), { tags: [] }).dims.find((d) => d.name === 'Efficiency');
+  assert.deepEqual([blind.checks.map((c) => c.kind), blind.mark, blind.seen], [['none'], 'Not in this read', false]);
+  // The example's areas are all judged, so none is marked.
+  assert.deepEqual(C.grade(example.read, example.claude).dims.map((d) => d.mark), ['', '', '', '', '']);
 });
 
 test('a badge goes to the dimension with the most checks on track less the checks to fix, and level dimensions go in one fixed order', () => {

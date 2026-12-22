@@ -2730,6 +2730,9 @@
     if (on === of) return (of === 2 ? 'Both of ' : 'All ' + of + ' of ') + my + ' ' + dim + ' checks are on track.';
     return on + ' of ' + my + ' ' + of + ' ' + dim + ' checks ' + (on === 1 ? 'is' : 'are') + ' on track.';
   }
+  // Reuse stands on something at work for the person: a skill, a scheduled task or a connector in use (the Repeat work check's `used`).
+  // Its other checks can be on track because nothing was found to repeat, which is no reuse, so its status, its badge and the story all ask this.
+  function inUse(checks) { return checks.some(function (c) { return c.id === 'features' && c.used > 0; }); }
   // The person's badge, counted from the dimensions' checks, or null when no dimension has a check on track:
   // a badge always states something the counts show.
   // A dimension stands by its checks on track less its checks to fix, then by its checks on track, then by BADGE_TIE.
@@ -2740,9 +2743,7 @@
       var judged = d.checks.filter(function (c) { return !c.noBadge && (c.kind === 'strength' || c.kind === 'change'); });
       var on = judged.filter(function (c) { return c.kind === 'strength'; });
       if (!on.length || !BADGES[d.name]) return;
-      // Reuse can be on track because nothing was found to repeat; The Automator needs a skill, a task or a connector in use.
-      var ways = d.checks.filter(function (c) { return c.id === 'features'; })[0];
-      if (d.name === 'Reuse' && !(ways && ways.used)) return;
+      if (d.name === 'Reuse' && !inUse(d.checks)) return;
       var s = { dim: d.name, on: on.length, of: judged.length, net: 2 * on.length - judged.length, at: BADGE_TIE.indexOf(d.name),
         proof: on.map(function (c) { return { title: c.title, value: c.hero.value, label: c.hero.label }; }) };
       if (!best || s.net > best.net || (s.net === best.net && (s.on > best.on || (s.on === best.on && s.at < best.at)))) best = s;
@@ -3050,7 +3051,7 @@
       if (notes >= 3 && held.indexOf('meetings') < 0 && !names(/^(Granola|Fireflies|Gong|Zoom)$/)) gap('meetings');
       if (!f.skillsUsed && answer.skills && answer.skills.length) gap('skills');
       var fScore = clamp(100 - 25 * gaps.length), chart = { type: 'tiles', tiles: tiles, unit: kinds.length ? 'Connected: ' + kinds.join(', ') : '' };
-      var F = function (o) { o.score = fScore; o.coverage = 'measured'; o.used = (f.skillsUsed ? 1 : 0) + (f.scheduled ? 1 : 0) + (f.connectors ? 1 : 0);
+      var F = function (o) { o.score = o.kind === 'none' ? null : fScore; o.coverage = 'measured'; o.used = (f.skillsUsed ? 1 : 0) + (f.scheduled ? 1 : 0) + (f.connectors ? 1 : 0);
         card('features', 'Repeat work', 'Repeat work Claude does for you', o); };
       if (gaps[0] === 'scheduled') {
         F({ kind: 'change', titles: wk.titles, source: src('scheduled'), hero: num(wk.times), label: wk.weekday + 's you asked for “' + wk.shown + '” by hand',
@@ -3064,9 +3065,11 @@
           todo: 'Connect your meeting notes app from Claude\'s plugins menu.' });
       } else if (gaps[0] === 'skills') {
         F({ kind: 'change', source: src('skills'), hero: '0', label: 'skills in use', todo: 'Save a draft from Skills to make.', go: 'skills' });
+      } else if (!tiles.some(function (t) { return t.state === 'on'; })) {
+        // Nothing in use, and nothing found that one of them would take over: no strength, and no fault either.
+        F({ kind: 'none', source: src('skills'), hero: '0', label: 'skills, scheduled tasks or connectors found in this read' });
       } else {
-        var inUse = tiles.filter(function (t) { return t.state === 'on'; }).length;
-        F({ kind: 'strength', source: src('skills'), hero: inUse + ' of ' + tiles.length, label: 'ways in use', line: 'Claude handles your repeat work.',
+        F({ kind: 'strength', source: src('skills'), hero: tiles.filter(function (t) { return t.state === 'on'; }).length + ' of ' + tiles.length, label: 'ways in use', line: 'Claude handles your repeat work.',
           why: '' });
       }
       // Sophistication: in Claude Code, big coding tasks planned first and web changes checked in a browser.
@@ -3101,18 +3104,17 @@
         { value: String(conn), label: 'Connectors', state: conn ? 'on' : (emails >= 3 ? 'gap' : 'off') },
         { value: String(sk), label: 'Skills', state: sk ? 'on' : 'off' }] };
       var sScore = clamp(100 - 30 * ((session.memory ? 0 : 1) + (!conn && emails >= 3 ? 1 : 0)));
-      // Memory on is no repeat work done for the person; a connector or a skill is.
-      var sUsed = (conn ? 1 : 0) + (sk ? 1 : 0);
+      // These are what the Claude answering could use, its built-in skills among them, and chat history shows none of them at work: `used` is 0.
       if (!session.memory) {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'change', source: src('turnOnMemory'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: 0, kind: 'change', source: src('turnOnMemory'),
           hero: 'Off', label: 'Memory is off, so every chat starts from zero', chart: sChart,
           todo: 'Turn on memory under Settings. Claude then remembers your work between chats.' });
       } else if (!conn && emails >= 3) {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'change', source: src('addConnector'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: 0, kind: 'change', source: src('addConnector'),
           hero: num(emails), label: 'emails written with no mail connector', chart: sChart,
           todo: 'Connect your email from Claude\'s plugins menu.' });
       } else {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'strength', source: src('memory'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: 0, kind: 'strength', source: src('memory'),
           hero: 'On', label: 'Memory is on, so Claude remembers your work', chart: sChart, line: 'Claude remembers your work.' });
       }
     }
@@ -3145,7 +3147,7 @@
         chart: rtBad ? { type: 'bars', unit: 'Conversations you typed each one in', rows: rt.slice(0, 4).map(function (x) {
           var t = String(x.shown || ''); return { label: t.length > 38 ? t.slice(0, 37) + '…' : t, n: x.conversations, role: 'cost' }; }) } : null,
         todo: rt.length === 1 ? 'Save it from Skills to make.' : 'Save the first one from Skills to make.', go: 'skills',
-        line: 'You save what you repeat.' });
+        line: f.skillsUsed ? 'You save what you repeat.' : 'You rarely retype a request.' });
     }
     // Adoption: the workdays of the last 30 days the person worked with Claude, from the days the read holds.
     var bd = result.byDay || {}, sp = result.span;
@@ -3291,12 +3293,26 @@
       var fix = checks.filter(function (c) { return c.kind === 'change'; }), lk = checks.filter(function (c) { return c.kind === 'look'; });
       var ok = checks.filter(function (c) { return c.kind === 'strength'; }), judged = fix.length + lk.length + ok.length;
       var tipped = checks.filter(function (c) { return c.tip; })[0];
-      return { name: d, line: DIM_LINES[d], goal: DIM_GOALS[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged), tip: tipped ? tipped.tip : null };
+      // An area is working well when a check in it is, and Reuse only with something in use. One with nothing to fix and nothing working well is quiet:
+      // `mark` says how it stands in place of "On track", `found` says what the read saw, and `seen` is false where the read could not see it at all.
+      var well = lk.length + ok.length > 0 && (d !== 'Reuse' || inUse(checks)), quiet = fix.length || well ? null : quietOf(d);
+      return { name: d, line: DIM_LINES[d], goal: DIM_GOALS[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged, quiet), tip: tipped ? tipped.tip : null,
+        mark: quiet ? quiet.mark : '', found: quiet ? quiet.found : '', seen: !quiet || quiet.seen };
     }).filter(Boolean);
+    // Not being able to see a thing is not the same as the person not using it, so the two never share their words.
+    function quietOf(d) {
+      if (d !== 'Reuse') return { mark: 'Not in this read', found: '', seen: false };
+      if (!history) return { mark: 'Not in this read', found: 'Chat history does not show whether you use skills, scheduled tasks or connectors.', seen: false };
+      // With under 10 conversations no request is counted as retyped, and a task asked for again in other words is one the read did find.
+      var n = g.habits.conversations;
+      return { mark: 'None found yet', seen: true, found: 'No skills, scheduled tasks or connectors in use' +
+        (n < 10 ? '. With only ' + plural(n, 'conversation', 'conversations') + ', it is too early to say what you repeat.'
+          : (result.tasks || []).length ? '.' : ', and no request you type over and over.') };
+    }
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
-    function summaryOf(fix, lk, ok, judged) {
+    function summaryOf(fix, lk, ok, judged, quiet) {
       var first = function (t) { return String(t || '').split(/(?<=\.) /)[0]; };
-      var verdict = !fix.length ? (lk.length ? 'All good, with ' + plural(lk.length, 'thing', 'things') + ' to try.' : 'All good.')
+      var verdict = quiet ? quiet.found || quiet.mark + '.' : !fix.length ? (lk.length ? 'All good, with ' + plural(lk.length, 'thing', 'things') + ' to try.' : 'All good.')
         : fix.length === 1 ? 'Good, with one next step.' : fix.length >= ok.length ? 'Room to improve.' : 'Mostly good, with ' + fix.length + ' next steps.';
       var out = { verdict: verdict, good: ok.map(function (c) { return c.good; }).filter(Boolean).slice(0, 2) };
       // The thing to do first says what it found, then the step, so it reads on its own.
@@ -3304,8 +3320,8 @@
       else if (lk.length) out.better = { label: 'Try', found: lk[0].finding, text: lk[0].act, id: lk[0].id, title: lk[0].title };
       return out;
     }
-    // Nothing in use is no strength to show: "0 of 3 ways in use" beside "Claude handles your repeat work" was false.
-    var best = cards.filter(function (c) { return c.kind === 'strength' && c.story && c.used !== 0; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
+    // A Reuse check on track with nothing in use is not where the person is ahead.
+    var best = cards.filter(function (c) { return c.kind === 'strength' && c.story && (c.dim !== 'Reuse' || inUse(cards)); }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
     // What to do next, three at most: a change in Governance first, since a pasted key or lost work can't wait, then the other changes,
     // then the things to try, each group in the order above (Michael, 2026-12-22).
     var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };

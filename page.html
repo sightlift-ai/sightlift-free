@@ -995,7 +995,7 @@ tr.pick td { background: var(--track); }
 .st-msg b { font-size: clamp(19px, 2.4vw, 30px); line-height: 1.18; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; } .st-msg em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .82; white-space: nowrap; }
 /* The badge, beside what the person already does well. */
 .st-proof { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; justify-items: start; }
-.st-proof li { display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
+.st-proof li { text-wrap: balance; display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
 .st-proof li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2F9A5C; color: #FFFFFF; font-size: 13px; font-weight: 800; }
 .st-body > .st-bdg { --s: 170px; } .st-bdg .bdg-say { display: none; }
 .st-dots { display: grid; grid-template-columns: repeat(auto-fill, 22px); gap: 6px; } .st-dots i { height: 22px; border-radius: 6px; background: var(--tint); } .st-dots i.on { background: var(--acc); }
@@ -1503,7 +1503,7 @@ em.free { font-style: normal; }
 .gr-do-h { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
 .gr-todos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .gr-todo { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 18px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 10px 24px -20px rgba(43,39,34,.5); }
-.gr-areas { display: grid; gap: 12px; margin-top: 18px; }
+.gr-areas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; }
 .gr-area { position: relative; isolation: isolate; border-radius: 18px; padding: 0 22px; background: linear-gradient(100deg, var(--wash) 35%, color-mix(in srgb, var(--acc) 34%, var(--panel))); }
 .gr-area::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 56%; height: 100%; border-radius: 0 18px 18px 0; pointer-events: none; opacity: .42; background: var(--acc);
   --fade: linear-gradient(90deg, transparent 0%, #000 52%, #000 72%, rgba(0,0,0,.28) 88%);
@@ -1530,6 +1530,7 @@ em.free { font-style: normal; }
 .gr-state:empty { display: none; }
 .gr-state.change { background: var(--text); color: var(--panel); }
 .gr-state.look { box-shadow: inset 0 0 0 1.5px var(--text); }
+.gr-area > h3 .gr-state.none { color: var(--muted); }
 .gr-state .gi.badge { width: 15px; height: 15px; background: #2F9A5C; } .gr-state .gi.badge svg { width: 10px; height: 10px; stroke-width: 3.6; }
 .gr-top:hover .gr-act, .gr-top:hover .gr-dname, .gr-top:hover .gr-ct { text-decoration: underline; text-underline-offset: 3px; }
 /* An open area starts with what good looks like, beside what the person does well already, then its checks on a plain ground. */
@@ -1601,14 +1602,14 @@ em.free { font-style: normal; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, a soft orange with next steps, and red only for one that can't wait (urgent below; Michael, 2026-12-22). */
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
-.gr-over-t.change { --st: #E58A3C; } .gr-over-t.urgent { --st: #D8463B; } .gr-over-t.look { --st: #2F63B8; }
+.gr-over-t.change { --st: #E58A3C; } .gr-over-t.urgent { --st: #D8463B; } .gr-over-t.look { --st: #2F63B8; } .gr-over-t.none { --st: #8A8278; }
 .gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
 .gr-over-t.change .gr-pill { color: #97500F; } .gr-over-t.urgent .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
 :root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F2B27A; } :root[data-theme="dark"] .gr-over-t.urgent .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
 /* The story keeps its tiles on a white tray in either theme, so their words stay dark. */
 .st-dims .gr-over-t { color: #2B2722; }
-.st-dims .gr-over-row .gr-over-t.change .gr-pill { color: #97500F; } .st-dims .gr-over-row .gr-over-t.urgent .gr-pill { color: #C0392F; } .st-dims .gr-over-row .gr-over-t.strength .gr-pill { color: #23784A; }
+.st-dims .gr-over-row .gr-over-t.change .gr-pill { color: #97500F; } .st-dims .gr-over-row .gr-over-t.urgent .gr-pill { color: #C0392F; } .st-dims .gr-over-row .gr-over-t.strength .gr-pill { color: #23784A; } .st-dims .gr-over-row .gr-over-t.none .gr-pill { color: #5F5850; }
 .gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i, .gr-stk.md i { border-width: 3px; }
 .gr-stk.md { width: 44px; height: 44px; }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
@@ -3662,12 +3663,14 @@ self.onmessage = async function (ev) {
   // A next step points on with an arrow. The two that can't wait, a secret sent to Claude and a command that can lose work, keep the red and the mark.
   var URGENT = ['sensitive', 'risky'];
   function dimKind(d) {
-    if (!d.fix) return d.look ? 'look' : 'strength';
+    if (!d.fix) return d.look ? 'look' : d.mark ? 'none' : 'strength';
     return d.checks.some(function (c) { return c.kind === 'change' && URGENT.indexOf(c.id) >= 0; }) ? 'urgent' : 'change';
   }
   // A dimension's state as a pill: a check badge alone when all is well, else the badge and what is left to do (Michael, 2026-12-18: icons, no words).
   function dimPill(d, kind) {
-    var P = el('span', 'gr-pill ' + (kind === 'urgent' ? 'change' : kind) + (d.fix || d.look ? '' : ' ok'));
+    var P = el('span', 'gr-pill ' + (kind === 'urgent' ? 'change' : kind) + (d.fix || d.look || d.mark ? '' : ' ok'));
+    // An area with nothing to judge has no icon: it is neither well nor in need of a step.
+    if (kind === 'none') { P.appendChild(el('span', null, d.mark)); return P; }
     P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'urgent' ? 'alert' : 'arrow', 'badge'));
     if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look + ' to try'));
     else { P.setAttribute('role', 'img'); P.setAttribute('aria-label', 'All good'); P.title = 'All good'; }
@@ -3866,9 +3869,14 @@ self.onmessage = async function (ev) {
   // "1 of 5 spot on" left people asking 1 of 5 what, and a verdict read as a grade (Michael, 2026-12-21), so the line names the areas and judges nothing.
   // It is in the person's voice where they share it.
   function overLine(dims, me) {
-    var n = dims.length, good = dims.filter(function (d) { return !d.fix; }).length, use = ' of how ' + (me ? 'I' : 'you') + ' use Claude', areas = ' areas' + use;
-    if (good === n) return n === 1 ? 'One area' + use + ' is working well.' : (n === 2 ? 'Both' : 'All ' + n) + areas + ' are working well.';
-    return good ? good + ' of ' + n + areas + (good === 1 ? ' is' : ' are') + ' working well.' : 'Each of the ' + n + areas + ' has something to try.';
+    // An area the read could not see is left out of the count; one it saw with nothing in use counts, and is not one that is working well.
+    dims = dims.filter(function (d) { return d.seen !== false; });
+    var n = dims.length, good = dims.filter(areaWell).length, steps = dims.filter(function (d) { return d.fix; }).length, use = ' of how ' + (me ? 'I' : 'you') + ' use Claude', areas = ' areas' + use;
+    if (n && good === n) return n === 1 ? 'One area' + use + ' is working well.' : (n === 2 ? 'Both' : 'All ' + n) + areas + ' are working well.';
+    if (good) return good + ' of ' + n + areas + (good === 1 ? ' is' : ' are') + ' working well.';
+    if (!steps) return 'This read found nothing to change.';
+    if (n === 1) return 'One area has something to try.';
+    return steps === n ? 'Each of the ' + n + areas + ' has something to try.' : steps + ' of ' + n + ' areas ' + (steps === 1 ? 'has' : 'have') + ' something to try.';
   }
 
 
@@ -3888,7 +3896,8 @@ self.onmessage = async function (ev) {
       TX.appendChild(dimPill(d, kind));
       T.appendChild(TX);
       var SG = el('span', 'gr-over-seg');
-      d.checks.filter(function (c) { return c.kind !== 'none'; }).forEach(function (c) { SG.appendChild(el('i', c.kind)); });
+      // An area with nothing to judge has one plain mark, so a check on track in it does not read as the area doing well.
+      (kind === 'none' ? [{ kind: 'none' }] : d.checks.filter(function (c) { return c.kind !== 'none'; })).forEach(function (c) { SG.appendChild(el('i', c.kind)); });
       T.appendChild(SG);
       RW.appendChild(T);
     });
@@ -3927,11 +3936,11 @@ self.onmessage = async function (ev) {
   function areaList(dims) {
     var L = el('div', 'gr-areas');
     dims.forEach(function (d) {
-      var open = !!areaOpen[d.name], kind = d.fix ? 'change' : d.look ? 'look' : 'strength';
+      var open = !!areaOpen[d.name], kind = d.fix ? 'change' : dimKind(d);
       var R = el('section', 'gr-area gr-tint ' + dimLook(d.name)[0] + (open ? ' open' : '')), H = el('h3'), ST = el('span', 'gr-state ' + kind);
       R.setAttribute('data-dim', d.name);
       if (kind === 'strength') ST.appendChild(gi('check', 'badge'));
-      ST.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look ? d.look + ' to try' : 'On track'));
+      ST.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look ? d.look + ' to try' : d.mark || 'On track'));
       H.appendChild(rowTop('area|' + d.name, open, [dimStk(d.name, 'md'), el('span', 'gr-dname', d.name), el('span', 'gr-dline', d.line), ST], function () { areaOpen[d.name] = !open; }));
       R.appendChild(H);
       if (open) {
@@ -3940,6 +3949,7 @@ self.onmessage = async function (ev) {
         var part = function (head, text) { var P = el('div'); P.appendChild(el('b', null, head)); P.appendChild(el('p', null, text)); GL.appendChild(P); };
         part('What good looks like', d.goal);
         if (good.length) part('What you do well', good.join(' '));
+        if (d.found) part('What this read found', d.found);
         A.appendChild(GL);
         d.checks.forEach(function (c) { CH.appendChild(checkRow(d.name, c, checkKey(c) === gradeOpen[d.name])); });
         A.appendChild(CH);
@@ -3949,12 +3959,13 @@ self.onmessage = async function (ev) {
     });
     return L;
   }
+  // A check that looked and found none says so in its number, so only one the read could not see is marked "Not in this read".
   // One check: a row with its title and its number as a phrase, which opens to the chart, what to do, and the page it is judged by.
   function checkRow(dim, c, open) {
     var R = el('div', 'gr-check ' + c.kind + (open ? ' open' : '')), T = el('span');
     T.appendChild(el('span', 'gr-ct', c.title));
     T.appendChild(el('span', 'gr-say', c.say));
-    R.appendChild(rowTop('check|' + dim + '|' + checkKey(c), open, [T, el('span', 'gr-state ' + c.kind, GR_KIND[c.kind] || '')], function () { gradeOpen[dim] = open ? '' : checkKey(c); }));
+    R.appendChild(rowTop('check|' + dim + '|' + checkKey(c), open, [T, el('span', 'gr-state ' + c.kind, c.kind === 'none' && c.coverage === 'measured' ? '' : GR_KIND[c.kind] || '')], function () { gradeOpen[dim] = open ? '' : checkKey(c); }));
     if (open) R.appendChild(checkBody(c));
     return R;
   }
@@ -6160,9 +6171,11 @@ self.onmessage = async function (ev) {
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
     } catch (err) { done(null); }
   }
+  // An area is working well with nothing to fix, unless the read found nothing at work in it (count.js, `mark`).
+  function areaWell(d) { return !d.fix && !d.mark; }
   // The areas working well, with nothing on them to fix or to try.
   function workingWell(dims) {
-    return dims.filter(function (d) { return !d.fix; }).map(function (d) {
+    return dims.filter(areaWell).map(function (d) {
       return Object.assign({}, d, { look: 0, checks: d.checks.filter(function (c) { return c.kind === 'strength'; }) });
     });
   }
@@ -6357,9 +6370,9 @@ self.onmessage = async function (ev) {
   // Its picture is Share's own How you stack up card, so the screen itself stays out of Share.
   // It is the story's last screen. The tile of the first thing to do says Start here, which the report opens on and the screen before it named, so no line repeats it.
   function stackSlide() {
-    var g = C.grade(result, answer), dims = g.dims, first = g.todos[0], next = first && first.kind === 'change' ? first.dim : '';
+    var g = C.grade(result, answer), dims = g.dims.filter(function (d) { return d.seen !== false; }), first = g.todos[0], next = first && first.kind === 'change' ? first.dim : '';
     if (!dims.length) return null;
-    return { kicker: 'How you stack up', big: overLine(dims), line: next ? '' : 'Your report shows what works in each one.', next: next, dims: dims, tone: 3, id: 'stack', stack: true };
+    return { kicker: 'How you stack up', big: overLine(dims), line: next ? '' : dims.every(areaWell) ? 'Your report shows what works in each one.' : 'Your report has the details.', next: next, dims: dims, tone: 3, id: 'stack', stack: true };
   }
   function costSlide() {
     var w = saverWords();

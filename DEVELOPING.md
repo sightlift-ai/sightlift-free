@@ -161,6 +161,14 @@ A change in Governance comes first, since a pasted key or lost work can't wait, 
 The story's one thing to change and its last screen point to the same first thing.
 A step done on another tab links there: `next.go` names the tab, and saving a skill opens Skills to make (Michael, 2026-12-22).
 A band names its dimension, says in a line what it asks, and says how many next steps or things to try it has, or "On track".
+An area is on track, and counted as working well, only when one of its checks is.
+Reuse also needs a skill, a scheduled task or a connector in use (`inUse`): with nothing in use its checks can be clear because nothing was found to repeat, and the page once called that working well (Michael, 2026-12-22).
+`grade` decides it once, and the bands, the counting line, the badge, the story, the shared slides and the PDF all read it from there.
+An area with nothing to fix that is not on track says so in words of its own (`mark`, and `found` in its open band), with no step made up for it:
+- "None found yet" is Reuse where the read looked and nothing was in use. It counts among the areas, and is not one that works well.
+- "Not in this read" is an area the read could not see, such as Reuse in chat history. It is left out of the count and has no tile in the story (`seen` is false).
+
+What the Claude answering a chat read could use, its built-in skills among them, is never taken for what the person used.
 The page says "2 next steps", never "2 to fix" (Michael, 2026-12-22): it reads as help, and it still fits a serious one, such as a pasted key.
 On the story's last screen and in the picture people share, a next step is a soft orange with an arrow.
 Red with a "!" is kept for the two that can't wait: a secret or an ID sent to Claude, and a risky action in Claude Code (`dimKind` in `page.html`).
@@ -183,7 +191,7 @@ Inside an area the changes come first, then the checks to look at, then the stre
 A dimension with no check that ran on the read has no band.
 A change goes on the story's "One thing to change" screen, the first of `todos`, with its number drawn as a chart and its step as the report words it, and stays out of Share, the story's PDF and the story's text: it is the person's to act on, not to post.
 The last slide and the PDF's last page show only the areas working well, and with none there is no such page.
-With no change and no badge, the story shows the strongest strength, "Where you are ahead", and Share offers it. A check on track with nothing in use, such as no skill or connector, is never that strength.
+With no change and no badge, the story shows the strongest strength, "Where you are ahead", and Share offers it. A Reuse check is never that strength with nothing in use.
 
 ### The badge
 
@@ -202,7 +210,7 @@ It is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned 
 - dimensions still level go in one fixed order, Reuse, Sophistication, Governance, Efficiency, Adoption (`BADGE_TIE`), the ones a person has to set something up for first; the order is a rule of the count, not measured on real histories;
 - a check to try, or one with nothing to judge, counts for neither side, and the scores stay out of it;
 - Work Claude does in your tools counts for neither side too (`noBadge`), so a person who lets Claude act in many tools is not made The Guardian for it;
-- Reuse counts only when a skill, a scheduled task or a connector is in use (the Repeat work check's `used`), since Reuse can be on track with nothing found to repeat;
+- Reuse counts only when a skill, a scheduled task or a connector is in use (the Repeat work check's `used`), as it does for "On track";
 - a read with no check on track in any dimension has no badge, and the page leaves no empty place for one.
 
 The line that says why is that count in words: "All 3 of your Sophistication checks are on track."
@@ -233,6 +241,7 @@ Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a 
 - **Repeat work** (Reuse) shows the skills, scheduled tasks and connectors the history used, and the kinds of connector (email, calendar, meetings, chat, CRM, store, docs, from the tool names).
   It names the one that would take over work done by hand, in this order: a request typed on the same weekday 3 times or more, emails written with no email connector, meeting notes with no meeting-notes connector, or no skills in use.
   A connector that is connected and never called is no gap.
+  With none of the three in use and nothing to take over, it has nothing to judge (`none`): 0 found, no score and no step.
 - **Tools to connect** (Reuse) names the tool the person brings to Claude by hand most, with up to three more in its chart, and links its page in Claude, where they add it themselves (Michael, 2026-12-22).
   A tool counts from the person's own account: a link to a signed-in page of it, typed, pasted or opened by Claude in a browser, or an export of its records pasted in.
   A mention never counts, nor a link anyone can be sent, such as a Zoom link to join: people often mention a tool they do not use, or open a link someone else sent.
