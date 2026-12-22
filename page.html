@@ -1722,25 +1722,25 @@ em.free { font-style: normal; }
   #read .app .top { top: var(--barh); margin-top: 0; }
   #shippedPart { scroll-margin-top: calc(76px + var(--barh)); }
 }
-/* The bar gives things up in steps as the window narrows, each with 15px to spare for a scrollbar that takes room, as on Windows (Michael, 2026-12-22: it ran off the right edge):
-   first the story's words, then the tabs' icons and the name, then room around the words, down to the drawer at 768px. The tabs keep their names. */
-@media (min-width: 768px) and (max-width: 1279px) {
-  #railStory span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-}
-@media (min-width: 768px) and (max-width: 1159px) {
-  .rail .nav[data-tab] svg { display: none; }
-  .rail .nav[data-tab] { padding: 8px 10px; }
-  .rail-foot .nav.small { padding: 6px 8px; }
-  .rail-head b { font-size: 0; gap: 0; }
-  .rail-head .mk { width: 24px; height: 24px; }
-}
-@media (min-width: 768px) and (max-width: 899px) {
-  .rail, .rail-foot { gap: 2px; }
-  .rail-head { padding: 0 2px 0 4px; }
-  .rail .nav[data-tab] { padding: 8px 6px; font-size: 13.5px; }
-  .rail-foot .nav.small { padding: 6px; }
-  .rail-foot #railStory { padding: 7px; }
-  .rail-foot .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* The bar gives things up in steps when it runs out of room (Michael, 2026-12-22: it ran off the right edge): first the story's words, then the tabs' icons and the name,
+   then room around the words, then smaller words. fitBar measures the bar and adds the steps, so it fits in whatever font and beside whatever scrollbar the computer draws. The tabs keep their names. */
+@media (min-width: 768px) {
+  .rail.fit1 #railStory span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rail.fit2 .nav[data-tab] svg { display: none; }
+  .rail.fit2 .nav[data-tab] { padding: 8px 10px; }
+  .rail.fit2 .rail-foot .nav.small { padding: 6px 8px; }
+  .rail.fit2 .rail-head b { font-size: 0; gap: 0; }
+  .rail.fit2 .rail-head .mk { width: 24px; height: 24px; }
+  .rail.fit3, .rail.fit3 .rail-foot { gap: 2px; }
+  .rail.fit3 .rail-head { padding: 0 2px 0 4px; }
+  .rail.fit3 .nav[data-tab] { padding: 8px 6px; font-size: 13.5px; }
+  .rail.fit3 .rail-foot .nav.small { padding: 6px; }
+  .rail.fit3 .rail-foot #railStory { padding: 7px; }
+  .rail.fit3 .rail-foot .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rail.fit4 .nav[data-tab] { padding: 8px 4px; font-size: 12.5px; flex: 0 1 auto; min-width: 0; }
+  .rail.fit4 .nav[data-tab] span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rail.fit4 .rail-foot { flex: none; }
+  .rail.fit4 .rail-foot .nav.small { padding: 6px 4px; font-size: 12px; }
 }
 /* The story's play button, bordered, beside the places. */
 #railStory { gap: 9px; padding: 8px 10px; border: 1px solid #F0D8BB; background: rgba(255, 255, 255, .55); color: var(--text); font: 700 13px var(--sans); }
@@ -3191,6 +3191,21 @@ self.onmessage = async function (ev) {
   // The report opens on its findings, How you stack up, and on What you work on only when there are none (beta feedback, 2026-12-17).
   // At a glance is out of the rail for now (Michael, 2026-12-21); its pane and code stay, so it can come back by dropping the rail button's hidden.
   function firstTab() { return document.querySelector('.rail [data-tab="grade"]').hidden ? 'explore' : 'grade'; }
+  // The bar of tabs measures itself: it gives up one step after another until its places and its buttons have room between them.
+  // Widths set in advance held on a Mac and ran over on GitHub's Linux (2026-12-22).
+  var BAR_STEPS = ['fit1', 'fit2', 'fit3', 'fit4'], BAR_ROOM = 12;
+  function fitBar() {
+    var r = $('rail'), foot = r.querySelector('.rail-foot');
+    var right = function (q) { return Math.max.apply(null, [].map.call(r.querySelectorAll(q), function (e) { return e.getBoundingClientRect().right; })); };
+    r.classList.remove.apply(r.classList, BAR_STEPS);
+    if (!r.offsetWidth || !matchMedia('(min-width: 768px)').matches) return;
+    for (var n = 0; n < BAR_STEPS.length; n++) {
+      if (foot.getBoundingClientRect().left - right('.nav[data-tab]') >= BAR_ROOM && right('.rail-foot > .nav') <= r.getBoundingClientRect().right) return;
+      r.classList.add(BAR_STEPS[n]);
+    }
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitBar).observe($('rail'));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBar);
   function showTab(name) {
     var label = '';
     document.querySelectorAll('.rail [data-tab]').forEach(function (t) {
@@ -3210,6 +3225,7 @@ self.onmessage = async function (ev) {
     $('ptip').dataset.tip = tip;
     $('ptip').setAttribute('aria-label', tip);
     openRail(false);
+    fitBar();
     window.scrollTo(0, 0);
     if (name === 'share') drawShare();
   }
