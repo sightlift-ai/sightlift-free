@@ -369,13 +369,16 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.match(await govCard.locator('.gr-check.open').textContent(), /Rotate any key/);
   assert.match(await govCard.locator('.gr-check.open .gr-found').textContent(), /Found in[\s\S]*Keys and passwords/, 'the conversation with the key is named');
   assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
-  // Governance counts what Claude changed through connectors, with no marks for the person to set (Michael, 2026-12-21).
-  await check('Governance', 'Changes made through connectors').click();
+  // Governance counts the work Claude does in the person's tools, with no marks to set (Michael, 2026-12-21), and asks for more of it, never less (Michael, 2026-12-22).
+  await check('Governance', 'Work Claude does in your tools').click();
   const gov = govCard.locator('.gr-check.open');
   assert.doesNotMatch(await gov.textContent(), /safe or unsafe|Unsafe/);
   assert.equal(await gov.locator('.gr-conn button').count(), 0, 'no buttons to mark a connector');
   assert.ok(await gov.locator('.gr-conn .gr-conn-bar').count() > 0, 'each connector draws its reads and changes');
-  assert.match(await gov.textContent(), /\d+ changes?|Read only/);
+  assert.match(await gov.textContent(), /19 things Claude did for you in HubSpot, Gmail,? and Slack/);
+  assert.match(await gov.locator('.gr-next').textContent(), /^Try this.*Google Calendar, ask it to book the meeting too\./);
+  assert.match(await gov.textContent(), /11 changes[\s\S]*Look-ups only/);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /ask before Claude|\d to check|Check this/, 'no step slows Claude down');
   await check('Efficiency', 'Model and thinking fit').click();
   assert.match(await area('Efficiency').locator('.gr-check.open').textContent(), /thinking/i, 'Model choice shows the thinking level too');
   // A role at the start of an ask is a tip in its own check, never a fault (Michael, 2026-12-18).
@@ -529,7 +532,7 @@ test('the story plays every screen, and its one thing to change names its source
 // Its pages are pictures, so the test reads what is drawn into them: each screen, or each card where a browser cannot draw the screens.
 test('the badge, the slides and the PDF of the story hold nothing the person should change', async () => {
   // A count of next steps, not the words alone: the example's own phrases have "next steps" in them.
-  const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to check|pasted|Reuse|Governance|Connect /;
+  const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to try|pasted|Reuse|Governance|Connect /;
   const read = async (how, noScreens) => {
     const o = await example({ downloads: 'accept' });
     await o.f.evaluate((off) => {

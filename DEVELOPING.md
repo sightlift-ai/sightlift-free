@@ -142,11 +142,11 @@ First one line on how many of the five areas are working well, then up to three 
 Each band wears its area's colour from the story, its sticker (`DIM_LOOK` in page.html) and a pattern drawn from what it means: dashes, linked sparkles, loops, calendar squares, shields (Michael, 2026-12-22: the first version of the bands was too plain).
 So colour says which area it is, and a dark pill or a green check says how it stands.
 The person's badge stands beside the things to do and opens Show your team (Michael, 2026-12-22: it took the place of a ring of the five areas, which said what the bands say).
-The things to do are `grade`'s `todos`: the changes, then the things to check, each a short order (`act`) with the count behind it.
+The things to do are `grade`'s `todos`: the changes, then the things to try, each a short order (`act`) with the count behind it.
 A change in Governance comes first, since a pasted key or lost work can't wait, then the rest in the order below.
 The story's last screen names the same first thing.
 A step done on another tab links there: `next.go` names the tab, and saving a skill opens Skills to make (Michael, 2026-12-22).
-A band names its dimension, says in a line what it asks, and says how many next steps or things to check it has, or "On track".
+A band names its dimension, says in a line what it asks, and says how many next steps or things to try it has, or "On track".
 The page says "2 next steps", never "2 to fix" (Michael, 2026-12-22): it reads as help, and it still fits a serious one, such as a pasted key.
 On the story's last screen and in the picture people share, a next step is a soft orange with an arrow.
 Red with a "!" is kept for the two that can't wait: a secret or an ID sent to Claude, and a risky action in Claude Code (`dimKind` in `page.html`).
@@ -186,7 +186,8 @@ The badge is one of five, one for each dimension (`BADGES` in count.js; Michael,
 It is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned as `grade`'s `badge`):
 - a dimension stands by its checks on track less its checks to fix, then by its checks on track;
 - dimensions still level go in one fixed order, Reuse, Sophistication, Governance, Efficiency, Adoption (`BADGE_TIE`), the ones a person has to set something up for first; the order is a rule of the count, not measured on real histories;
-- a check to look at, or one with nothing to judge, counts for neither side, and the scores stay out of it;
+- a check to try, or one with nothing to judge, counts for neither side, and the scores stay out of it;
+- Work Claude does in your tools counts for neither side too (`noBadge`), so a person who lets Claude act in many tools is not made The Guardian for it;
 - Reuse counts only when a skill, a scheduled task or a connector is in use (the Repeat work check's `used`), since Reuse can be on track with nothing found to repeat;
 - a read with no check on track in any dimension has no badge, and the page leaves no empty place for one.
 
@@ -247,10 +248,13 @@ Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a 
   It is a change at one secret file, or two sessions with a command that can lose work; the step for a secret file is a `Read(./.env)` deny rule (Claude Code, settings).
 - **Sensitive work** (Governance) counts the conversations Claude tagged Legal, HR, Finance, Health or Customer data, the high-risk areas of Anthropic's Usage Policy, once 10 carry the tag.
   It is something to check, never a change or the story's: the step is to check the company's AI policy covers the work, and that a qualified person reviews advice before it reaches anyone, as the Usage Policy asks.
-- **Governance** lists the connectors Claude used, up to 20, each with its conversations and a bar of its reads and the calls that changed something (the first word in a tool's name that says so, whether it is written create-product, notion-create-pages or createJiraIssue).
-  The person marks nothing (Michael, 2026-12-21): the card counts the changes, and when some landed where other people see them, in email, chat, the calendar, the CRM or a store, it is something to check, with the step to set those connectors to ask first.
+- **Work Claude does in your tools** (Governance) lists the connectors Claude used, up to 20, each with its conversations and a bar of its look-ups and the calls that changed something (the first word in a tool's name that says so, whether it is written create-product, notion-create-pages or createJiraIssue).
+  The page encourages people to go faster (Michael, 2026-12-22: the step used to be to make email, chat and the CRM ask before Claude sends or changes anything).
+  So Claude finishing work in a tool goes well, and the card counts what it did there.
+  The step, when there is one, names the tool Claude opened in the most conversations, three or more, and only looked things up in, and asks for the next piece of work: book the meeting, draft the reply, update the record.
+  It is something to try, never a change or the story's, and the person marks nothing (Michael, 2026-12-21).
+  Meeting notes and a connector of a kind the page does not know are never named in a step, since the page cannot say what Claude could finish there.
   A connector is named by its own name, or by the product its tools match when the app names it by an id; two installs of one product are one connector, and the app's own servers (the browser, the workspace, dispatch and the like) are none.
-  With no change where others see it, it is a strength; it is never the story's change.
 Hooks are not counted: the hook records in a history are mostly the desktop app's own, not ones the person set up.
 
 The build lets the page link those pages (`GRADE_SOURCES`) and a connector's page in Claude, and only those, each opened by a click and carrying nothing from the read.

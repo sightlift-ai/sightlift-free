@@ -885,7 +885,7 @@ test('the grade counts plan mode, browser checks, turned-down tools, thinking le
 });
 
 // The dimensions of SightLift's AI-Use Score, Adoption, and the connectors the person marks safe or unsafe (2026-12-18).
-test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance counts what Claude changed through connectors', () => {
+test('each card sits under one of the five dimensions, Adoption counts workdays, and Governance counts the work Claude does in the person\'s tools', () => {
   const day = (n) => new Date(NOW - n * 864e5).toISOString();
   const s1 = session('g1', [human('find the thread', day(1)), call('c1', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads', {}, day(1)),
     call('c2', 'mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__create_draft', {}, day(1))]);
@@ -896,21 +896,31 @@ test('each card sits under one of the five dimensions, Adoption counts workdays,
   assert.deepEqual(gv.map((x) => [x.name, x.kind, x.convs, x.writes]), [['Gmail', 'email', 2, 1], ['Slack', 'chat', 1, 1]],
     'two installs of Gmail are one connector, Slack is named from its tools, and the app\'s own servers are no connector');
   assert.doesNotMatch(JSON.stringify(r.grade.governance), /find the thread|draft it/);
-  // No marks to set: the card counts the calls that changed something, and checks the ones others see (Michael, 2026-12-21).
+  // No marks to set: the card counts the calls that did something (Michael, 2026-12-21). Work done in email or chat goes well, and nothing says to slow it down (Michael, 2026-12-22).
   const gc = C.grade(r, { tags: [] }).cards.find((c) => c.id === 'governance');
   assert.equal(gc.dim, 'Governance');
-  assert.equal(gc.title, 'Changes made through connectors');
-  assert.equal(gc.kind, 'look', 'a change in email or chat is the person\'s to check, not a fault');
-  assert.equal(gc.story, undefined, 'something to check is never the story\'s change');
+  assert.equal(gc.title, 'Work Claude does in your tools');
+  assert.equal(gc.kind, 'strength', 'Claude drafting in email and posting in chat is the good outcome');
+  assert.equal(gc.next, undefined, 'and there is nothing to change');
   assert.equal(gc.hero.value, '2');
-  assert.equal(gc.hero.label, 'changes Claude made in email and chat');
-  assert.match(gc.next.text, /^Set Gmail and Slack to ask before Claude sends or changes anything, under Customize, then Connectors/);
+  assert.equal(gc.hero.label, 'things Claude did for you in Gmail and Slack');
   assert.equal(gc.chart.type, 'connectors');
-  assert.deepEqual(gc.chart.rows.map((x) => [x.name, x.reads, x.writes, x.shared]), [['Gmail', 2, 1, true], ['Slack', 0, 1, true]]);
-  const readOnly = C.grade({ ...r, grade: { ...r.grade, governance: { connectors: [{ name: 'Granola', kind: 'meetings', convs: 3, reads: 9, writes: 0 }] } } }, { tags: [] })
+  assert.deepEqual(gc.chart.rows.map((x) => [x.name, x.reads, x.writes]), [['Gmail', 2, 1], ['Slack', 0, 1]]);
+  const tools = (...rows) => C.grade({ ...r, grade: { ...r.grade, governance: { connectors: rows.map(([name, kind, convs, reads, writes]) => ({ name, kind, convs, reads, writes })) } } }, { tags: [] })
     .cards.find((c) => c.id === 'governance');
-  assert.equal(readOnly.kind, 'strength');
-  assert.equal(readOnly.good, 'Claude reads through your connectors and changes nothing.');
+  // Meeting notes are only ever read, so there is nothing more to ask of them.
+  const notes = tools(['Granola', 'meetings', 3, 9, 0]);
+  assert.deepEqual([notes.kind, notes.finding, notes.good], ['strength', '9 times Claude looked something up in your tools for you.', 'Claude opens your tools itself, so you don’t paste from them.']);
+  // The step is the tool Claude opens most and only looks things up in, and it asks for more work, never less.
+  const cal = tools(['Gmail', 'email', 12, 30, 6], ['Google Drive', 'docs', 3, 7, 0], ['Google Calendar', 'calendar', 8, 14, 0], ['Granola', 'meetings', 6, 18, 0]);
+  assert.deepEqual([cal.kind, cal.finding, cal.act], ['look', '6 things Claude did for you in Gmail.', 'Have Claude book your meetings in Google Calendar.']);
+  assert.equal(cal.next.text, 'When Claude checks Google Calendar, ask it to book the meeting too.');
+  assert.equal(cal.next.cmd, '', 'no trip to the permission settings');
+  assert.equal(cal.story, undefined, 'something to try is never the story\'s change');
+  assert.equal(tools(['HubSpot', 'CRM', 5, 20, 0]).finding, '5 conversations where Claude only looked things up in HubSpot.');
+  assert.equal(tools(['Gmail', 'email', 4, 9, 1], ['Slack', 'chat', 2, 3, 0]).kind, 'strength', 'two conversations are no habit yet');
+  assert.match(tools(['Gmail', 'email', 4, 0, 1], ['Slack', 'chat', 4, 0, 1], ['HubSpot', 'CRM', 4, 0, 1], ['Linear', '', 4, 0, 1]).finding, /^4 things Claude did for you in 4 of your tools\.$/);
+  for (const c of [gc, notes, cal]) assert.doesNotMatch(JSON.stringify(c), /ask before|permission/i, 'nothing here says to slow Claude down');
   const g = gradeRead(), out = C.grade(g, { tags: [] });
   out.cards.forEach((c) => assert.ok(C.DIMENSIONS.includes(c.dim), c.id + ' has a dimension'));
   const days = Array.from({ length: 30 }, (_, i) => day(i)).filter((d) => ![0, 6].includes(new Date(d).getDay()));
@@ -1247,10 +1257,13 @@ test('each of the five badges is reached from a history that earns it, and a his
   // A skill does part of the work: Reuse is on track with something in use, and stands first among the dimensions level with it.
   const skilled = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'Skill', { skill: 'weekly-report' }, ownTime(i % 3))]);
   assert.deepEqual(badge(skilled, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
-  // A connector in use counts for Reuse too. Where it only reads, Governance has a third check on track and stands higher.
+  // A connector in use counts for Reuse too. What Claude does through it earns no Governance badge, whether it reads or finishes the work.
   const wired = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'mcp__claude_ai_Gmail__search_threads', {}, ownTime(i % 3))]);
   assert.equal(C.grade(wired, { tags: [] }).dims.find((d) => d.name === 'Reuse').checks[0].used, 1);
-  assert.deepEqual(badge(wired, { tags: [] }), ['The Guardian', 'All 3 of your Governance checks are on track.']);
+  assert.deepEqual(badge(wired, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
+  const acting = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'mcp__claude_ai_Gmail__create_draft', {}, ownTime(i % 3))]);
+  assert.equal(C.grade(acting, { tags: [] }).cards.find((c) => c.id === 'governance').kind, 'strength');
+  assert.deepEqual(badge(acting, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
   // A conversation every workday for two months, and four kinds of work made.
   const workdays = Array.from({ length: 60 }, (_, i) => i).filter((i) => ![0, 6].includes(new Date(NOW - i * 864e5).getDay()));
   const daily = C.finish(storeOf(workdays.map((i) => session('w' + i, [human(ASKS[i % ASKS.length] + ' for item ' + i, ownTime(i)),
@@ -1422,7 +1435,7 @@ test('a card that gives an order links the place to do it, and no link is an old
   const mail = C.finish(storeOf(brings(texts)), NOW);
   assert.equal(linkOf(C.grade(mail, { tags }), 'features'), 'https://claude.ai/customize/connectors', 'connect your email opens the place to add it');
   const sent = C.finish(storeOf([session('g', [human('answer them', dayAgo(1)), call('c', 'mcp__claude_ai_Gmail__send_message', {}, dayAgo(1))])]), NOW);
-  assert.equal(linkOf(C.grade(sent, { tags: [] }), 'governance'), 'https://claude.ai/customize/connectors/yours', 'set it to ask first opens the connectors they have');
+  assert.equal(linkOf(C.grade(sent, { tags: [] }), 'governance'), 'https://claude.ai/customize/connectors/yours', 'the check on their tools opens the connectors they have');
   assert.equal(linkOf(C.grade(gradeRead(), { tags: [] }), 'model'), S.switchModel[1]);
   // Different openings: many alike read as a script's runs, which are not counted.
   const asks = ['plan the spring launch', 'why is the build red', 'draft a note to the team', 'sort these invoices', 'what is a good name for a candle', 'fix the footer', 'summarize this call', 'turn the list into a table', 'check my math', 'shorten this paragraph', 'find the slow query'];
