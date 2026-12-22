@@ -258,82 +258,100 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.ok(links.length >= 3, 'the charts link to How you stack up: ' + links);
   await o.f.click('#pane-explore h2[data-stack="Sophistication"] .stack-link');
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
-  await o.f.waitForSelector('#gradeCards .gr-card.flash[data-dim="Sophistication"]');
+  await o.f.waitForSelector('#gradeCards .gr-area.flash[data-dim="Sophistication"] .gr-abody');
+  await o.f.click('[data-dim="Sophistication"] h3 .gr-top');
   await o.f.click('.rail .nav[data-tab="explore"]');
   assert.equal((await o.f.textContent('.rail .nav[data-tab="share"]')).trim(), 'Show your team');
   // Get more from Claude: one chart card for each part of the grade the read can see, and no score anywhere (Michael, 2026-12-17).
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
   assert.match(await o.f.getAttribute('#ptip', 'data-tip'), /benchmark/, 'each tab title has its info bubble');
-  // One card for each dimension of the AI-Use Score, each holding its checks with the biggest change open (Michael, 2026-12-18).
-  assert.deepEqual(await o.f.locator('#gradeCards .gr-dname').allTextContents(), ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']);
+  // One line, up to three things to do, then a closed row for each dimension of the AI-Use Score (Michael, 2026-12-22: the five cards were too busy).
+  const G = o.f.locator('#gradeCards'), AREAS = ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance'];
+  const area = (d) => o.f.locator(`#gradeCards [data-dim="${d}"]`), head = (d) => area(d).locator('h3 .gr-top');
+  const check = (d, t) => area(d).locator('.gr-check > .gr-top', { hasText: t });
+  assert.deepEqual(await G.locator('.gr-dname').allTextContents(), AREAS);
+  assert.equal(await G.locator('.gr-top[aria-expanded="true"]').count(), 0, 'everything starts closed');
+  assert.equal(await G.locator('.gr-abody, .gr-cbody, .gr-chart, .gr-pill').count(), 0, 'a closed page has no charts');
+  // Each area has a colour and a pattern of its own, its sticker, and an arc of the ring, dotted where something is to fix (Michael, 2026-12-22).
+  const looks = await G.locator('.gr-area').evaluateAll((a) => a.map((x) => { const s = getComputedStyle(x); return [s.getPropertyValue('--acc').trim(), s.getPropertyValue('--pat').trim()]; }));
+  for (const i of [0, 1]) assert.equal(new Set(looks.map((x) => x[i])).size, 5, 'no two areas look alike');
+  assert.equal(await G.locator('.gr-area h3 .gr-stk svg').count(), 5);
+  assert.deepEqual(await G.locator('.gr-ring .seg').evaluateAll((a) => a.map((x) => x.classList.contains('fix'))),
+    await G.locator('.gr-area .gr-state').evaluateAll((a) => a.map((x) => x.classList.contains('change'))), 'the ring says what the bands say');
+  assert.equal(await G.locator('.gr-ring').getAttribute('aria-hidden'), 'true');
+  // The line says what the count counts (Michael, 2026-12-21: "1 of 5 spot on" said 1 of 5 what?).
+  assert.match(await G.locator('.gr-line').textContent(), /^(All \d areas of how you use Claude are working well\.|\d of \d areas of how you use Claude (is|are) working well\.|Each of the \d areas of how you use Claude has something to try\.)$/, 'one line sums up all five');
+  // A pasted key comes before work to automate, and each order has the count behind it.
+  assert.deepEqual(await G.locator('.gr-todo .gr-act').allTextContents(), ['Change the keys and passwords you pasted', 'Schedule “the weekly exec AI update” to run every Monday', 'Save your retyped requests as skills']);
+  assert.equal(await G.locator('.gr-todo .gr-say').nth(1).textContent(), '9 Mondays you asked for “the weekly exec AI update” by hand');
+  assert.match(await area('Reuse').locator('.gr-state').textContent(), /^2 to fix$/);
+  assert.match(await area('Adoption').locator('.gr-state').textContent(), /^On track$/);
+  // An order opens to how to do it, and the keyboard stays on its row.
+  await G.locator('.gr-todo .gr-top').first().click();
+  assert.match(await G.locator('.gr-todo.open').textContent(), /Rotate any key/);
+  assert.equal(await o.f.evaluate(() => document.activeElement.closest('.gr-todo') === document.querySelector('.gr-todo')), true, 'the row keeps the focus');
+  await G.locator('.gr-todo .gr-top').first().click();
+  assert.equal(await G.locator('.gr-check.open').count(), 0, 'a second click closes it');
+  // Saving a retyped request as a skill is done on Skills to make, so its order links there, closed or open (Michael, 2026-12-22).
+  const saved = G.locator('.gr-todo', { hasText: 'Save your retyped requests as skills' });
+  assert.equal(await G.locator('.gr-go').count(), 1, 'only the order done on another tab links to it');
+  assert.equal(await saved.locator('.gr-go').textContent(), 'Skills to make →');
+  await saved.locator('.gr-go').click();
+  assert.equal(await o.f.textContent('#ptitle'), 'Skills to make');
+  assert.equal(await o.f.isVisible('#skills .sk'), true, 'the skills are there');
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await G.locator('.gr-check.open').count(), 0, 'the link does not open the row');
+  await saved.locator('.gr-top').click();
+  assert.equal(await saved.locator('.gr-go').count(), 1, 'an open order has the link once');
+  await saved.locator('.gr-next .gr-go').click();
+  assert.equal(await o.f.textContent('#ptitle'), 'Skills to make');
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  await saved.locator('.gr-top').click();
+  for (const d of AREAS) {
+    await head(d).click();
+    const n = await area(d).locator('.gr-check').count();
+    assert.ok(n >= 1 && n <= 3, d + ' holds three checks at most');
+  }
   assert.doesNotMatch(await o.f.textContent('#pane-grade'), /score|grade|\/100|spend/i);
-  // Every check starts closed under a short summary, and a full-width card shows all five dimensions (Michael, 2026-12-18).
-  assert.equal(await o.f.locator('#gradeCards .gr-check.open').count(), 0, 'every check starts closed');
-  assert.equal(await o.f.locator('#gradeCards .gr-sum').count(), 5, 'each dimension sums itself up');
-  assert.equal(await o.f.locator('#gradeCards .gr-over .gr-over-t').count(), 5, 'the overview holds all five');
-  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history/, 'one header, no notes that say nothing');
-  // The line says what the count counts, and the next one names the area to start with (Michael, 2026-12-21: "1 of 5 spot on" said 1 of 5 what?).
-  assert.match(await o.f.textContent('#gradeCards .gr-over-line'), /^(All \d areas of how you use Claude are working well\.|\d of \d areas of how you use Claude (is|are) working well\.|Each of the \d areas of how you use Claude has something to try\.)$/, 'one line sums up all five');
-  assert.match(await o.f.textContent('#gradeCards .gr-over-next'), /^(Next up, (Efficiency|Sophistication|Reuse|Adoption|Governance): .+\.|Your report shows what works in each one\.)$/, 'the next line names where to start');
-  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /checks on track/, 'no "N of M checks" count');
-  for (const d of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) {
-    assert.ok(await o.f.locator(`[data-dim="${d}"] .gr-check`).count() <= 3, d + ' holds three checks at most');
-  }
-  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /Nailing|On track/, 'all-good is a check badge, not words');
-  assert.ok(await o.f.locator('#gradeCards .gr-pill.ok[aria-label="All good"] .gi.badge').count() >= 1, 'an all-good dimension shows a check badge');
-  // The tiles wear their state: green when nailing it, red with something to fix (Michael, 2026-12-18).
-  const tileBg = (k) => o.f.locator('.gr-over-t.' + k).first().evaluate((e) => getComputedStyle(e).backgroundColor);
-  if (await o.f.locator('.gr-over-t.strength').count() && await o.f.locator('.gr-over-t.change').count()) {
-    const [g, r] = [await tileBg('strength'), await tileBg('change')].map((c) => c.match(/[\d.]+/g).map(Number));
-    assert.ok(g[1] > g[0] && r[0] > r[1], 'green tile, red tile: ' + g + ' / ' + r);
-  }
-  // Every dimension card starts at one height.
-  const hs = await o.f.locator('#gradeCards .gr-card.dimc').evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().height)));
-  assert.equal(new Set(hs).size, 1, 'cards start the same size: ' + hs);
+  assert.doesNotMatch(await o.f.textContent('#pane-grade'), /How you’re doing|Open a check to see|Counted from your history|checks on track/, 'one header, no notes that say nothing');
+  // An open area starts with what good looks like, beside what goes well already (credit first: beta feedback, 2026-12-18).
+  assert.match(await area('Reuse').locator('.gr-abody > *').first().getAttribute('class'), /^gr-goal$/);
+  assert.deepEqual(await area('Reuse').locator('.gr-goal b').allTextContents(), ['What good looks like', 'What you do well']);
+  // A closed check says its number as a phrase, so no bare number is left to explain (Michael, 2026-12-22).
+  assert.equal(await check('Sophistication', 'Tests in coding sessions').locator('.gr-say').textContent(), '6 of 8 coding sessions ran a test');
+  assert.equal(await check('Adoption', 'Your use over time').locator('.gr-say').textContent(), 'Conversations up 100% on the 30 days before');
   // The report pitches in the rail and at the top right, not among the person's own findings (Michael, 2026-12-18).
-  assert.doesNotMatch(await o.f.textContent('#gradeCards'), /Book a call|your team/i, 'no team offer among the grade\'s cards');
-  const adoption = o.f.locator('[data-dim="Adoption"]');
-  await adoption.locator('.gr-ctop', { hasText: 'Workdays with Claude' }).click();
+  assert.doesNotMatch(await o.f.textContent('#gradeCards'), /Book a call|your team/i, 'no team offer among the grade\'s rows');
+  const adoption = area('Adoption');
+  await check('Adoption', 'Workdays with Claude').click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
-  assert.match(await adoption.locator('.gr-check.open').textContent(), /Gallup/);
-  const reuse = o.f.locator('[data-dim="Reuse"]');
-  await reuse.locator('.gr-ctop', { hasText: 'Saved skills in use' }).click();
-  assert.match(await reuse.locator('.gr-check.open').textContent(), /Saved skills in use/);
-  assert.equal(await reuse.locator('.gr-check.open').count(), 1, 'one check open at a time');
+  assert.equal(await adoption.locator('.gr-check.open a', { hasText: 'Gallup' }).count(), 1, 'its source is linked once');
+  await check('Reuse', 'Requests you retype').click();
+  assert.equal(await area('Reuse').locator('.gr-check.open .gr-next .gr-go').count(), 1, 'the check itself links to Skills to make too');
+  await check('Reuse', 'Saved skills in use').click();
+  assert.match(await area('Reuse').locator('.gr-check.open').textContent(), /Saved skills in use/);
+  assert.equal(await area('Reuse').locator('.gr-check.open').count(), 1, 'one check open at a time');
   // Governance: keys and IDs sent, risky actions, and a mark on each connector; sensitive work and turned-down calls are gone.
-  const govCard = o.f.locator('[data-dim="Governance"]');
+  const govCard = area('Governance');
   assert.match(await govCard.textContent(), /Secrets and IDs in your messages[\s\S]*Risky actions in Claude Code/);
-  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  await check('Governance', 'Secrets and IDs').click();
   assert.match(await govCard.locator('.gr-check.open').textContent(), /Rotate any key/);
   assert.match(await govCard.locator('.gr-check.open .gr-found').textContent(), /Found in[\s\S]*Keys and passwords/, 'the conversation with the key is named');
   assert.doesNotMatch(await govCard.textContent(), /Sensitive work|turned down/);
   // Governance counts what Claude changed through connectors, with no marks for the person to set (Michael, 2026-12-21).
-  await govCard.locator('.gr-ctop', { hasText: 'Changes made through connectors' }).click();
+  await check('Governance', 'Changes made through connectors').click();
   const gov = govCard.locator('.gr-check.open');
   assert.doesNotMatch(await gov.textContent(), /safe or unsafe|Unsafe/);
   assert.equal(await gov.locator('.gr-conn button').count(), 0, 'no buttons to mark a connector');
   assert.ok(await gov.locator('.gr-conn .gr-conn-bar').count() > 0, 'each connector draws its reads and changes');
   assert.match(await gov.textContent(), /\d+ changes?|Read only/);
-  await o.f.locator('[data-dim="Efficiency"] .gr-ctop', { hasText: 'Model and thinking fit' }).click();
-  assert.match(await o.f.textContent('#pane-grade'), /thinking/i, 'Model choice shows the thinking level too');
-  assert.ok(await o.f.locator('#gradeCards .gr-sum-do.change').count() >= 2, 'every dimension with a change says what to do first');
-  // A role at the start of an ask is a tip, never a fault: a quiet line in the box, and in full in its check (Michael, 2026-12-18).
-  assert.match(await o.f.textContent('[data-dim="Sophistication"] .gr-sum-tip'), /^Tip: tell Claude who the work is for/);
-  // Credit first: a dimension with a fix and a strength says what goes well above the order (beta feedback, 2026-12-18).
-  const reuseSum = o.f.locator('[data-dim="Reuse"] .gr-sum > *');
-  assert.deepEqual((await reuseSum.evaluateAll((xs) => xs.map((x) => x.className))).slice(0, 2), ['gr-sum-do strength gr-sum-good', 'gr-sum-do change'], 'the green line comes before the order');
-  // The order names the check it comes from, a click opens that check, and the box is never green when it holds one.
-  const reuseFrom = o.f.locator('[data-dim="Reuse"] .gr-sum-from');
-  if (await reuseFrom.count()) {
-    const from = (await reuseFrom.locator('b').textContent()).trim();
-    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.src .gr-ct').textContent(), new RegExp(from));
-    assert.equal(await o.f.locator('[data-dim="Reuse"] .gr-sum.strength').count(), 0);
-    await reuseFrom.click();
-    assert.match(await o.f.locator('[data-dim="Reuse"] .gr-check.open .gr-ct').textContent(), new RegExp(from));
-  }
-  assert.equal(await o.f.locator('#gradeCards .gr-checks-h').count(), 5, 'each list of checks is labelled');
-  await govCard.locator('.gr-ctop', { hasText: 'Secrets and IDs' }).click();
+  await check('Efficiency', 'Model and thinking fit').click();
+  assert.match(await area('Efficiency').locator('.gr-check.open').textContent(), /thinking/i, 'Model choice shows the thinking level too');
+  // A role at the start of an ask is a tip in its own check, never a fault (Michael, 2026-12-18).
+  await check('Sophistication', 'How big tasks start').click();
+  assert.match(await area('Sophistication').locator('.gr-check.open .gr-tip').textContent(), /^TipYou opened \d+ conversations? with/);
+  await check('Governance', 'Secrets and IDs').click();
   await govCard.locator('.gr-check.open .gr-found button.lnk').first().click();
   await o.f.waitForSelector('#drill:not([hidden])');
   await o.f.click('#drillClear');
@@ -387,14 +405,23 @@ test('with nothing to change, the grade\'s tab says to keep going, not to fix', 
   const o = await open(dist('web.html'));
   await o.f.evaluate(() => {
     const was = window.SLCount.grade;
-    window.SLCount.grade = (r, a) => { const g = was(r, a); g.cards.forEach((c) => { if (c.kind === 'change') c.kind = 'strength'; }); return g; };
+    window.SLCount.grade = (r, a) => {
+      const g = was(r, a);
+      g.cards.forEach((c) => { c.kind = 'strength'; });
+      g.dims.forEach((d) => { d.fix = 0; d.look = 0; });
+      return Object.assign(g, { todos: [], top: null });
+    };
   });
   await o.f.click('#example');
   await reportOpens(o.f);
   assert.equal((await o.f.textContent('.rail .nav[data-tab="grade"]')).trim(), 'How you stack up');
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
-  assert.equal(await o.f.textContent('#gradeNote'), 'Everything we checked is working.');
+  assert.equal(await o.f.textContent('#gradeCards .gr-line'), 'All 5 areas of how you use Claude are working well.');
+  assert.equal(await o.f.isHidden('#gradeNote'), true, 'the line says it once');
+  assert.equal(await o.f.locator('#gradeCards .gr-todo').count(), 0, 'nothing to do, so no list');
+  assert.deepEqual(await o.f.locator('#gradeCards .gr-state').allTextContents(), Array(5).fill('On track'));
+  assert.equal(await o.f.locator('#gradeCards .gr-ring .seg.fix').count(), 0, 'every arc of the ring is solid');
   clean(o);
   await o.close();
 });
@@ -428,8 +455,9 @@ test('the story plays every screen, and its one thing to change names its source
   assert.equal(seen.findIndex((s) => /^How you stack up/.test(s)), seen.length - 1, 'How you stack up is the last screen, and the only one');
   assert.ok(seen.indexOf(grade) < seen.length - 1, 'the one change comes before it');
   assert.match(last, /areas of how you use Claude/, 'it says what the count counts');
-  assert.match(last, /Next up, \w+: |Your report shows what works/, 'it names where to start');
+  assert.match(last, /Next up, Governance: change the keys and passwords you pasted\./, 'it names the tab\'s first thing to do');
   assert.match(last, /See how to do more/, 'its card says the report shows how');
+  assert.match(last, /Your report starts with what to do first, then shows how each area stands\./, 'the card says what the report opens on');
   assert.ok(!seen.some((s) => /AI-native|Book a call|spot on|grade/i.test(s)), 'no pitch box, no bare count, and no grading');
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen stays out');
   assert.equal(await o.f.locator('#stBody .st-dims .gr-over-t').count(), 5, 'the five tiles are on it');
