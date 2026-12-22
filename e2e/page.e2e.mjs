@@ -455,12 +455,17 @@ test('with nothing to change, the grade\'s tab says to keep going, not to fix', 
   await o.close();
 });
 
-test('the story plays every screen, and its one thing to change names its source and stays out of Share', async () => {
+test('the story plays every screen, and its one thing to change is the report\'s first and stays out of Share', async () => {
   const o = await example();
   await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count();
-  assert.ok(n >= 5, 'the story has its screens');
+  assert.equal(n, 6, 'one opening, the phrases, a moment, the badge, one thing to change, and How you stack up (Michael, 2026-12-22)');
+  // The opening draws the topics, each as big as its share, so no second screen repeats them.
+  const orbs = await o.f.$$eval('#stBody .st-orb', (xs) => xs.map((x) => ({ says: x.textContent, wide: x.offsetWidth })));
+  assert.equal(orbs.length, 6);
+  assert.equal(orbs[0].says, 'Company docs21%');
+  assert.deepEqual(orbs.map((x) => x.wide), orbs.map((x) => x.wide).sort((a, b) => b - a), 'a bigger share is a bigger circle');
   const seen = [];
   let art = 0;
   for (let i = 0; i < n; i++) {
@@ -477,16 +482,22 @@ test('the story plays every screen, and its one thing to change names its source
   // The phrases the person keeps typing are in the story (beta feedback, 2026-12-18), quoted, with how many conversations each.
   const ph = seen.find((s) => /^In your own words/.test(s));
   assert.ok(ph, 'the story has the phrases screen');
-  assert.match(ph, /“call transcript into CRM notes”\s*7 conversations/);
+  assert.match(ph, /call transcript into CRM notes\s*in 7 conversations/);
   assert.doesNotMatch(ph, /skill/i, 'a phrase is a habit, not a skill to make (Michael, 2026-12-21)');
+  // The badge comes before the change, with up to three things the person already does well, in their checks' own words.
+  const badge = seen.findIndex((s) => /^Your badge/.test(s));
+  assert.ok(badge > 0 && badge < seen.indexOf(grade), 'the badge comes before what to change');
+  assert.equal(seen[badge], 'Your badgeThe StrategistSets Claude up well, then checks the work.Claude tests its workYour big asks start clearYou work with Claude like a seasoned userThe Strategist');
+  assert.ok(!seen.some((s) => /skill you need|A skill for|Keep going/.test(s)), 'the skill to make stays in the report');
+  assert.match(grade, /Change the keys and passwords you pasted\.Out of 42 conversations checked/, 'the change is the report\'s first thing to do, in the same words');
   // The last screen is How you stack up, with no pitch box (Michael, 2026-12-21): it says what was graded, where to start, and that the report shows how.
   const last = seen[seen.length - 1];
   assert.equal(seen.findIndex((s) => /^How you stack up/.test(s)), seen.length - 1, 'How you stack up is the last screen, and the only one');
   assert.ok(seen.indexOf(grade) < seen.length - 1, 'the one change comes before it');
   assert.match(last, /areas of how you use Claude/, 'it says what the count counts');
-  assert.match(last, /Next up, Governance: change the keys and passwords you pasted\./, 'it names the tab\'s first thing to do');
+  assert.doesNotMatch(last, /Next up|pasted/, 'the screen before it said what to change, so it does not say it again');
+  assert.match(await o.f.textContent('#stBody .gr-over-t.start'), /^Governance.*Start here$/, 'its tag points at the same area');
   assert.match(last, /See how to do more/, 'its card says the report shows how');
-  assert.match(last, /Your report starts with what to do first, then shows how each area stands\./, 'the card says what the report opens on');
   assert.ok(!seen.some((s) => /AI-native|Book a call|spot on|grade/i.test(s)), 'no pitch box, no bare count, and no grading');
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen stays out');
   assert.equal(await o.f.locator('#stBody .st-dims .gr-over-t').count(), 5, 'the five tiles are on it');
@@ -505,6 +516,7 @@ test('the story plays every screen, and its one thing to change names its source
   await o.f.click('#stBody .st-next');
   await o.f.waitForSelector('#story', { state: 'hidden' });
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up', 'the card opens the report on How you stack up');
+  assert.match(await o.f.locator('#gradeCards .gr-todo').first().textContent(), /Change the keys and passwords you pasted/, 'where the first thing to do is the one the story named');
   // A tile on it opens the same tab, at its top (Michael, 2026-12-21).
   await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
@@ -568,6 +580,13 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
     return o;
   };
   const cards = await read('cards', true);
+  // Where a browser cannot draw the badge's screen, its Copy to share takes the badge's own picture, not a card about something else.
+  await cards.f.evaluate(() => { window.__badge = []; });
+  await cards.f.click('#railStory');
+  await cards.f.waitForSelector('#story:not([hidden])');
+  while (!/^Your badge/.test(await cards.f.textContent('#stBody'))) await cards.f.press('#story', 'ArrowRight');
+  await cards.f.click('#stActs .st-btn');
+  await cards.f.waitForFunction(() => window.__badge.includes('The Strategist'));
   clean(cards);
   await cards.close();
   const o = await read('screens', false);
@@ -577,7 +596,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
   const said = [];
   const n = Number(/\/ (\d+)/.exec(await o.f.textContent('#stCount'))[1]);
   for (let i = 0; i < n; i++) { said.push(await o.f.textContent('#stBody')); if (i < n - 1) await o.f.press('#story', 'ArrowRight'); }
-  assert.ok(said.some((x) => /One thing to change/.test(x)) && /Next up/.test(said[n - 1]), 'the story keeps both');
+  assert.ok(said.some((x) => /One thing to change/.test(x)) && /Start here/.test(said[n - 1]), 'the story keeps both');
   clean(o);
   await o.close();
 });
@@ -623,10 +642,14 @@ test('the badge opens Show your team, where it is a picture to post in front of 
   assert.match(await o.f.getAttribute('#card', 'aria-label'), /thank you/);
   assert.equal(await o.f.textContent('#slideNote'), 'It shows counts from your history. Nothing you wrote is on it.');
   await o.f.click('#slidePrev');
-  assert.match(await o.f.textContent('#slideName'), /^In your own words · 3 of 6$/);
+  assert.match(await o.f.textContent('#slideName'), /^In your own words · 2 of 5$/);
   assert.match(await o.f.textContent('#slideNote'), /quotes words you typed/);
   await o.f.locator('#slideStrip button').first().click();
   assert.equal(await o.f.isDisabled('#slidePrev'), true, 'the first slide has none before it');
+  assert.match(await o.f.textContent('#slideNote'), /names the topics Claude gave/);
+  await o.f.locator('#slideStrip button').nth(3).click();
+  assert.match(await o.f.textContent('#slideName'), /^Your badge · 4 of 5$/);
+  assert.equal(await o.f.textContent('#slideNote'), 'Your badge is counted from your history. Nothing you wrote is on it.');
   assert.equal(await o.f.locator('#slideStrip [aria-current="true"]').count(), 1);
   await o.f.click('#saveImage');
   await o.f.waitForFunction(() => window.__saves.length === 2);
@@ -878,6 +901,30 @@ test('on a phone the start and the report fit the screen', async () => {
     await o.f.$eval(`.rail .nav[data-tab="${tab}"]`, (b) => b.click());
     if (tab === 'share') await slidesDrawn(o.f);
     assert.ok(await wide() <= 0, name + ' fits');
+  }
+  clean(o);
+  await o.close();
+});
+
+test('on a phone each story screen fits, with its words inside their shapes and the badge at full size', async () => {
+  const o = await open(dist('web.html'), { viewport: { width: 390, height: 844 } });
+  await o.f.click('#example');
+  await o.f.waitForSelector('#story:not([hidden])');
+  const n = await o.f.locator('#stProg i').count();
+  for (let i = 0; i < n; i++) {
+    const s = await o.f.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(), inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); return box(r); };
+      const out = [...document.querySelectorAll('#stBody .st-orb b, #stBody .st-msg b, #stBody .st-proof li, #stBody .gr-over-t .gr-pill')]
+        .filter((e) => !inside(words(e), box(e.closest('.st-orb, .st-msg, .st-proof li, .gr-over-t')))).map((e) => e.textContent);
+      const art = document.querySelector('#stBody .bdg-art');
+      return { says: document.getElementById('stBody').textContent.slice(0, 40), wide: document.documentElement.scrollWidth - innerWidth, out,
+        room: box(document.getElementById('stActs')).top - box(document.getElementById('stBody')).bottom, badge: art && art.offsetWidth };
+    });
+    assert.ok(s.wide <= 0 && s.room >= 0, s.says + ': ' + JSON.stringify(s));
+    assert.deepEqual(s.out, [], s.says + ': words run out of their shape');
+    if (s.badge !== null) assert.ok(s.badge >= 150, 'the badge is ' + s.badge + ' wide');
+    if (i < n - 1) await o.f.press('#story', 'ArrowRight');
   }
   clean(o);
   await o.close();

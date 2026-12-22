@@ -2831,7 +2831,7 @@
     var src = function (k) { return { label: GRADE_SOURCES[k][0], url: GRADE_SOURCES[k][1] }; };
     var cards = [];
     // One card: its big number and what it counts, one simple chart, and in plain words what to change.
-    // The story's screen takes the same number, and the first sentence of what to do; a strength gives its own line.
+    // The story's screen takes the same number, in fewer words where `big` gives them, and the step as the report words it; a strength gives its own line.
     function card(id, name, title, o) {
       var c = { id: id, dim: DIM_OF[id], name: name, title: title, score: o.score === undefined ? null : o.score, coverage: o.coverage, kind: o.kind,
         hero: { value: o.hero, label: o.label }, finding: o.hero + ' ' + o.label + '.', chart: o.chart, source: o.source, titles: o.titles || [] };
@@ -2853,7 +2853,7 @@
         c.next = { text: o.todo, cmd: o.cmd || '', go: o.go || '' };
         c.act = o.act || ACT[title] || String(o.todo || '').split(/(?<=\.) /)[0];
       }
-      if (o.kind !== 'none' && o.kind !== 'look' && !o.noStory) c.story = { hero: o.hero, big: o.label + '.', line: o.kind === 'change' ? o.todo.split(/(?<=\.) /)[0] : o.line || '', art: o.art || storyArt(o.chart) };
+      if (o.kind !== 'none' && o.kind !== 'look' && !o.noStory) c.story = { hero: o.hero, big: (o.big || o.label) + '.', line: o.kind === 'change' ? c.act : o.line || '', art: o.art || storyArt(o.chart) };
       cards.push(c);
       return c;
     }
@@ -3190,7 +3190,7 @@
     if (madeN >= 10) {
       var kindsMade = Object.keys(made).filter(function (k) { return made[k] >= 2; }).sort(function (p, q) { return made[q] - made[p]; }), rBad = kindsMade.length <= 2;
       card('range', 'Range', 'Kinds of work you bring to Claude', { score: clamp(25 * kindsMade.length), coverage: 'judged', kind: rBad ? 'change' : 'strength', source: src('index'),
-        hero: String(kindsMade.length), label: 'kinds of work, twice or more',
+        hero: String(kindsMade.length), label: (kindsMade.length === 1 ? 'kind' : 'kinds') + ' of work, twice or more',
         chart: { type: 'bars', unit: 'Conversations, by what Claude made', rows: kindsMade.slice(0, 6).map(function (k) { return { label: k, n: made[k], role: 'people' }; }) },
         why: 'Claude use is broadening: the top 10 tasks fell from 24% to 19% of Claude.ai traffic.', whyFrom: src('indexMar'),
         todo: 'Try Claude on one more kind of work you do each week, such as an email, meeting notes or a plan.',
@@ -3231,6 +3231,8 @@
       if (se.id || se.card) seDo.push('Give only the last four digits of IDs and cards.');
       card('sensitive', 'Sensitive data', 'Secrets and IDs in your messages', { score: clamp(100 - 100 * 10 * seN / se.typed), coverage: 'measured', kind: seBad ? 'change' : 'strength',
         titles: se.titles, source: src(se.secret ? 'keys' : 'harmonic'), hero: num(seN), label: seBad ? (seN === 1 ? 'conversation' : 'conversations') + ' where you sent a key, a password or an ID number' : 'keys, passwords or ID numbers in your messages',
+        big: (seN === 1 ? 'conversation' : 'conversations') + ' with a key, password or ID in it',
+        art: seBad ? { type: 'dots', lit: seN, of: se.typed, label: 'Out of ' + plural(se.typed, 'conversation', 'conversations') + ' checked' } : null,
         todo: seDo.join(' '),
         act: se.secret ? 'Change the keys and passwords you pasted.' : 'Leave ID and card numbers out of your messages.',
         found: [{ label: 'Keys and passwords', titles: se.secretTitles || [] }, { label: 'ID numbers', titles: se.idTitles || [] }, { label: 'Card numbers', titles: se.cardTitles || [] }],
@@ -3295,13 +3297,15 @@
       else if (lk.length) out.better = { label: 'Check', found: lk[0].finding, text: lk[0].act, id: lk[0].id, title: lk[0].title };
       return out;
     }
-    var top = cards.filter(function (c) { return c.kind === 'change' && c.story; })[0] || null;
-    var best = cards.filter(function (c) { return c.kind === 'strength' && c.story; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
+    // Nothing in use is no strength to show: "0 of 3 ways in use" beside "Claude handles your repeat work" was false.
+    var best = cards.filter(function (c) { return c.kind === 'strength' && c.story && c.used !== 0; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
     // What to do next, three at most: a change in Governance first, since a pasted key or lost work can't wait, then the other changes,
     // then the things to check, each group in the order above (Michael, 2026-12-22).
     var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };
     var todos = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
       .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }).slice(0, 3);
+    // The story's one thing to change is the first thing to do, so the story and the report never name two. A first step the story may not show, such as a tool to connect, leaves it with none.
+    var top = todos[0] && todos[0].kind === 'change' && todos[0].story ? todos[0] : null;
     return { cards: cards, dims: dims, todos: todos, top: top, best: best, badge: badgeOf(dims) };
   }
 

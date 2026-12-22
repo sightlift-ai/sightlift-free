@@ -830,7 +830,8 @@ test('the grade orders its cards by a score it never shows, cites an Anthropic p
     assert.ok(['change', 'strength', 'none'].includes(c.kind));
   });
   assert.equal(out.top.kind, 'change');
-  assert.equal(out.top.id, out.cards.filter((c) => c.kind === 'change')[0].id);
+  assert.equal(out.top, out.todos[0], 'the story\'s one thing to change is the report\'s first thing to do (Michael, 2026-12-22)');
+  assert.equal(out.top.story.line, out.top.act, 'and says the same step');
   const model = out.cards.find((c) => c.id === 'model');
   assert.equal(model.kind, 'change');
   assert.equal(model.titles.length, 11);
@@ -1201,6 +1202,14 @@ const ASKS = ['draft the board memo', 'fix the export bug', 'plan the launch wee
 // A dozen quick asks in one week, each answered by one model, with whatever else each conversation did.
 const dozen = (model, usage, more = () => []) => C.finish(storeOf(Array.from({ length: 12 }, (_, i) => session('k' + i,
   [human(ASKS[i % ASKS.length] + ' for item ' + i, ownTime(i % 3))].concat(more(i), [reply('msg_k' + i, model, usage, ownTime(i % 3))])))), NOW);
+test('the story\'s one thing to change is the first thing to do, and a pasted key is drawn among the conversations checked', () => {
+  const g = C.grade(example.read, example.claude);
+  assert.equal(g.top, g.todos[0]);
+  assert.equal(g.top.id, 'sensitive', 'a pasted key comes before the weekly update, in the story as in the report');
+  assert.deepEqual(g.top.story, { hero: '1', big: 'conversation with a key, password or ID in it.', line: 'Change the keys and passwords you pasted.',
+    art: { type: 'dots', lit: 1, of: 42, label: 'Out of 42 conversations checked' } });
+});
+
 // Made-up checks, for the rule alone.
 const chk = (id, kind, o = {}) => ({ id, kind, coverage: 'measured', title: id, hero: { value: '1', label: 'of one' }, ...o });
 const LEVEL = /\b(level|tier|rank|stage|step|beginner|novice|starter|junior|senior|advanced|expert|master|pro|elite|top|bronze|silver|gold|platinum)\b|\d/i;
@@ -1267,6 +1276,8 @@ test('each of the five badges is reached from a history that earns it, and a his
   const few = C.grade(C.finish(storeOf([session('f1', [human('an ask', OLD)]), session('f2', [human('another ask', OLD)])]), NOW), { tags: [] });
   assert.deepEqual(few.cards.filter((c) => c.kind === 'strength').map((c) => [c.id, c.used]), [['features', 0]]);
   assert.equal(few.badge, null);
+  // Nor is it where the person is ahead: "0 of 3 ways in use" is not Claude handling their repeat work.
+  assert.equal(few.best, null);
 });
 
 test('a badge goes to the dimension with the most checks on track less the checks to fix, and level dimensions go in one fixed order', () => {
@@ -1387,6 +1398,10 @@ test('the suggestion sits in Reuse, says what Claude could do, and links the too
   assert.equal(c.next.text, 'Claude can read your orders and products from Shopify. Add it from Claude\'s plugins menu.');
   assert.match(c.source.url, /^https:\/\/claude\.ai\/directory\/80917cb7-/);
   assert.equal(c.story, undefined, 'it stays out of the story');
+  // Where it is the first thing to do, the story shows no change, not the second one: the two never name different first steps.
+  const g = C.grade(r, { tags: [], connect: [{ tool: 'Shopify', theirs: true, conversations: [1, 2, 3], listed: true, connected: false }] });
+  assert.equal(g.todos[0].id, 'connect');
+  assert.equal(g.top, null);
   assert.match(card(undefined).next.text, /^Claude can open Shopify itself once it is connected\./, 'the count stands when Claude says nothing');
   assert.match(card([{ tool: 'Shopify', theirs: true, job: 'see <b>https://x.co</b>' }]).next.text, /^Claude can open Shopify itself/, 'a line that does not fit is dropped');
   for (const no of [{ theirs: false }, { theirs: true, connected: true }, { theirs: true, listed: false }]) assert.equal(card([{ tool: 'Shopify', ...no }]), undefined);

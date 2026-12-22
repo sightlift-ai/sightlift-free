@@ -135,6 +135,20 @@ The week's shape is beside the calendar, which names every day in a tie of up to
 Where the conversations came from is under "In this read".
 The charts these replaced are gone: Output types, Conversations by weekday, Where you worked, and the row of code counts.
 
+## The story
+
+The read opens on a short story, one point a screen, in this order (`storySlides` in page.html; Michael, 2026-12-22: seven screens became six):
+
+1. **The opening**: how many conversations since when, with the topics as circles, each as big as its share (`topicMap`). It took the place of two screens that both gave the topics' shares. The circles are placed and sized as shares of the map, and their words from its width, so a phone, a laptop and the PDF get one picture.
+2. **Phrases you keep typing**, drawn as messages, when at least two phrases were typed in three conversations each.
+3. **One moment**: the thank-yous.
+4. **The badge**, with up to three things the person already does well: the first sentence of each of its checks on track. A read with no badge skips it.
+5. **One thing to change**, the first of `grade`'s `todos`, in the words the report uses for it (`top`).
+6. **How you stack up**, where the tile of that same area says "Start here". No line under it repeats the step.
+
+The skill to make is not in the story: its screen only said to keep going, and it went into what people share. Skills to make leads with it.
+Where the first thing to do is one the story may not show, such as a tool to connect, the story has no change at all, so it never names a different first step from the report.
+
 ## How you stack up
 
 How you stack up (the code calls it the grade) reads down the page (Michael, 2026-12-22: a card for each dimension, under an overview of the same five, was too busy).
@@ -144,7 +158,7 @@ So colour says which area it is, and a dark pill or a green check says how it st
 The person's badge stands beside the things to do and opens Show your team (Michael, 2026-12-22: it took the place of a ring of the five areas, which said what the bands say).
 The things to do are `grade`'s `todos`: the changes, then the things to check, each a short order (`act`) with the count behind it.
 A change in Governance comes first, since a pasted key or lost work can't wait, then the rest in the order below.
-The story's last screen names the same first thing.
+The story's one thing to change and its last screen point to the same first thing.
 A step done on another tab links there: `next.go` names the tab, and saving a skill opens Skills to make (Michael, 2026-12-22).
 A band names its dimension, says in a line what it asks, and says how many next steps or things to check it has, or "On track".
 The page says "2 next steps", never "2 to fix" (Michael, 2026-12-22): it reads as help, and it still fits a serious one, such as a pasted key.
@@ -167,9 +181,9 @@ Behind it is a grade the page never shows: each check gets a score from 0 to 100
 A check with no score comes after the others.
 Inside an area the changes come first, then the checks to look at, then the strengths, each group in score order.
 A dimension with no check that ran on the read has no band.
-A change goes on the story's "One thing to change" screen, the first change in that order, with its number drawn as a chart and the first sentence of what to do, and stays out of Share, the story's PDF and the story's text: it is the person's to act on, not to post.
+A change goes on the story's "One thing to change" screen, the first of `todos`, with its number drawn as a chart and its step as the report words it, and stays out of Share, the story's PDF and the story's text: it is the person's to act on, not to post.
 The last slide and the PDF's last page show only the areas working well, and with none there is no such page.
-With no change, the story shows the strongest strength, "Where you are ahead", and Share offers it.
+With no change and no badge, the story shows the strongest strength, "Where you are ahead", and Share offers it. A check on track with nothing in use, such as no skill or connector, is never that strength.
 
 ### The badge
 
