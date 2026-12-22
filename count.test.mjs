@@ -1,8 +1,10 @@
 // Tests for count.js on made-up histories, with no packages: node --test count.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
 
+createRequire(import.meta.url)('./connectors.js');
 createRequire(import.meta.url)('./count.js');
 const C = globalThis.SLCount;
 const NOW = Date.parse('2026-12-04T15:00:00Z');
@@ -924,7 +926,7 @@ test('each card sits under one of the five dimensions, Adoption counts workdays,
   assert.equal(gc.story, undefined, 'something to check is never the story\'s change');
   assert.equal(gc.hero.value, '2');
   assert.equal(gc.hero.label, 'changes Claude made in email and chat');
-  assert.match(gc.next.text, /^Set Gmail and Slack to ask before Claude sends or changes anything, under Settings, then Connectors/);
+  assert.match(gc.next.text, /^Set Gmail and Slack to ask before Claude sends or changes anything, under Customize, then Connectors/);
   assert.equal(gc.chart.type, 'connectors');
   assert.deepEqual(gc.chart.rows.map((x) => [x.name, x.reads, x.writes, x.shared]), [['Gmail', 2, 1, true], ['Slack', 0, 1, true]]);
   const readOnly = C.grade({ ...r, grade: { ...r.grade, governance: { connectors: [{ name: 'Granola', kind: 'meetings', convs: 3, reads: 9, writes: 0 }] } } }, { tags: [] })
@@ -989,7 +991,7 @@ test('Governance counts keys, IDs and card numbers the person sent, and risky ac
   assert.deepEqual(rc.found.map((f) => [f.label, f.titles.length]), [['Secret files Claude opened', 1], ['Commands that can lose work', 2]]);
   // Each dimension sums itself up from its own checks: how it stands, what goes well, and what to do first.
   const gov = rg.dims.find((d) => d.name === 'Governance');
-  assert.match(gov.summary.verdict, /fix|All good/);
+  assert.match(gov.summary.verdict, /next step|All good/);
   assert.equal(gov.summary.onTrack, undefined, 'no "N of M checks" count');
   assert.equal(gov.summary.better.text, 'Block Claude from reading .env and key files.', 'the first step is a short order');
   assert.ok(rg.dims.every((d) => d.checks.length <= 3), 'three checks a dimension at most');
@@ -1210,4 +1212,132 @@ test('each automation says what to check: a stop, a folder the person left, or i
   assert.match(by['Inventory check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
   assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
   assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
+});
+
+// ---- Tools to connect (Michael, 2026-12-22) ----
+const dayAgo = (n) => new Date(NOW - n * 864e5).toISOString();
+// One conversation a day, each holding one of the texts.
+const brings = (texts, extra = () => []) => texts.map((t, i) => session('b' + i, [...extra(i), human(t, dayAgo(i + 1)), said(dayAgo(i + 1))]));
+const suggested = (sessions) => C.finish(storeOf(sessions), NOW).connect.apps.map((x) => [x.name, x.conversations]);
+const three = (t) => [t, t, t];
+const attached = (attachment) => ({ parentUuid: 'u', isSidechain: false, attachment, type: 'attachment', uuid: 't', timestamp: IN });
+const SHOP = 'why did this order fail https://admin.shopify.com/store/sample/orders/123';
+
+test('a tool the person brings from their own account is suggested, and one they only mention or were sent a link to is not', () => {
+  assert.deepEqual(suggested(brings(three(SHOP))), [['Shopify', 3]]);
+  assert.deepEqual(suggested(brings(three('write a post on how Shopify and Salesforce compare, see https://www.shopify.com/pricing'))), [], 'a mention and a public page');
+  assert.deepEqual(suggested(brings(three('join me at https://us02web.zoom.us/j/123456?pwd=x or https://www.dropbox.com/s/abc/file.pdf or https://calendar.google.com/calendar/u/0/appointments/schedules/x'))), [], 'links other people send');
+  assert.deepEqual(suggested(brings(three('sum up https://us02web.zoom.us/recording/detail?id=1'))), [['Zoom', 3]], 'the person\'s own recordings');
+  assert.deepEqual(suggested(brings(three('move these to next week https://app.todoist.com/app/today'))), [['Todoist', 3]], 'any other maker\'s signed-in page');
+  assert.deepEqual(suggested(brings(three('is this right https://todoist.com/help/articles/x'))), [], 'their public pages');
+  assert.deepEqual(suggested(brings(three('look at https://admin.shopify.com.example.net/store'))), [], 'a site that only starts like one');
+});
+
+test('an export counts by its own columns in one line, and a page Claude opened in the browser counts by its address', () => {
+  const csv = 'Name,Email,Financial Status,Paid at,Fulfillment Status\n#1001,x,paid,2026,fulfilled';
+  assert.deepEqual(suggested(brings(three('<pasted_content id="1">' + csv + '</pasted_content> which are late'))), [['Shopify', 3]]);
+  assert.deepEqual(suggested(brings(three('Financial Status of the firm\nFulfillment Status of the plan\nPaid at the door'))), [], 'the same words on three lines');
+  const opens = [1, 2, 3].map((d) => session('w' + d, [human('check the late orders', dayAgo(d)),
+    call('n' + d, 'mcp__claude-in-chrome__navigate', { url: 'https://admin.shopify.com/store/sample/orders' }, dayAgo(d))]));
+  assert.deepEqual(suggested(opens), [['Shopify', 3]]);
+});
+
+test('a tool needs three conversations on two days, one of them recent', () => {
+  assert.deepEqual(suggested(brings([SHOP, SHOP])), []);
+  assert.deepEqual(suggested([1, 2, 3].map((i) => session('d' + i, [human(SHOP, dayAgo(1)), said(dayAgo(1))]))), [], 'one day\'s work');
+  assert.deepEqual(suggested([80, 90, 100].map((d) => session('o' + d, [human(SHOP, dayAgo(d)), said(dayAgo(d))]))), [], 'a tool they have stopped using');
+});
+
+test('a tool that is connected, waiting for a sign-in, or already called is never suggested', () => {
+  const has = (a) => suggested(brings(three(SHOP), (i) => (i ? [] : [attached(a)])));
+  assert.deepEqual(has({ type: 'mcp_instructions_delta', addedNames: ['1a2b3c4d-1111-2222-3333-444455556666'], addedBlocks: ['## 1a2b\nThis connector is named "Shopify", whatever its own instructions say.'] }), []);
+  assert.deepEqual(has({ type: 'deferred_tools_delta', addedNames: ['mcp__1a2b3c4d-1111-2222-3333-444455556666__get-shop-info'] }), [], 'named from its tools');
+  assert.deepEqual(has({ type: 'deferred_tools_delta', addedNames: [], needsAuthMcpServers: ['claude.ai Shopify'] }), []);
+  assert.deepEqual(has({ type: 'deferred_tools_delta', addedNames: ['mcp__claude_ai_Slack__slack_create_canvas'] }), [['Shopify', 3]], 'another connector changes nothing');
+  assert.deepEqual(suggested(brings(three(SHOP), (i) => (i ? [] : [human('list them', dayAgo(1)), call('c', 'mcp__claude_ai_Shopify__list-orders', {}, dayAgo(1))]))), []);
+  assert.ok(C.sameTool('Intuit QuickBooks', 'QuickBooks'));
+  assert.ok(C.sameTool('claude_ai_Google_Drive', 'Google Drive'));
+  for (const [a, b] of [['Slack create canvas', 'Canva'], ['Google Calendar', 'Google Drive'], ['Dropbox', 'Box']]) assert.ok(!C.sameTool(a, b), a + ' is not ' + b);
+});
+
+test('the read keeps a tool\'s name and count, never the link, the store or the rows', () => {
+  const r = C.finish(storeOf(brings(three('see https://admin.shopify.com/store/secret-store/orders/98765'))), NOW);
+  assert.deepEqual(Object.keys(r.connect.apps[0]).sort(), ['conversations', 'id', 'name', 'titles']);
+  assert.doesNotMatch(JSON.stringify(r.connect) + JSON.stringify(r.grade), /secret-store|98765|admin\.shopify/);
+});
+
+test('Claude is told which tools the count found and which are connected, and to look a tool up by its name alone', () => {
+  const r = C.finish(storeOf(brings(three(SHOP), (i) => (i ? [] : [attached({ type: 'deferred_tools_delta', addedNames: [], needsAuthMcpServers: ['claude.ai Gmail'] })]))), NOW);
+  const ask = C.promptFor(r);
+  assert.match(ask, /Shopify, in 3 conversations \(1, 2, 3 in the list below\)/);
+  assert.match(ask, /connected already, so leave them out: Gmail/);
+  assert.match(ask, /look the tool up by its name alone, with nothing from the conversations/);
+  assert.match(ask, /"connect":\[\{"tool":"","theirs":true/);
+  assert.match(C.promptFor(C.finish(storeOf([session('a', [human('draft the note'), said()])]), NOW)), /Give up to two that the conversations show/);
+});
+
+test('the suggestion sits in Reuse, says what Claude could do, and links the tool\'s page in Claude', () => {
+  const r = C.finish(storeOf(brings(three(SHOP))), NOW), card = (connect) => C.grade(r, { tags: [], connect }).cards.find((c) => c.id === 'connect');
+  const c = card([{ tool: 'Shopify', theirs: true, conversations: [1, 2, 3], job: 'Claude can read your orders and products from Shopify.', listed: true, connected: false }]);
+  assert.equal(c.dim, 'Reuse');
+  assert.equal(c.act, 'Connect Shopify to Claude.');
+  assert.equal(c.hero.value, '3');
+  assert.equal(c.next.text, 'Claude can read your orders and products from Shopify. Add it from Claude\'s plugins menu.');
+  assert.match(c.source.url, /^https:\/\/claude\.ai\/directory\/80917cb7-/);
+  assert.equal(c.story, undefined, 'it stays out of the story');
+  assert.match(card(undefined).next.text, /^Claude can open Shopify itself once it is connected\./, 'the count stands when Claude says nothing');
+  assert.match(card([{ tool: 'Shopify', theirs: true, job: 'see <b>https://x.co</b>' }]).next.text, /^Claude can open Shopify itself/, 'a line that does not fit is dropped');
+  for (const no of [{ theirs: false }, { theirs: true, connected: true }, { theirs: true, listed: false }]) assert.equal(card([{ tool: 'Shopify', ...no }]), undefined);
+});
+
+test('a tool Claude adds itself needs three conversations and its own entry in the directory', () => {
+  const r = C.finish(storeOf(brings(three('draft the note'))), NOW);
+  const id = '11111111-2222-3333-4444-555555555555', x = { tool: 'Acme Books', theirs: true, conversations: [1, 2, 3], job: 'read your invoices from Acme Books', listed: true, connected: false, id };
+  const card = (o) => C.grade(r, { tags: [], connect: [{ ...x, ...o }] }).cards.find((c) => c.id === 'connect');
+  assert.equal(card({}).source.url, 'https://claude.ai/directory/' + id);
+  for (const no of [{ id: 'https://evil.example' }, { id: undefined }, { listed: undefined }, { connected: undefined }, { conversations: [1, 1, 2] }, { theirs: 'yes' }, { tool: '<b>x</b>' }]) {
+    assert.equal(card(no), undefined, JSON.stringify(no));
+  }
+});
+
+test('an email connector that is connected and never called is no gap', () => {
+  const texts = Array.from({ length: 4 }, (_, i) => 'write the email to the team ' + i), tags = texts.map((_, i) => ({ n: i + 1, complexity: 'Simple', output: 'Email', pattern: 'Directive' }));
+  const act = (extra) => C.grade(C.finish(storeOf(brings(texts, (i) => (i ? [] : extra))), NOW), { tags }).cards.find((c) => c.id === 'features');
+  assert.match(act([]).next.text, /Connect your email from Claude's plugins menu/);
+  const has = act([attached({ type: 'deferred_tools_delta', addedNames: ['mcp__a1d8344a-3027-4290-82b3-138e5db8ba4b__search_threads'] })]);
+  assert.doesNotMatch(JSON.stringify(has || {}), /Connect your email/);
+});
+
+// A card on connectors linked an old announcement, not the place to add one (Michael, 2026-12-22).
+test('a card that gives an order links the place to do it, and no link is an old announcement', () => {
+  const S = C.GRADE_SOURCES, all = Object.entries(S), code = fs.readFileSync(new URL('./count.js', import.meta.url), 'utf8');
+  for (const [k, [label, url]] of all) {
+    assert.doesNotMatch(url, /claude\.com\/blog\//, k + ' is no launch post');
+    assert.ok(label && code.split("'" + k + "'").length > 1, k + ' is used');
+  }
+  const linkOf = (out, id) => { const c = out.cards.find((x) => x.id === id); return c && c.source && c.source.url; };
+  const texts = Array.from({ length: 4 }, (_, i) => 'write the email to the team ' + i), tags = texts.map((_, i) => ({ n: i + 1, complexity: 'Simple', output: 'Email', pattern: 'Directive' }));
+  const mail = C.finish(storeOf(brings(texts)), NOW);
+  assert.equal(linkOf(C.grade(mail, { tags }), 'features'), 'https://claude.ai/customize/connectors', 'connect your email opens the place to add it');
+  const sent = C.finish(storeOf([session('g', [human('answer them', dayAgo(1)), call('c', 'mcp__claude_ai_Gmail__send_message', {}, dayAgo(1))])]), NOW);
+  assert.equal(linkOf(C.grade(sent, { tags: [] }), 'governance'), 'https://claude.ai/customize/connectors/yours', 'set it to ask first opens the connectors they have');
+  assert.equal(linkOf(C.grade(gradeRead(), { tags: [] }), 'model'), S.switchModel[1]);
+  // Different openings: many alike read as a script's runs, which are not counted.
+  const asks = ['plan the spring launch', 'why is the build red', 'draft a note to the team', 'sort these invoices', 'what is a good name for a candle', 'fix the footer', 'summarize this call', 'turn the list into a table', 'check my math', 'shorten this paragraph', 'find the slow query'];
+  const typed = ['use this key sk-ant-api03-' + 'q7Rw2kLm9X'.repeat(4)].concat(asks).map((t, i) => session('k' + i, [human(t)]));
+  assert.equal(linkOf(C.grade(C.finish(storeOf(typed), NOW), { tags: [] }), 'sensitive'), S.keys[1]);
+});
+
+test('a connector\'s tool counts as a change however its maker writes the name', () => {
+  for (const t of ['create-product', 'update_product', 'set-inventory', 'bulk-update-product-status', 'graphql_mutation', 'stripe_api_write', 'notion-create-pages',
+    'createJiraIssue', 'slack_send_message', 'create_draft', 'label_thread', 'manage_crm_objects']) assert.ok(C.changesSomething(t), t);
+  for (const t of ['list-orders', 'get_post', 'getJiraIssue', 'search_threads', 'slack_read_channel', 'list_drafts', 'get-shop-info', 'notion-search', 'suggest_time']) assert.ok(!C.changesSomething(t), t);
+});
+
+test('with no list the read still finishes and suggests nothing', () => {
+  const held = globalThis.SLConnectors;
+  try {
+    delete globalThis.SLConnectors;
+    assert.deepEqual(C.finish(storeOf(brings(three(SHOP))), NOW).connect, { apps: [], have: [] });
+  } finally { globalThis.SLConnectors = held; }
 });

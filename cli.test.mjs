@@ -259,3 +259,28 @@ test('a Claude folder that is itself a link is read, as a dotfile manager leaves
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /3 conversations|"conversations": 3/);
 });
+
+test('the page carries the tool to connect, and never the list of what is connected already, or a suggestion for one of them', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-connect-')), proj = path.join(root, 'projects', 'p');
+  fs.mkdirSync(proj, { recursive: true });
+  const has = JSON.stringify({ parentUuid: 'u', isSidechain: false, attachment: { type: 'deferred_tools_delta', addedNames: ['mcp__claude_ai_Acme_Ledger__run_report'], needsAuthMcpServers: ['claude.ai Gmail'] },
+    type: 'attachment', timestamp: at(1) });
+  for (const d of [1, 2, 3]) fs.writeFileSync(path.join(proj, `c${d}.jsonl`), [has, human('why is this late https://admin.shopify.com/store/secret-store/orders/98765', at(d)), tool(at(d))].join('\n') + '\n');
+  assert.equal(run(['count', '--dir', 'out', 'projects'], root).status, 0);
+  const ask = fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
+  assert.match(ask, /connected already, so leave them out: Acme Ledger, Gmail/);
+  const id = '11111111-2222-3333-4444-555555555555', said = (tool, o) => ({ tool, theirs: true, conversations: [1, 2, 3], job: 'read what you need from it', ...o });
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), JSON.stringify({ topics: [{ label: 'Store', sentence: 'You ran the store.', titles: [1, 2, 3] }],
+    connect: [said('Shopify', { job: 'read your orders from Shopify' }), said('Acme Ledger', { listed: true, connected: false, id })] }));
+  const p = run(['page', '--dir', 'out'], root);
+  assert.equal(p.status, 0, p.stderr);
+  const data = JSON.parse(/id="sl-read">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'out', 'work-with-ai.html'), 'utf8'))[1]);
+  assert.deepEqual(data.read.connect.apps.map((x) => [x.name, x.conversations]), [['Shopify', 3]]);
+  assert.equal(data.read.connect.have, undefined);
+  assert.deepEqual(data.claude.connect.map((x) => x.tool), ['Shopify'], 'one that is connected is dropped, whatever Claude says');
+  assert.doesNotMatch(JSON.stringify(data.read.connect), /Acme|Gmail|secret-store|98765/);
+  fs.writeFileSync(path.join(root, 'out', 'claude.json'), JSON.stringify({ topics: [], connect: 'Shopify' }));
+  const bad = run(['page', '--dir', 'out'], root);
+  assert.notEqual(bad.status, 0, 'a connect part that is no list stops with a message');
+  assert.match(bad.stderr, /connect/);
+});
