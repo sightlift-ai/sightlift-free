@@ -1439,10 +1439,11 @@ em.free { font-style: normal; }
 .rail .nav[data-tab="grade"] { --c: #D9701F; }
 /* Get more from Claude: one card per part of the grade, each a chart and as few words as it takes.
    The colours keep the roles of SightLift's page style: orange for cost, green for benefit, blue for people's work, grey for a baseline, amber to watch. */
-:root { --gr-cost: #D9701F; --gr-benefit: #2F9A5C; --gr-people: #3D7BD9; --gr-base: #A9A299; --gr-look: #B7791F; --gr-on: #FFFFFF; }
-:root[data-theme="dark"] { --gr-cost: #F0A35B; --gr-benefit: #7BD3A0; --gr-people: #9FAEF5; --gr-base: #8A8278; --gr-look: #E0B15A; --gr-on: #2B2722; }
+:root { --gr-cost: #D9701F; --gr-benefit: #2F9A5C; --gr-people: #3D7BD9; --gr-base: #A9A299; --gr-look: #B7791F; --gr-try: #2F63B8; --gr-on: #FFFFFF; }
+:root[data-theme="dark"] { --gr-cost: #F0A35B; --gr-benefit: #7BD3A0; --gr-people: #9FAEF5; --gr-base: #8A8278; --gr-look: #E0B15A; --gr-try: #A9B8F7; --gr-on: #2B2722; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gr-cost: #F0A35B; --gr-benefit: #7BD3A0; --gr-people: #9FAEF5; --gr-base: #8A8278; --gr-look: #E0B15A; --gr-try: #A9B8F7; --gr-on: #2B2722; } }
 .gr-pill { flex: none; font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; color: var(--muted); white-space: nowrap; }
-.gr-pill.change { color: var(--gr-cost); } .gr-pill.strength { color: var(--gr-benefit); } .gr-pill.look { color: var(--gr-look); }
+.gr-pill.change { color: var(--gr-cost); } .gr-pill.strength { color: var(--gr-benefit); } .gr-pill.look { color: var(--gr-try); }
 .gr-hero { display: flex; align-items: baseline; gap: 12px; }
 .gr-hero b { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; color: var(--text); font-variant-numeric: tabular-nums; }
 .gr-check.change .gr-hero b { color: var(--gr-cost); } .gr-check.strength .gr-hero b { color: var(--gr-benefit); }
@@ -1591,7 +1592,7 @@ em.free { font-style: normal; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, a soft orange with next steps, and red only for one that can't wait (urgent below; Michael, 2026-12-22). */
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
-.gr-over-t.change { --st: #E58A3C; } .gr-over-t.urgent { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
+.gr-over-t.change { --st: #E58A3C; } .gr-over-t.urgent { --st: #D8463B; } .gr-over-t.look { --st: #2F63B8; }
 .gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
 .gr-over-t.change .gr-pill { color: #97500F; } .gr-over-t.urgent .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
@@ -1606,12 +1607,12 @@ em.free { font-style: normal; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
 .gr-over-seg { display: flex; gap: 3px; width: 100%; }
 .gr-over-seg i { flex: 1; height: 8px; border-radius: 4px; background: var(--gr-base); }
-.gr-over-seg i.change { background: var(--gr-cost); } .gr-over-seg i.strength { background: var(--gr-benefit); } .gr-over-seg i.look { background: var(--gr-look); }
+.gr-over-seg i.change { background: var(--gr-cost); } .gr-over-seg i.strength { background: var(--gr-benefit); } .gr-over-seg i.look { background: var(--gr-try); }
 @keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 4px var(--acc); } 100% { box-shadow: 0 0 0 4px transparent; } }
 .gr-area.flash { animation: gr-flash 1.4s ease-out; }
 .gr-pill { display: inline-flex; align-items: center; gap: 6px; }
 .gr-pill .gi.badge { width: 16px; height: 16px; background: var(--gr-base); } .gr-pill .gi.badge svg { width: 11px; height: 11px; stroke: #FFFFFF; }
-.gr-pill.change .gi.badge { background: var(--gr-cost); } .gr-pill.look .gi.badge { background: var(--gr-look); } .gr-pill.strength .gi.badge { background: var(--gr-benefit); }
+.gr-pill.change .gi.badge { background: var(--gr-cost); } .gr-pill.look .gi.badge { background: var(--gr-try); } .gr-pill.strength .gi.badge { background: var(--gr-benefit); }
 .gr-over-t.change .gr-pill .gi.badge { background: #C2661A; } .gr-over-t.urgent .gr-pill .gi.badge { background: #C0392F; } .gr-over-t.strength .gr-pill .gi.badge { background: #23784A; }
 .gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
 .gr-tip { background: var(--panel); border-left: 4px solid var(--gr-look); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 8px; }
@@ -1646,8 +1647,8 @@ em.free { font-style: normal; }
 .gr-lab { display: inline-flex; align-items: center; gap: 6px; }
 .gr-chev { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
 .gr-top[aria-expanded="true"] .gr-chev { transform: rotate(180deg); }
-.gr-check.look .gr-next { border-left-color: var(--gr-look); } .gr-check.look .gr-next b { color: var(--gr-look); }
-.gr-check.look .gr-hero b { color: var(--gr-look); }
+.gr-check.look .gr-next { border-left-color: var(--gr-try); } .gr-check.look .gr-next b { color: var(--gr-try); }
+.gr-check.look .gr-hero b { color: var(--gr-try); }
 .gr-conn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .gr-conn:last-child { border-bottom: 0; }
 .gr-conns:not(.open) .gr-conn.more { display: none; }
@@ -1658,9 +1659,9 @@ em.free { font-style: normal; }
 .gr-conn-r { display: flex; align-items: center; gap: 10px; flex: 0 0 52%; }
 .gr-conn-bar { display: flex; flex: 1; height: 8px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--gr-base) 35%, transparent); }
 .gr-conn-bar i { display: block; height: 100%; }
-.gr-conn-bar i.gr-base { background: var(--gr-base); } .gr-conn-bar i.gr-cost { background: var(--gr-cost); } .gr-conn-bar i.gr-look { background: var(--gr-look); }
-.gr-conn-n { flex: 0 0 84px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-.gr-conn-n.out { color: var(--gr-cost); font-weight: 700; }
+.gr-conn-bar i.gr-base { background: var(--gr-base); } .gr-conn-bar i.gr-benefit { background: var(--gr-benefit); }
+.gr-conn-n { flex: 0 0 92px; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.gr-conn-n.out { color: color-mix(in srgb, var(--gr-benefit) 70%, var(--text)); font-weight: 700; }
 .gr-mrow { display: flex; flex-direction: column; gap: 4px; }
 .gr-mtop { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
 .gr-mtop b { font-variant-numeric: tabular-nums; }
@@ -1681,7 +1682,7 @@ em.free { font-style: normal; }
 .gr-strip i { display: block; height: 18px; border-radius: 3px; background: var(--track); } .gr-strip i.on { background: var(--gr-cost); }
 .gr-next { margin-top: auto; background: var(--panel-2); border-left: 4px solid var(--gr-cost); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; }
 .gr-next b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--gr-cost); }
-.gr-what { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+.gr-what { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--text); }
 .gr-why { border-left: 4px solid var(--gr-base); padding: 2px 0 2px 12px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
 .gr-why > a { align-self: flex-start; font-size: 13px; color: var(--muted); }
 .gr-why b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
@@ -3606,7 +3607,7 @@ self.onmessage = async function (ev) {
   // How a check stands, said only where there is something to say: a check on track has no mark.
   // What is worth changing is a next step, never something to fix: it reads as help, and it still fits a pasted key (Michael, 2026-12-22).
   function nextSteps(n) { return n + (n === 1 ? ' next step' : ' next steps'); }
-  var GR_KIND = { change: 'Next step', look: 'To check', none: 'Not in this read' };
+  var GR_KIND = { change: 'Next step', look: 'To try', none: 'Not in this read' };
   // Small line icons that stand in for labels (Michael, 2026-12-18: icons instead of text where they read as well).
   var GI = {
     check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -3631,8 +3632,8 @@ self.onmessage = async function (ev) {
   // A dimension's state as a pill: a check badge alone when all is well, else the badge and what is left to do (Michael, 2026-12-18: icons, no words).
   function dimPill(d, kind) {
     var P = el('span', 'gr-pill ' + (kind === 'urgent' ? 'change' : kind) + (d.fix || d.look ? '' : ' ok'));
-    P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'look' ? 'look' : kind === 'urgent' ? 'alert' : 'arrow', 'badge'));
-    if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look + ' to check'));
+    P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'urgent' ? 'alert' : 'arrow', 'badge'));
+    if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look + ' to try'));
     else { P.setAttribute('role', 'img'); P.setAttribute('aria-label', 'All good'); P.title = 'All good'; }
     return P;
   }
@@ -3903,7 +3904,7 @@ self.onmessage = async function (ev) {
       var R = el('section', 'gr-area gr-tint ' + dimLook(d.name)[0] + (open ? ' open' : '')), H = el('h3'), ST = el('span', 'gr-state ' + kind);
       R.setAttribute('data-dim', d.name);
       if (kind === 'strength') ST.appendChild(gi('check', 'badge'));
-      ST.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look ? d.look + ' to check' : 'On track'));
+      ST.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look ? d.look + ' to try' : 'On track'));
       H.appendChild(rowTop('area|' + d.name, open, [dimStk(d.name, 'md'), el('span', 'gr-dname', d.name), el('span', 'gr-dline', d.line), ST], function () { areaOpen[d.name] = !open; }));
       R.appendChild(H);
       if (open) {
@@ -4003,7 +4004,7 @@ self.onmessage = async function (ev) {
       var D = el('div', 'gr-next');
       var DH = el('b', 'gr-lab');
       DH.appendChild(gi('arrow'));
-      DH.appendChild(el('span', null, c.kind === 'look' ? 'Check this' : 'Do this'));
+      DH.appendChild(el('span', null, c.kind === 'look' ? 'Try this' : 'Do this'));
       D.appendChild(DH);
       D.appendChild(el('span', null, c.next.text));
       var go = goLink(c);
@@ -4048,7 +4049,7 @@ self.onmessage = async function (ev) {
       W.appendChild(K);
       W.appendChild(el('span', 'gr-unit', ch.label));
     } else if (ch.type === 'connectors') {
-      // Each connector Claude used, its calls as one bar of reads and changes, the changes where others see them in the change color.
+      // Each connector Claude used, its calls as one bar of look-ups and changes, the changes in the color of what goes well.
       // The six that changed most show first, so the card fits a screen; the rest open on a click.
       var CL = el('div', 'gr-conns' + (connectorsOpen ? ' open' : ''));
       W.appendChild(CL);
@@ -4059,13 +4060,13 @@ self.onmessage = async function (ev) {
         L.appendChild(el('span', null, plural(r.convs, 'conversation', 'conversations')));
         R.appendChild(L);
         var BR = el('div', 'gr-conn-r'), BAR = el('div', 'gr-conn-bar');
-        var rd = el('i', 'gr-base'), wr = el('i', r.writes && r.shared ? 'gr-cost' : 'gr-look');
+        var rd = el('i', 'gr-base'), wr = el('i', 'gr-benefit');
         rd.style.width = 100 * r.reads / cMax + '%';
         wr.style.width = 100 * r.writes / cMax + '%';
         BAR.appendChild(wr);
         BAR.appendChild(rd);
         BR.appendChild(BAR);
-        BR.appendChild(el('span', 'gr-conn-n' + (r.writes && r.shared ? ' out' : ''), r.writes ? plural(r.writes, 'change', 'changes') : 'Read only'));
+        BR.appendChild(el('span', 'gr-conn-n' + (r.writes ? ' out' : ''), r.writes ? plural(r.writes, 'change', 'changes') : 'Look-ups only'));
         R.appendChild(BR);
         CL.appendChild(R);
       });
@@ -6131,7 +6132,7 @@ self.onmessage = async function (ev) {
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
     } catch (err) { done(null); }
   }
-  // The areas working well, with nothing on them to fix or to check.
+  // The areas working well, with nothing on them to fix or to try.
   function workingWell(dims) {
     return dims.filter(function (d) { return !d.fix; }).map(function (d) {
       return Object.assign({}, d, { look: 0, checks: d.checks.filter(function (c) { return c.kind === 'strength'; }) });

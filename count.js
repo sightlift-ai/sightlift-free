@@ -2682,7 +2682,7 @@
     'Tools to connect': 'A connector lets Claude open the tool itself.',
     'Claude features turned on': 'Memory and connectors carry your work further.',
     'Requests you retype': 'A skill would do each from a short phrase.',
-    'Changes made through connectors': 'Through a connector Claude can send, post and change records.',
+    'Work Claude does in your tools': 'Claude can draft, book and update, as well as look things up.',
     'Secrets and IDs in your messages': 'Only counts are kept, never the text.',
     'Risky actions in Claude Code': 'Key files opened, or commands that can lose work.'
   };
@@ -2709,7 +2709,7 @@
     Sophistication: 'Big tasks open with the goal and how to check it, and Claude tests its work before it finishes.',
     Reuse: 'Work you repeat runs on a schedule or from a skill, so you stop typing it again.',
     Adoption: 'Claude is part of most workdays, on more than one kind of work.',
-    Governance: 'Keys and ID numbers stay out of your messages, and Claude asks before it changes anything.' };
+    Governance: 'Keys and ID numbers stay out of your messages, and Claude finishes work in the tools you connect.' };
   // The five badges, one for each dimension, each with a name and one line (Michael, 2026-12-21: five types, drawn from the grade).
   // They are badges, not characters, and none is a level above another: each names a strength, so every person has one to be glad of.
   // A person wears the badge of the dimension where their history has the most checks on track (badgeOf).
@@ -2737,7 +2737,7 @@
   function badgeOf(dims) {
     var best = null;
     (dims || []).forEach(function (d) {
-      var judged = d.checks.filter(function (c) { return c.kind === 'strength' || c.kind === 'change'; });
+      var judged = d.checks.filter(function (c) { return !c.noBadge && (c.kind === 'strength' || c.kind === 'change'); });
       var on = judged.filter(function (c) { return c.kind === 'strength'; });
       if (!on.length || !BADGES[d.name]) return;
       // Reuse can be on track because nothing was found to repeat; The Automator needs a skill, a task or a connector in use.
@@ -2846,6 +2846,8 @@
       if (o.kind === 'strength' && o.line) c.good = o.line;
       // How many ways Claude repeats work for the person, for the badge: on track is not the same as in use.
       if (o.used !== undefined) c.used = o.used;
+      // A check that earns no badge: work done in the person's tools is good, and it is not what The Guardian is for.
+      if (o.noBadge) c.noBadge = true;
       // Where a finding is: the conversations by what was found in them, named on the person's own page and nowhere else.
       if (o.found) c.found = o.found.filter(function (f) { return f.titles && f.titles.length; });
       if (o.kind === 'change' || o.kind === 'look') {
@@ -3196,29 +3198,34 @@
         todo: 'Try Claude on one more kind of work you do each week, such as an email, meeting notes or a plan.',
         line: 'You bring Claude all sorts of work.' });
     }
-    // Governance: what Claude changed through the person's connectors, counted from its calls, like every other check.
-    // Marking each connector safe or unsafe asked the person to do the judging (Michael, 2026-12-21), so the card counts instead:
-    // the calls that send, post or change something, most of all where other people see it, in email, chat, the calendar, the CRM or a store.
+    // Governance: the work Claude does in the person's own tools, counted from its calls, like every other check.
+    // Claude finishing work there is the good outcome, never something to slow down: the card once said to make it ask first
+    // (Michael, 2026-12-22: encourage people to go faster). So the step is the tool Claude opens and only looks things up in.
     var gv = g.governance && g.governance.connectors || [];
     if (gv.length) {
-      var SHARED = { email: 'email', chat: 'chat', calendar: 'your calendar', CRM: 'your CRM', store: 'your store' };
-      // The ones that changed something others see come first, then the rest by what they changed.
-      var outOf = function (x) { return SHARED[x.kind] ? x.writes : 0; };
-      var gRows = gv.slice().sort(function (p, q) { return outOf(q) - outOf(p) || q.writes - p.writes || q.convs - p.convs; });
-      var calls = gv.reduce(function (t, x) { return t + x.reads + x.writes; }, 0), changed = gv.reduce(function (t, x) { return t + x.writes; }, 0);
-      var outward = gRows.filter(function (x) { return x.writes && SHARED[x.kind]; }), outN = outward.reduce(function (t, x) { return t + x.writes; }, 0);
-      var where = listWords(outward.map(function (x) { return SHARED[x.kind]; }).filter(function (w, i, a) { return a.indexOf(w) === i; }));
-      var gChart = { type: 'connectors', rows: gRows.map(function (x) { return { name: x.name, kind: x.kind, convs: x.convs, reads: x.reads, writes: x.writes, shared: !!SHARED[x.kind] }; }) };
-      var G = function (o) { o.coverage = 'measured'; o.source = src('connectors'); o.chart = gChart; card('governance', 'Governance', 'Changes made through connectors', o); };
-      if (outN) {
-        var oNames = listWords(outward.map(function (x) { return x.name; }));
-        G({ kind: 'look', score: clamp(100 - 100 * outN / Math.max(1, calls)), hero: num(outN), label: 'changes Claude made in ' + where,
-          todo: 'Set ' + oNames + ' to ask before Claude sends or changes anything, under Customize, then Connectors' +
-            (result.sources.code ? ', and in Claude Code with /permissions.' : '.'), cmd: result.sources.code ? '/permissions' : '',
-          act: 'Set ' + oNames + ' to ask before Claude sends or changes anything.' });
+      // What Claude can finish in each kind of tool: the order, then the same thing asked for in a message. Meeting notes are only read.
+      var FINISH = { email: ['draft your replies', 'draft the reply'], calendar: ['book your meetings', 'book the meeting'], chat: ['post your updates', 'post the update'],
+        CRM: ['update your records', 'update the record'], store: ['make your changes', 'make the change'], docs: ['save your finished docs', 'save the finished doc'] };
+      var gRows = gv.slice().sort(function (p, q) { return q.writes - p.writes || q.convs - p.convs; });
+      var active = gRows.filter(function (x) { return x.writes; }), didN = active.reduce(function (t, x) { return t + x.writes; }, 0);
+      // One look is not a habit, so a tool counts as only read from three conversations on.
+      var onlyRead = gRows.filter(function (x) { return !x.writes && FINISH[x.kind] && x.convs >= 3; }), nextTool = onlyRead[0];
+      var inTools = active.length > 3 ? num(active.length) + ' of your tools' : listWords(active.map(function (x) { return x.name; }));
+      var did = { hero: num(didN), label: (didN === 1 ? 'thing' : 'things') + ' Claude did for you in ' + inTools };
+      var G = function (o) { o.coverage = 'measured'; o.noBadge = true; o.source = src('connectors');
+        o.chart = { type: 'connectors', rows: gRows.map(function (x) { return { name: x.name, kind: x.kind, convs: x.convs, reads: x.reads, writes: x.writes }; }) };
+        card('governance', 'Your tools', 'Work Claude does in your tools', o); };
+      if (nextTool) {
+        G({ kind: 'look', score: clamp(100 * active.length / (active.length + onlyRead.length)),
+          hero: didN ? did.hero : num(nextTool.convs), label: didN ? did.label : 'conversations where Claude only looked things up in ' + nextTool.name,
+          act: 'Have Claude ' + FINISH[nextTool.kind][0] + ' in ' + nextTool.name + '.',
+          todo: 'When Claude checks ' + nextTool.name + ', ask it to ' + FINISH[nextTool.kind][1] + ' too.' });
+      } else if (didN) {
+        G({ kind: 'strength', score: 100, hero: did.hero, label: did.label, line: 'Claude finishes work in your tools, so you don’t copy it over.' });
       } else {
-        G({ kind: 'strength', score: 100, hero: num(changed), label: changed ? 'changes through connectors, none where others see them' : 'changes through connectors: Claude only read',
-          line: changed ? 'Nothing Claude changed reached other people.' : 'Claude reads through your connectors and changes nothing.' });
+        var looks = gv.reduce(function (t, x) { return t + x.reads; }, 0);
+        G({ kind: 'strength', score: 100, hero: num(looks), label: (looks === 1 ? 'time' : 'times') + ' Claude looked something up in your tools for you',
+          line: 'Claude opens your tools itself, so you don’t paste from them.' });
       }
     }
 
@@ -3256,7 +3263,7 @@
     }
     // Sensitive work is not a check: some people's jobs are sensitive, and that is fine (Michael, 2026-12-18).
 
-    // The order: the lowest score first, then cards with no score that suggest a change, then things to check, then the rest.
+    // The order: the lowest score first, then cards with no score that suggest a change, then things to try, then the rest.
     var rank = function (c) { return c.score === null ? (c.kind === 'change' ? 1000 : c.kind === 'look' ? 1500 : c.kind === 'none' ? 3000 : 2000) : c.score; };
     cards.sort(function (a, b) { return rank(a) - rank(b); });
     // The five dimensions, each holding three checks, biggest change first (Michael, 2026-12-18: one card a dimension, three checks each).
@@ -3287,18 +3294,18 @@
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
     function summaryOf(fix, lk, ok, judged) {
       var first = function (t) { return String(t || '').split(/(?<=\.) /)[0]; };
-      var verdict = !fix.length ? (lk.length ? 'All good, with ' + plural(lk.length, 'thing', 'things') + ' to check.' : 'All good.')
+      var verdict = !fix.length ? (lk.length ? 'All good, with ' + plural(lk.length, 'thing', 'things') + ' to try.' : 'All good.')
         : fix.length === 1 ? 'Good, with one next step.' : fix.length >= ok.length ? 'Room to improve.' : 'Mostly good, with ' + fix.length + ' next steps.';
       var out = { verdict: verdict, good: ok.map(function (c) { return c.good; }).filter(Boolean).slice(0, 2) };
       // The thing to do first says what it found, then the step, so it reads on its own.
       if (fix.length) out.better = { label: fix.length > 1 ? 'Start with' : 'Do better', found: fix[0].finding, text: fix[0].act, id: fix[0].id, title: fix[0].title };
-      else if (lk.length) out.better = { label: 'Check', found: lk[0].finding, text: lk[0].act, id: lk[0].id, title: lk[0].title };
+      else if (lk.length) out.better = { label: 'Try', found: lk[0].finding, text: lk[0].act, id: lk[0].id, title: lk[0].title };
       return out;
     }
     var top = cards.filter(function (c) { return c.kind === 'change' && c.story; })[0] || null;
     var best = cards.filter(function (c) { return c.kind === 'strength' && c.story; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
     // What to do next, three at most: a change in Governance first, since a pasted key or lost work can't wait, then the other changes,
-    // then the things to check, each group in the order above (Michael, 2026-12-22).
+    // then the things to try, each group in the order above (Michael, 2026-12-22).
     var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };
     var todos = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
       .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }).slice(0, 3);
