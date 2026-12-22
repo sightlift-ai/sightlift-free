@@ -45,7 +45,8 @@ Nothing on the page grades you or labels you.
 With your approval, Claude reads:
 
 - in chat and Cowork, your past chats, through Claude's own chat search ("Search and reference chats" in Claude's settings);
-- on your computer, Claude Code's folder `~/.claude` (sessions, scheduled tasks, and skills) and Cowork's older tasks in the Claude desktop app's `local-agent-mode-sessions` folder.
+- on your computer, Claude Code's folder, `~/.claude` or the one `CLAUDE_CONFIG_DIR` names (sessions, scheduled tasks, and skills), and Cowork's older tasks in the Claude desktop app's `local-agent-mode-sessions` folder.
+  If you keep more than one Claude Code folder, such as `~/.claude-work`, Claude asks before it reads any but the one in use.
 
 Chat cannot reach your computer, so a read in chat has no Claude Code history, and its report says so.
 In Cowork, Claude asks for `~/.claude/projects`, where Claude Code keeps its sessions, and Cowork's older tasks, so a read there can include both.

@@ -18,7 +18,7 @@ Careful people watch every `npx` step for something they did not ask for, and th
 
 In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
 To run the read again there, the person pastes the same line from sightlift.ai/free.
-In Claude Code, look for `~/.claude/skills/work-with-ai/SKILL.md`; if it is not there, step 6 offers it after the drafted skills, so nothing is asked before the read.
+In Claude Code, look for `skills/work-with-ai/SKILL.md` in Claude Code's own folder, which is the one `CLAUDE_CONFIG_DIR` names when it is set, and `~/.claude` when it is not; if it is not there, step 6 offers it after the drafted skills, so nothing is asked before the read.
 If the person's saved skill names an older version than @VERSION@, offer this one in its place in step 6, and say in one line that it keeps their saved read up to date.
 
 ## 2. Get the history
@@ -51,7 +51,9 @@ What you can reach depends on where you are running.
   Do not ask for Claude Code's history or Cowork's older tasks on the computer: Cowork refuses both folders, `~/.claude` and the Claude app's folder inside Library, as protected locations, without asking the person.
   Claude Code reads both.
 - **Claude Code**, with access to the person's files: run `work-with-ai find`, which lists where this computer keeps Claude Code's and Cowork's history.
-  Tell the person in one line what it found, and read all of it once they allow it.
+  Tell the person in one line what it found, and read all of it once they allow it, except a Claude Code folder with `inUse` false.
+  That is a second setup of theirs, such as `~/.claude-work`, and it may hold another job's or another person's work.
+  Name each one with its size, ask which to include, and read only those they choose; if they do not say, leave it out and say so in one line.
   The read leaves out the conversation running it on its own, when the person started it with this tool's prompt, its sightlift.ai page's prompt, or the saved skill.
 - In chat, tell them in one line that Claude Code's history lives on their computer, out of reach from chat, and that running this same prompt in Claude Code adds it to their page, if they use Claude Code.
   The report says this too, at the top of its overview, whenever a read has chats but no Claude Code history.
@@ -125,7 +127,9 @@ When the person pastes it here, that message is their yes for that skill: follow
   Its card cannot be edited, so before the cards say in one line: "If you want to change a skill before you save it, tell me what to change and I'll propose it again."
   When they ask for a change, rewrite that skill with it, keeping what they did not ask to change, and propose it again: you still have their conversations here, so use them to make the change fit.
   Otherwise give each as a `SKILL.md` file, and tell them they can add it in Customize, then Skills.
-- In Claude Code, first look at the names and descriptions in `~/.claude/skills`: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
+- In Claude Code, save to its own folder: the one `CLAUDE_CONFIG_DIR` names when it is set, and `~/.claude` when it is not.
+  Claude Code loads nothing saved anywhere else, so read `~/.claude` below as that folder.
+  First look at the names and descriptions in `~/.claude/skills`: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
   Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
   Say in the same reply that they can tell you what to change in any of them before you save it.
   Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.

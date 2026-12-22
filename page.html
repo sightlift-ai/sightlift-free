@@ -6853,10 +6853,12 @@ self.onmessage = async function (ev) {
     if (d.steps.length) { L.push('', 'What it does, step by step:'); d.steps.forEach(function (x, i) { L.push((i + 1) + '. ' + x); }); }
     if (d.success && d.success.length) { L.push('', 'It worked when:'); d.success.forEach(function (x) { L.push('- ' + x); }); }
     if (d.risks) L.push('', 'Watch for: ' + d.risks);
+    // Claude Code loads skills and agents only from its own folder, which CLAUDE_CONFIG_DIR can move.
+    var OWN_DIR = ' If CLAUDE_CONFIG_DIR is set, use that folder in place of ~/.claude.';
     var save = kind === 'agent'
-      ? ['   In Claude Code, save it as ~/.claude/agents/' + d.name + '.md, after checking ~/.claude/agents for one that already does this work.',
+      ? ['   In Claude Code, save it as ~/.claude/agents/' + d.name + '.md, after checking ~/.claude/agents for one that already does this work.' + OWN_DIR,
         '   Anywhere else, save it as a skill named ' + d.name + ' if you can save skills, or give it to me as a ' + d.name + '.md file if you cannot.']
-      : ['   In Claude Code, save it as ~/.claude/skills/' + d.name + '/SKILL.md, after checking ~/.claude/skills for one that already does this work.',
+      : ['   In Claude Code, save it as ~/.claude/skills/' + d.name + '/SKILL.md, after checking ~/.claude/skills for one that already does this work.' + OWN_DIR,
         '   Anywhere else, propose it as a skill if you have a tool for that, or give it to me as a SKILL.md file to add in Customize, then Skills.'];
     return L.concat(['',
       'Please work like this:',
