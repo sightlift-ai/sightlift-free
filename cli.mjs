@@ -7,7 +7,7 @@
 //   sightlift-free work-with-ai <step>, where the steps are:
 //   work-with-ai instructions        what Claude follows, step by step
 //   work-with-ai skill               the skill that runs the read again on request, for Claude to propose
-//   work-with-ai find                where this computer keeps Claude Code's and Cowork's history, each Claude Code folder on its own
+//   work-with-ai find                where this computer keeps Claude Code's and Cowork's history
 //   work-with-ai count [--dir DIR] [--chats FILE] [--saved FILE] [--page-code N] [--now TIME] PATH...
 //                                    reads the history, writes read.json, ask-claude.txt, and saved-read.json
 //   work-with-ai page                fills the page with the read and Claude's answer
@@ -82,16 +82,18 @@ function listFiles(root) {
   return out;
 }
 
-// Claude Code's folders on this computer. It keeps its history in ~/.claude, or in the folder CLAUDE_CONFIG_DIR names,
-// and a person with two setups has one folder for each, by habit ~/.claude-<name>.
-// The one in use comes first. Any other counts only when it holds conversations, and is marked, since it may be another job's.
-// A folder reached by two names, as through a link, is listed once.
+// Finds every Claude Code folder on this computer.
+// Claude Code uses ~/.claude unless CLAUDE_CONFIG_DIR points somewhere else. People with more than one setup
+// usually name the extra folders ~/.claude-work, ~/.claude-personal, and so on.
+// The folder in use is always listed, and listed first. Other folders are listed only if they contain conversations,
+// with inUse set to false so Claude asks before reading them: they may hold work for a different employer.
+// If two names lead to the same folder through a symlink, it is listed once.
 function claudeCodeFolders() {
   const inUse = path.resolve(process.env.CLAUDE_CONFIG_DIR || home('.claude'));
   const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
   const seen = new Set([real(inUse)]), folders = [{ history: 'Claude Code', path: inUse, inUse: true }];
   let names = [];
-  try { names = fs.readdirSync(os.homedir()).filter((n) => /^\.claude([-_.]|$)/.test(n)).sort(); } catch { /* a home folder that cannot be listed adds none */ }
+  try { names = fs.readdirSync(os.homedir()).filter((n) => /^\.claude([-_.]|$)/.test(n)).sort(); } catch { /* If the home folder can't be listed, return only the folder in use. */ }
   for (const name of names) {
     const p = home(name), r = real(p);
     if (seen.has(r) || !fs.existsSync(path.join(p, 'projects'))) continue;
@@ -147,7 +149,8 @@ async function count(flags, paths) {
     if (!fs.existsSync(p)) fail(`Nothing is at ${p}.`);
     list.push(...listFiles(path.resolve(p)));
   }
-  // Each file goes by its full path: two folders of the same name, such as two called .claude, can hold files that share a short one.
+  // Read each file by its full path. The short path starts at the folder's own name, so files in two folders
+  // that are both called .claude can have the same short path.
   const jobs = C.pickFiles(list.map((f) => ({ ...f, file: f.abs })));
   if (!jobs.length && paths.length) {
     fail('Those paths hold no Claude Code or Cowork session files. ' +

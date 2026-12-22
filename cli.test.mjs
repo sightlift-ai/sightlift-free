@@ -260,7 +260,7 @@ test('a Claude folder that is itself a link is read, as a dotfile manager leaves
   assert.match(r.stdout, /3 conversations|"conversations": 3/);
 });
 
-// Runs a step with a made-up home folder, and CLAUDE_CONFIG_DIR set or not whatever the person running the tests has set.
+// Runs a step with a temporary home folder. CLAUDE_CONFIG_DIR is set only if the test passes one, so the developer's own setting has no effect.
 function runAt(homeDir, configDir, args) {
   const env = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
   delete env.CLAUDE_CONFIG_DIR;
@@ -273,7 +273,7 @@ const session = (dir, name, text) => {
 };
 const codeFolders = (r) => JSON.parse(r.stdout).filter((p) => p.history === 'Claude Code').map((p) => [path.basename(p.path), p.inUse, p.files]);
 
-test('find lists the folder CLAUDE_CONFIG_DIR names first, then each other Claude Code folder once', () => {
+test('find lists the CLAUDE_CONFIG_DIR folder first, then every other Claude Code folder once', () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-')));
   session(path.join(root, '.claude'), 'a', 'plan the week');
   session(path.join(root, '.claude-work'), 'b', 'draft the launch note');
@@ -288,7 +288,7 @@ test('find lists the folder CLAUDE_CONFIG_DIR names first, then each other Claud
   assert.deepEqual(codeFolders(r).map((f) => f.slice(0, 2)), [['.claude', true], ['.claude-link', false], ['.claude-side', false]]);
 });
 
-test('find reaches a CLAUDE_CONFIG_DIR outside the home folder, and says when the folder in use holds nothing', () => {
+test('find works when CLAUDE_CONFIG_DIR is outside the home folder, and reports when the folder in use is empty or missing', () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'))), away = path.join(root, 'elsewhere', 'cc'), homeDir = path.join(root, 'home');
   fs.mkdirSync(homeDir);
   session(away, 'a', 'plan the week');
@@ -297,7 +297,7 @@ test('find reaches a CLAUDE_CONFIG_DIR outside the home folder, and says when th
   assert.deepEqual([none.path, none.inUse, none.found], [path.join(homeDir, '.claude'), true, false]);
 });
 
-test('two folders of the same name are both read, though their files share a short path', () => {
+test('count reads both folders when two have the same name and contain files with the same short path', () => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-')));
   const skill = (dir, description) => {
     fs.mkdirSync(path.join(dir, 'skills', 'tidy'), { recursive: true });
