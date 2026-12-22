@@ -4624,8 +4624,15 @@ self.onmessage = async function (ev) {
 
   // A topic opened on the Overview: its subtopics, then a way into Your work at that topic.
   // The link says what the person will see, in plain words, never a tab's name: nobody reading this has seen the app before.
-  // A topic's name inside a sentence, lowercased unless it starts with a name or an acronym ("CRM notes" stays).
-  function lowerLabel(x) { return /^[A-Z][a-z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x; }
+  // A topic's name inside a sentence, lowercased unless it starts with an acronym ("CRM notes" stays) or a name.
+  // A name is a word with a capital inside it, such as SightLift or LinkedIn, or one of the products and models people bring up most.
+  var KNOWN = Object.create(null);
+  C.OWN_SIGNS.map(function (s) { return s.name; }).concat(['Claude', 'Cowork', 'Anthropic', 'Gemini', 'Copilot', 'Perplexity', 'Excel', 'Outlook'])
+    .forEach(function (n) { KNOWN[n.split(' ')[0]] = 1; });
+  function lowerLabel(x) {
+    var first = /^[A-Za-z]*/.exec(x)[0];
+    return /^[A-Z][a-z]+$/.test(first) && !KNOWN[first] ? x[0].toLowerCase() + x.slice(1) : x;
+  }
   function drawSubs(t) {
     var S = $('ovSubs');
     S.textContent = '';
