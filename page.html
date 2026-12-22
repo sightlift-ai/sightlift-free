@@ -527,7 +527,8 @@ table.t .sub { display: block; font-size: 12.5px; }
 :is(#pane-explore, #pane-skills, #shippedPart) .panel { border-radius: 14px; }
 /* A panel's name sits small, and what it found leads, in a sentence (beta feedback, 2026-12-17 and 18). */
 #pane-explore .panel > h2, #pane-explore .panel > .headrow h2 { font-size: 13.5px; color: var(--muted); font-weight: 700; }
-.panel > .find { font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.015em; color: var(--text); margin: 2px 0 12px; max-width: 60ch; }
+.panel > .find { font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.015em; color: var(--text); margin: 2px 0 12px; max-width: 60ch; text-wrap: balance; }
+@media (max-width: 380px) { .panel > .find { font-size: 17px; } }
 .toggles { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 /* With its finding above it, a panel's plain subtitle only repeats its info bubble. */
 #pane-explore .panel > .find:not([hidden]) + .sub:not([id]) { display: none; }
@@ -558,7 +559,7 @@ table.t .sub { display: block; font-size: 12.5px; }
 .auto-note button { font: inherit; color: var(--text); text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 .chart .hatch-bg { fill: var(--panel-2); } .chart .hatch-ln { stroke: var(--calm); }
 /* The three longest conversations side by side, so the panel stays one line high. */
-#longest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 28px; }
+#longest { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 28px; overflow-wrap: anywhere; }
 @media (max-width: 760px) { #longest { grid-template-columns: minmax(0, 1fr); } #delivTop .ov-h { font-size: 21px; } }
 /* The topics as bands, in the language of How you stack up: a colour for each topic, the one its charts use, a sticker for what it makes most,
    and a pattern drawn from its own weeks, a square for each conversation. */
@@ -686,7 +687,7 @@ tr.pick td { background: var(--track); }
 .used-c summary b { font-size: 16px; font-weight: 800; }
 .used-c .used-n { font-size: 13px; font-weight: 700; color: #A8590F; background: #FDEEDF; padding: 3px 9px; border-radius: 999px; align-self: start; }
 .used-c .used-tr { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
-.used-c .used-tr.up { color: #2E7D4F; font-weight: 700; }
+.used-c .used-tr.up { color: #256B43; font-weight: 700; }
 .uc-legend { display: flex; gap: 16px; margin: 4px 0 8px; font-size: 12.5px; color: var(--muted); }
 .uc-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .uc-sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
@@ -699,7 +700,7 @@ tr.pick td { background: var(--track); }
 .uc-row[open] { background: var(--hover, rgba(43,39,34,.04)); }
 .uc-name { display: grid; min-width: 0; } .uc-name b { font-size: 14.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uc-name .used-tr { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sk-file { font-size: 11.5px; font-weight: 600; white-space: nowrap; } .uc-name .used-tr.up { color: #2E7D4F; font-weight: 700; }
+.sk-file { font-size: 11.5px; font-weight: 600; white-space: nowrap; } .uc-name .used-tr.up { color: #256B43; font-weight: 700; }
 .uc-track { height: 14px; border-radius: 4px; background: var(--track, rgba(43,39,34,.05)); overflow: hidden; }
 .uc-fill { display: flex; gap: 2px; height: 100%; }
 .uc-fill i { display: block; height: 100%; min-width: 3px; } .uc-fill i:first-child { border-radius: 4px 0 0 4px; } .uc-fill i:last-child { border-radius: 0 4px 4px 0; }
@@ -1312,6 +1313,8 @@ tr.pick td { background: var(--track); }
 .sk-work { margin: 0 0 8px; font-size: 19px; line-height: 1.3; font-weight: 800; letter-spacing: -.01em; text-wrap: pretty; }
 .sk-was .sk-titles { font-size: 14px; color: var(--text); }
 .sk-when { margin: 0; font-size: 14px; line-height: 1.5; } .sk-when .lnk { font-size: 14px; }
+:root[data-theme="dark"] .sk-when .lnk, :root[data-theme="dark"] .sk-have .lnk { color: var(--o-hi); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sk-when .lnk, :root:not([data-theme="light"]) .sk-have .lnk { color: var(--o-hi); } }
 .sk-say { font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; margin: 0 0 14px; color: var(--go); overflow-wrap: anywhere; }
 .sk-lead .sk-say { font-size: clamp(21px, 2.3vw, 27px); }
 .sk-steps { margin: 0 0 14px; padding-left: 20px; font-size: 14.5px; line-height: 1.45; }
@@ -1690,7 +1693,7 @@ em.free { font-style: normal; }
 .gr-strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
 .gr-strip i { display: block; height: 18px; border-radius: 3px; background: var(--track); } .gr-strip i.on { background: var(--gr-cost); }
 .gr-next { margin-top: auto; background: var(--panel-2); border-left: 4px solid var(--gr-cost); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; }
-.gr-next b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--gr-cost); }
+.gr-next b { font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: color-mix(in srgb, var(--gr-cost) 62%, var(--text)); }
 .gr-what { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--text); }
 .gr-why { border-left: 4px solid var(--gr-base); padding: 2px 0 2px 12px; font-size: 14px; line-height: 1.45; display: flex; flex-direction: column; gap: 2px; color: var(--ink); }
 .gr-why > a { align-self: flex-start; font-size: 13px; color: var(--muted); }
@@ -1757,6 +1760,11 @@ em.free { font-style: normal; }
 .rail #railStory svg { width: 16px; height: 16px; padding: 0; border-radius: 0; background: none; fill: #D9701F; color: #D9701F; stroke: #D9701F; stroke-width: 1.6; }
 #railStory:hover { background: #FFFFFF; }
 :root[data-theme="dark"] #railStory { border-color: var(--border); background: rgba(255, 255, 255, .06); }
+:root[data-theme="dark"] #railStory:hover { background: rgba(255, 255, 255, .12); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) #railStory { border-color: var(--border); background: rgba(255, 255, 255, .06); }
+  :root:not([data-theme="light"]) #railStory:hover { background: rgba(255, 255, 255, .12); }
+}
 /* Talk to SightLift, at the top right of every place, in the teal of the rail's call card. */
 .talk-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 5px 13px 5px 10px; cursor: pointer;
   background: #2E6E66; color: #FCF8F1; font: 700 12.5px var(--sans); box-shadow: 0 4px 12px rgba(46, 110, 102, .25); }
@@ -2171,7 +2179,7 @@ em.free { font-style: normal; }
       </div>
       <div class="panel" id="longPanel"><h2><span data-conv="Your longest conversations" data-tok="Conversations that used the most tokens">Your longest conversations</span><span class="ib" tabindex="0" role="note" aria-label="The conversations with the most messages, or the most steps Claude took. Counted from your history." data-tip="The conversations with the most messages, or the most steps Claude took. Counted from your history.">i</span></h2><div id="longest"></div></div>
       <!-- Topics and outputs over time share one wide panel, so the chart is big enough to read (beta feedback, 2026-12-18). -->
-      <div class="panel" id="timePanel"><div class="headrow"><h2 data-stack="Adoption">Over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
+      <div class="panel" id="timePanel"><div class="headrow"><h2 data-stack="Adoption">Over time<span class="ib" tabindex="0" role="note" aria-label="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. The headline compares the last four full weeks, or months, with the four before. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong." data-tip="Your conversations each week, or each month over a long history, colored by topic or by what they produced. The left edge says what it counts. Volume shows how many; Share shows each part of that week. The headline compares the last four full weeks, or months, with the four before. Click a week to see its conversations. Claude tagged these from your conversations, and it can get them wrong.">i</span></h2>
           <span class="toggles"><span class="toggle" data-mode="timeby"><button type="button" aria-pressed="true" data-v="topics">Topics</button><button type="button" aria-pressed="false" data-v="outputs">Outputs</button></span>
           <span class="toggle" data-mode="topics"><button type="button" aria-pressed="true" data-v="volume">Volume</button><button type="button" aria-pressed="false" data-v="share">Share</button></span></span></div>
           <div id="topicChart"></div><div class="legend" id="topicLegend"></div>
@@ -3425,6 +3433,7 @@ self.onmessage = async function (ev) {
         var when = dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
         if (n) { b.dataset.opens = when + ': ' + amount(n); b.dataset.day = k; }
         else { b.title = when + ': ' + (byTokens() ? 'no tokens' : 'no conversations'); b.tabIndex = -1; }
+        b.setAttribute('aria-label', b.dataset.opens || b.title);
         C2.appendChild(b);
       }
     });
@@ -4619,7 +4628,8 @@ self.onmessage = async function (ev) {
     target.textContent = '';
     // Drawn at the width it has, so its words keep their size on a phone and on a wide screen alike.
     var W = Math.max(320, Math.min(900, target.clientWidth || (window.innerWidth < 900 ? window.innerWidth - 70 : 860))), H = W < 600 ? 230 : 260,
-      L = 44, B = 22, T = 8, w = W - L - 6, h = H - B - T;
+      // "Partial" stands above the plot, so the chart leaves it a row.
+      L = 44, B = 22, T = bks.some(function (b) { return b.part; }) ? 20 : 8, w = W - L - 6, h = H - B - T;
     var s = svg('svg', { class: 'chart', viewBox: '0 0 ' + W + ' ' + H, role: 'img' }, target);
     // The axis says what it counts, and over what, since a beta reader (2026-12-18) could not tell what this chart said.
     var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
@@ -4645,7 +4655,8 @@ self.onmessage = async function (ev) {
         if (!b.part) return;
         var x0 = Math.max(L, x(i) - half0), x1 = Math.min(L + w, x(i) + half0);
         svg('rect', { x: x0, y: T, width: x1 - x0, height: h, fill: 'url(#' + hid + ')' }, s);
-        svg('text', { class: 'part', x: (x0 + x1) / 2, y: T + 10, 'text-anchor': 'middle' }, s).textContent = 'Partial';
+        // Above the plot, where no area covers it, and never past the plot's ends: on a phone the word is wider than its period.
+        svg('text', { class: 'part', x: Math.min(L + w - 18, Math.max(L + 18, (x0 + x1) / 2)), y: T - 6, 'text-anchor': 'middle' }, s).textContent = 'Partial';
       });
     }
     var base = bks.map(function () { return 0; });
@@ -4820,7 +4831,7 @@ self.onmessage = async function (ev) {
       ['Steps a run', rows.length ? num(Math.round(stepsA / rows.length)) : '0', plural(stepsA, 'step', 'steps') + ' in all'],
       ['Spend', usdA ? usd(usdA) : 'None', 'At API list prices']]
     : [byTokens() ? ['Tokens', tok(weigh(rows)), 'In ' + plural(rows.filter(function (x) { return x.tokens; }).length, 'conversation', 'conversations')]
-      : ['Conversations', num(rows.length), view === 'own' ? 'Claude tagged' : view === 'auto' ? 'Run by your automations' : 'Yours and your automations'],
+      : ['Conversations', num(rows.length), view === 'own' ? (tagged.length === rows.length ? 'Claude tagged' : tagged.length ? num(tagged.length) + ' with a topic' : 'None tagged yet') : view === 'auto' ? 'Run by your automations' : 'Yours and your automations'],
       ['Topics', num(topics.length), plural(subs, 'subtopic', 'subtopics')],
       ['Complex or Deep', pct(deep, weigh(rows.filter(function (x) { return x.complexity; }))) + '%', amount(deep)],
       [byTokens() ? 'Most tokens went to' : 'Made most often', outs.length ? outs[0][0] : 'None yet', outs.length ? amount(outs[0][1]) : '']
@@ -4880,19 +4891,22 @@ self.onmessage = async function (ev) {
     setFind('phrases', ph && view !== 'auto' ? 'You typed “' + ph.shown + '” in ' + plural(ph.conversations, 'conversation', 'conversations') + '.' : '');
   }
   // What the chart over time says: the last four periods against the four before, and the part that leads lately.
+  // It stays within two lines on a phone, so a long topic name is left to the chart, and the panel's tip says what the change compares.
   function trendWords(sr) {
     var bks = sr.bks, keep = bks.map(function (b, i) { return b.part ? -1 : i; }).filter(function (i) { return i >= 0; });
     var unit = bks.length && (keyDate(bks[0].to) - keyDate(bks[0].from)) / 864e5 > 7 ? 'month' : 'week';
     var sum = function (ix) { return ix.reduce(function (n, i) { return n + sr.series.reduce(function (m, x) { return m + x.values[i]; }, 0); }, 0); };
     var recent = keep.slice(-4), before = keep.slice(-8, -4);
-    if (!recent.length) return '';
+    // The chart holds only the work with a topic, so with none in it there is nothing to say: "held 0 conversations" was false.
+    if (!recent.length || (!sum(recent) && (before.length < 4 || !sum(before)))) return '';
     var lead = sr.series.slice().filter(function (x) { return x.label !== 'Everything else'; }).sort(function (a, b) {
       return recent.reduce(function (n, i) { return n + b.values[i]; }, 0) - recent.reduce(function (n, i) { return n + a.values[i]; }, 0); })[0];
-    var led = lead ? ', and ' + lead.label + ' led them' : '';
-    if (before.length < 4 || !sum(before)) return 'The last ' + recent.length + ' ' + unit + 's held ' + amount(sum(recent)) + led + '.';
+    if (lead && !recent.some(function (i) { return lead.values[i]; })) lead = null;
+    var say = function (t) { var led = lead ? t + ' ' + lead.label + ' led.' : t; return led.length > 60 ? t : led; };
+    if (before.length < 4 || !sum(before)) return say('The last ' + (recent.length === 1 ? unit : recent.length + ' ' + unit + 's') + ' held ' + amount(sum(recent)) + '.');
     var ch = Math.round(100 * (sum(recent) - sum(before)) / sum(before));
     var dir = Math.abs(ch) < 10 ? 'About the same' : ch > 0 ? 'Up ' + ch + '%' : 'Down ' + -ch + '%';
-    return dir + ' in the last 4 ' + unit + 's against the 4 before' + led + '.';
+    return say(dir + ' in the last 4 ' + unit + 's.');
   }
   // What a topic makes most, as its sticker: Claude's output types, each with an icon.
   var OUT_ICON = {
@@ -6127,6 +6141,10 @@ self.onmessage = async function (ev) {
       '.snap-root { position: relative; width: ' + SNAP.w + 'px; height: ' + SNAP.h + 'px; overflow: hidden; font: 14px/1.5 var(--sans); color: var(--text); }' +
       '.snap-root .story { position: absolute; }' +
       '.snap-root *, .snap-root *::before, .snap-root *::after { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }' +
+      // Safari draws a box shadow in a picture as a dark slab beside its shape, so pictures use drop-shadow and outlines, which it draws right.
+      '.snap-root *, .snap-root *::before, .snap-root *::after { box-shadow: none !important; }' +
+      '.snap-root .st-orb, .snap-root .st-msg, .snap-root .st-stk i, .snap-root .gr-stk i, .snap-root .gr-over { filter: drop-shadow(0 6px 7px rgba(43, 39, 34, .2)); }' +
+      '.snap-root .gr-over-t { outline: 1.5px solid color-mix(in srgb, var(--st) 40%, transparent); outline-offset: -1.5px; }' +
       '.snap-root .st-site { margin: auto 0 0; font: 700 16px var(--sans); opacity: .8; }';
     fo.setAttribute('width', '100%');
     fo.setAttribute('height', '100%');
