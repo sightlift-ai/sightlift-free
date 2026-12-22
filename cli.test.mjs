@@ -259,3 +259,58 @@ test('a Claude folder that is itself a link is read, as a dotfile manager leaves
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /3 conversations|"conversations": 3/);
 });
+
+// Runs a step with a temporary home folder. CLAUDE_CONFIG_DIR is set only if the test passes one, so the developer's own setting has no effect.
+function runAt(homeDir, configDir, args) {
+  const env = { ...process.env, HOME: homeDir, USERPROFILE: homeDir };
+  delete env.CLAUDE_CONFIG_DIR;
+  if (configDir) env.CLAUDE_CONFIG_DIR = configDir;
+  return spawnSync(process.execPath, [cli, 'work-with-ai', ...args, ...(args[0] === 'count' ? ['--now', NOW] : [])], { cwd: homeDir, env, encoding: 'utf8' });
+}
+const session = (dir, name, text) => {
+  fs.mkdirSync(path.join(dir, 'projects', 'p'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'projects', 'p', name + '.jsonl'), human(text, at(2)) + '\n' + tool(at(2)) + '\n');
+};
+const codeFolders = (r) => JSON.parse(r.stdout).filter((p) => p.history === 'Claude Code').map((p) => [path.basename(p.path), p.inUse, p.files]);
+
+test('find lists the CLAUDE_CONFIG_DIR folder first, then every other Claude Code folder once', () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-')));
+  session(path.join(root, '.claude'), 'a', 'plan the week');
+  session(path.join(root, '.claude-work'), 'b', 'draft the launch note');
+  session(path.join(root, '.claude-side'), 'c', 'fix the garden timer');
+  fs.mkdirSync(path.join(root, '.claude-empty'));
+  fs.writeFileSync(path.join(root, '.claude.json'), '{}');
+  fs.symlinkSync(path.join(root, '.claude-work'), path.join(root, '.claude-link'));
+  let r = runAt(root, path.join(root, '.claude-work'), ['find']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(codeFolders(r), [['.claude-work', true, 1], ['.claude', false, 1], ['.claude-side', false, 1]]);
+  r = runAt(root, '', ['find']);
+  assert.deepEqual(codeFolders(r).map((f) => f.slice(0, 2)), [['.claude', true], ['.claude-link', false], ['.claude-side', false]]);
+});
+
+test('find works when CLAUDE_CONFIG_DIR is outside the home folder, and reports when the folder in use is empty or missing', () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'))), away = path.join(root, 'elsewhere', 'cc'), homeDir = path.join(root, 'home');
+  fs.mkdirSync(homeDir);
+  session(away, 'a', 'plan the week');
+  assert.deepEqual(codeFolders(runAt(homeDir, away, ['find'])), [['cc', true, 1]]);
+  const none = JSON.parse(runAt(homeDir, '', ['find']).stdout)[0];
+  assert.deepEqual([none.path, none.inUse, none.found], [path.join(homeDir, '.claude'), true, false]);
+});
+
+test('count reads both folders when two have the same name and contain files with the same short path', () => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-')));
+  const skill = (dir, description) => {
+    fs.mkdirSync(path.join(dir, 'skills', 'tidy'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'skills', 'tidy', 'SKILL.md'), '---\nname: ' + description + '\ndescription: ' + description + '\n---\n');
+  };
+  const one = path.join(root, 'one', '.claude'), two = path.join(root, 'two', '.claude');
+  session(one, 'a', 'plan the week');
+  session(two, 'b', 'draft the launch note');
+  skill(one, 'first-tidy');
+  skill(two, 'second-tidy');
+  const r = runAt(root, '', ['count', '--dir', 'out', one, two]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Read 2 conversations/);
+  const all = fs.readFileSync(path.join(root, 'out', 'read.json'), 'utf8') + fs.readFileSync(path.join(root, 'out', 'ask-claude.txt'), 'utf8');
+  assert.ok(all.includes('first-tidy') && all.includes('second-tidy'), 'each folder\'s own skill is read');
+});
