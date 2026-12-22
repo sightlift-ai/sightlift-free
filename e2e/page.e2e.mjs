@@ -231,8 +231,9 @@ test('the report has no Ask tab, and every tab opens', async () => {
   for (const t of tabs) {
     await o.f.click(`.rail .nav[data-tab="${t}"]`);
     assert.equal(await o.f.isVisible('#pane-' + t), true, t + ' opens');
-    // The report pitches in four places: the rail, Talk to SightLift, Show your team, and the story's last screen (Michael, 2026-12-18).
-    if (t !== 'share' && t !== 'talk') assert.doesNotMatch(await o.f.textContent('#pane-' + t), /Book a call|Get a demo/, t + ' has no pitch of its own');
+    // Each tab has one strip for SightLift (Michael, 2026-12-22, in place of the four places set on 2026-12-18). Asking for the call stays with Talk to SightLift.
+    assert.equal(await o.f.locator('#pane-' + t + ' .team-cta:visible').count(), 1, t + ' has one strip for SightLift');
+    assert.doesNotMatch(await o.f.textContent('#pane-' + t), /Book a call|Get a demo/, t + ' leaves the call to Talk to SightLift');
   }
   await o.f.click('.rail .nav[data-tab="explore"]');
   // The tab opens on the topics, a closed band for each, then the phrases, and the days come after (Michael, 2026-12-22).
@@ -351,8 +352,10 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // A closed check says its number as a phrase, so no bare number is left to explain (Michael, 2026-12-22).
   assert.equal(await check('Sophistication', 'Tests in coding sessions').locator('.gr-say').textContent(), '6 of 8 coding sessions ran a test');
   assert.equal(await check('Adoption', 'Your use over time').locator('.gr-say').textContent(), 'Conversations up 100% on the 30 days before');
-  // The report pitches in the rail and at the top right, not among the person's own findings (Michael, 2026-12-18).
-  assert.doesNotMatch(await o.f.textContent('#gradeCards'), /Book a call|your team/i, 'no team offer among the grade\'s rows');
+  // SightLift for the person's team is one strip after the Reuse band, and is in none of the person's own findings (Michael, 2026-12-22).
+  assert.deepEqual(await o.f.locator('#gradeCards .gr-areas > *').evaluateAll((all) => all.map((x) => x.dataset.dim || x.id)),
+    ['Efficiency', 'Sophistication', 'Reuse', 'ctaGrade', 'Adoption', 'Governance']);
+  for (const own of await o.f.locator('#gradeCards .gr-area, #gradeCards .gr-top3').all()) assert.doesNotMatch(await own.textContent(), /Book a call|your (whole )?team|SightLift/i, 'no team offer inside a finding');
   const adoption = area('Adoption');
   await check('Adoption', 'Workdays with Claude').click();
   assert.equal(await adoption.locator('.gr-check.open .gr-bands > span').count(), 3, 'workdays sit on Gallup\'s bands');
@@ -545,6 +548,8 @@ test('the story plays every screen, and its one thing to change is the report\'s
 test('the badge, the slides and the PDF of the story hold nothing the person should change', async () => {
   // A count of next steps, not the words alone: the example's own phrases have "next steps" in them.
   const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to try|pasted|Reuse|Governance|Connect /;
+  // The strips for SightLift stay on the page: nothing a person saves or copies has their words (Michael, 2026-12-22).
+  const PITCH = /SightLift (finds|maps|merges|for teams)|your team|whole company|every team/i;
   const read = async (how, noScreens) => {
     const o = await example({ downloads: 'accept' });
     await o.f.evaluate((off) => {
@@ -570,6 +575,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
     const badge = (await o.f.evaluate(() => window.__badge)).join('\n') + '\n' + await o.f.textContent('#badgeWords');
     assert.match(badge, /The Strategist/, how + ': the badge was read');
     assert.doesNotMatch(badge, FIX, how + ': something to fix is on the badge');
+    assert.doesNotMatch(badge, PITCH, how + ': the strip for SightLift is on the badge');
     const n = await o.f.locator('#slideStrip button').count();
     assert.equal(await o.f.textContent('#pdfSub'), `All ${n} slides above, in one PDF.`, how);
     await o.f.click('#deckPdf');
@@ -578,6 +584,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
     assert.match(await o.f.textContent('#pdfStatus'), new RegExp(`^Saved as sightlift-free-my-story-with-claude-.*\\.pdf, ${n} pages\\.$`), how + ': a page for each slide shown, and no other');
     const drawn = (await o.f.evaluate(() => window.__drawn)).join('\n');
     assert.doesNotMatch(drawn, FIX, how + ': something to fix is on it');
+    assert.doesNotMatch(drawn, PITCH, how + ': the strip for SightLift is on a slide or in the PDF');
     assert.match(drawn, /3 of 5 areas of how (you|I) use/, how + ': it still says how many areas work well');
     for (const area of ['Efficiency', 'Sophistication', 'Adoption']) assert.ok(drawn.includes(area), how + ': ' + area + ' works well, so it is named');
     return o;
@@ -604,6 +611,99 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
   await o.close();
 });
 
+// One strip for SightLift on each tab, after the finding it builds on: the person's own read, then what SightLift does with the same thing for a team (Michael, 2026-12-22).
+const CTAS = [['grade', 'ctaGrade'], ['explore', 'ctaWork'], ['skills', 'ctaSkills'], ['share', 'ctaShare']];
+const ctaLines = (f) => f.evaluate(() => Object.fromEntries([...document.querySelectorAll('.team-cta')].map((c) => [c.id, c.querySelector('p').textContent])));
+// How many lines the headline takes, by its height.
+const headLines = (f, id) => f.$eval(`#${id} .tc-h`, (h) => Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)));
+test('each tab has one strip for SightLift, in its own words, with a link that carries nothing from the read', async () => {
+  const o = await example({ viewport: { width: 1280, height: 860 } });
+  const heads = [], links = [], from = { grade: '[data-dim="Reuse"]', explore: '#workPanel', skills: '#skillPanel', share: '#shFull' };
+  for (const [tab, id] of CTAS) {
+    await o.f.click(`.rail .nav[data-tab="${tab}"]`);
+    assert.equal(await o.f.locator(`#pane-${tab} .team-cta:visible`).count(), 1, tab + ' has one');
+    assert.equal(await o.f.locator(`${from[tab]} + #${id}`).count(), 1, tab + ': it follows what it talks about');
+    const a = o.f.locator(`#${id} a`);
+    assert.equal(await a.count(), 1);
+    assert.equal(await a.getAttribute('href'), 'https://sightlift.ai/for-companies?src=work-with-ai', tab + ': the link says where from, and nothing else');
+    assert.equal(await a.getAttribute('target'), '_blank');
+    assert.equal(await a.getAttribute('rel'), 'noopener noreferrer');
+    assert.ok(await o.f.$eval(`#${id} img`, (i) => i.src.startsWith('data:image/webp;base64,') && i.naturalWidth > 0), tab + ': its picture is in the page');
+    heads.push(await o.f.textContent(`#${id} .tc-h`));
+    links.push(await a.textContent());
+  }
+  assert.equal(new Set(heads).size, 4, 'each tab has its own headline');
+  assert.equal(new Set(links).size, 4, 'and its own link');
+  assert.deepEqual(await ctaLines(o.f), {
+    ctaWork: 'Your biggest topic is company docs. SightLift maps your whole company’s topics across Claude, ChatGPT, and Gemini.',
+    ctaGrade: 'You keep retyping one request. SightLift finds what your whole team repeats and turns it into skills everyone can use.',
+    ctaSkills: 'The 4 above are for your own Claude. SightLift merges a team’s best versions into one skill and keeps it current.',
+    ctaShare: 'You earned The Strategist badge. SightLift finds what your best AI users do and helps you teach it to the whole company.' });
+  // A band that opens and closes draws the tab again, and the strip stays one, in its place.
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  await o.f.click('#gradeCards [data-dim="Reuse"] h3 .gr-top');
+  assert.equal(await o.f.locator('[data-dim="Reuse"].open + #ctaGrade').count(), 1);
+  assert.equal(await o.f.locator('#pane-grade .team-cta').count(), 1);
+  // No strip is in a panel that saves as a picture or a file, a band to share, or the story.
+  assert.equal(await o.f.locator('.panel .team-cta, .snd .team-cta, #story .team-cta, #start .team-cta').count(), 0);
+  // Two lines at most for a headline, down to a small phone.
+  for (const width of [1440, 1280, 1000, 768, 390, 360]) {
+    await o.page.setViewportSize({ width, height: 860 });
+    for (const [tab, id] of CTAS) {
+      await o.f.$eval(`.rail .nav[data-tab="${tab}"]`, (b) => b.click());
+      const n = await headLines(o.f, id);
+      assert.ok(n >= 1 && n <= 2, `${tab} at ${width}: ${n} lines`);
+      assert.ok(await o.f.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${tab} fits at ${width}`);
+    }
+  }
+  clean(o);
+  await o.close();
+});
+
+test('the strips for SightLift say only what the read backs, on one with nothing to fix and one with little history', async () => {
+  // Nothing to fix, then no Reuse band and no badge.
+  for (const [drop, grade, share] of [[false, 'Claude already does some of your repeat work.', 'You earned The Strategist badge.'],
+    [true, 'This report covers your own repeat work.', 'Your story shows how one person works with Claude.']]) {
+    const o = await open(dist('web.html'));
+    await o.f.evaluate((off) => {
+      const real = SLCount.grade;
+      SLCount.grade = (r, a) => {
+        const g = real(r, a);
+        g.dims.forEach((d) => { d.fix = d.look = 0; d.checks.forEach((c) => { c.kind = 'strength'; }); });
+        if (off) { g.dims = g.dims.filter((d) => d.name !== 'Reuse'); g.badge = null; }
+        return Object.assign(g, { todos: [], top: null });
+      };
+    }, drop);
+    await o.f.click('#example');
+    await reportOpens(o.f);
+    const said = await ctaLines(o.f);
+    assert.ok(said.ctaGrade.startsWith(grade + ' SightLift '), said.ctaGrade);
+    assert.ok(said.ctaShare.startsWith(share + ' SightLift '), said.ctaShare);
+    assert.equal(await o.f.locator(drop ? '.gr-areas > #ctaGrade:last-child' : '[data-dim="Reuse"] + #ctaGrade').count(), 1);
+    clean(o);
+    await o.close();
+  }
+  // Two conversations, one of which ran a skill: no topics from Claude, no skill to make, and few checks.
+  const talk = (n, asks) => ({ name: uuid(n) + '.jsonl', text: session(n, asks) });
+  const o = await open(dist('web.html'), { picker: 'select', pick: { name: '.claude', kids: [{ name: 'projects', kids: [{ name: '-Users-me-app', kids: [
+    talk(1, ['plan the offsite', '<command-name>/weekly-update</command-name>']), talk(2, ['rename the export file'])] }] }] } });
+  await choose(o.f, 'code');
+  await o.f.click('#steps .appbtn');
+  await reportOpens(o.f);
+  for (const [tab, id] of CTAS) {
+    const b = o.f.locator(`.rail .nav[data-tab="${tab}"]`);
+    assert.equal(await b.isVisible(), true, tab + ' is there on a small read');
+    await b.click();
+    assert.equal(await o.f.locator(`#pane-${tab} .team-cta:visible`).count(), 1, tab + ' has its strip on a small read');
+    assert.match(await o.f.textContent(`#${id} p`), /^[A-Z][^.]+\. SightLift [^.]+\.$/, tab + ': one sentence on the person, one on SightLift');
+  }
+  assert.equal(await o.f.isVisible('#skillPanel'), false);
+  assert.match(await o.f.textContent('#ctaSkills p'), /^What you have here runs in your own Claude\. /);
+  assert.equal(await o.f.locator('#skillHave + #ctaSkills').count(), 1, 'with none to make, it follows the skills they have');
+  clean(o);
+  await o.close();
+});
+
 // Show your team shares three things: the person's badge, a slide, and the full story (Michael, 2026-12-22).
 test('the badge opens Show your team, where it is a picture to post in front of the other four', async () => {
   const o = await example({ downloads: 'accept' });
@@ -612,7 +712,8 @@ test('the badge opens Show your team, where it is a picture to post in front of 
   assert.equal(await o.f.textContent('#ptitle'), 'Show your team');
   await slidesDrawn(o.f);
   assert.doesNotMatch(await o.f.textContent('#pane-share'), /skill for|agent for|teammate/i, 'no skill for a teammate here');
-  assert.deepEqual(await o.f.locator('#pane-share h2').allTextContents(), ['Your badge is The Strategist.', 'Share a slide from your story.', 'Share the full story.']);
+  // The three to share, then the strip for SightLift, last (Michael, 2026-12-22).
+  assert.deepEqual(await o.f.locator('#pane-share h2').allTextContents(), ['Your badge is The Strategist.', 'Share a slide from your story.', 'Share the full story.', 'Spread what works to every team.']);
   const B = o.f.locator('#badgeTurn .snd-b'), front = () => o.f.locator('#badgeTurn .snd-b[data-off="0"]').getAttribute('aria-label');
   assert.equal(await B.count(), 5);
   assert.equal(await front(), 'The Strategist, your badge, in front');
@@ -861,8 +962,9 @@ test('a request retyped with no draft from Claude still gets a skill to make', a
   await o.f.click('.rail .nav[data-tab="skills"]');
   const typed = o.f.locator('#skillLead', { has: o.f.locator('.sk-bub', { hasText: 'write the weekly update for the team' }) });
   assert.equal(await typed.count(), 1, 'the retyped request comes first');
-  // The skills are the person's own: no team offer sits between them, and none in the intro (Michael, 2026-12-18).
-  assert.doesNotMatch(await o.f.textContent('#pane-skills'), /Book a call|Get a demo/, 'no pitch among the skills');
+  // The skills are the person's own: no team offer sits between them (Michael, 2026-12-18). The one strip comes after the last (Michael, 2026-12-22).
+  assert.doesNotMatch(await o.f.textContent('#skillPanel'), /Book a call|Get a demo|team’s/, 'no pitch among the skills');
+  assert.equal(await o.f.locator('#skillPanel + #ctaSkills').count(), 1);
   for (const row of await o.f.locator('#skills .sk-row').all()) {
     assert.equal(await row.locator('.sk-copy').count(), 1, 'every row can be copied for Claude');
   }
