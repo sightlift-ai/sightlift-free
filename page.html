@@ -237,8 +237,9 @@ html:has(#start:not([hidden])) { overflow-x: clip; }
 .choice:hover, .choice:focus-visible { border-color: var(--accent); transform: translateY(-3px) rotate(-.5deg); box-shadow: var(--shadow); outline: none; }
 .choice b { font-size: 16px; font-weight: 800; margin-top: 10px; white-space: nowrap; }
 .choice .ch-sub { white-space: nowrap; }
-/* Claude's side panel is about this wide, and at full size "I mostly use Claude Code" ran past its card there. */
-@media (min-width: 701px) and (max-width: 780px) { .choices .choice { padding-inline: 12px; } .choices .choice b { font-size: 14.5px; } }
+/* Claude's side panel is about this wide, and at full size "I mostly use Claude Code" ran past its card there.
+   Letters run a little wider on some computers, so a name that still does not fit takes a second line. */
+@media (min-width: 701px) and (max-width: 840px) { .choices { gap: 10px; } .choices .choice { padding-inline: 12px; } .choices .choice b { font-size: 14px; white-space: normal; } }
 #elsewhere a { color: var(--accent); }
 .choice .ch-go { margin-top: auto; } .choice .ch-sub { margin-bottom: 14px; }
 .choice:nth-child(1) .ch-ico { background: #FDEEDF; } .choice:nth-child(2) .ch-ico { background: #E7F4EC; } .choice:nth-child(3) .ch-ico { background: #EEF0FA; }
