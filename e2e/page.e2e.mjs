@@ -233,23 +233,50 @@ test('the report has no Ask tab, and every tab opens', async () => {
     if (t !== 'share' && t !== 'talk') assert.doesNotMatch(await o.f.textContent('#pane-' + t), /Book a call|Get a demo/, t + ' has no pitch of its own');
   }
   await o.f.click('.rail .nav[data-tab="explore"]');
-  await o.f.locator('#work button.lnk.bold').first().click();
+  // The tab opens on the topics, a closed band for each, then the phrases, and the days come after (Michael, 2026-12-22).
+  const tops = await o.f.evaluate(() => ['#work', '#phrases', '#topicChart', '#cal'].map((q) => document.querySelector(q).getBoundingClientRect().top));
+  assert.deepEqual(tops, [...tops].sort((a, b) => a - b), 'topics, phrases, over time, days');
+  const band = (t) => o.f.locator(`#work .wk-band[data-topic="${t}"]`);
+  assert.ok(await o.f.locator('#work .wk-band').count() >= 5);
+  assert.equal(await o.f.locator('#work .wk-head[aria-expanded="true"]').count(), 0, 'every band starts closed');
+  assert.match(await o.f.textContent('#workTop .wk-line'), /^21% of your work in Claude is on company docs\.$/);
+  assert.equal(await o.f.textContent('#workTop .wk-line .hl'), 'company docs', 'the topic wears its band\'s colour');
+  await band('Company docs').locator('.wk-head').click();
+  assert.equal(await band('Company docs').locator('.wk-head').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(await band('Company docs').locator('.wk-sub b').allTextContents(), ['Board memo', 'Hiring plan', 'Onboarding']);
+  await band('Company docs').locator('.wk-sub').first().click();
+  await o.f.waitForSelector('#drill:not([hidden])');
+  assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'a subtopic opens its own conversations');
+  await o.f.click('#drillClear');
+  // Phrases you repeat links to Skills to make (Michael, 2026-12-22).
+  await o.f.click('#pane-explore .to-skills');
+  assert.equal(await o.f.isVisible('#pane-skills'), true);
+  await o.f.click('.rail .nav[data-tab="explore"]');
+  await band('Company docs').locator('.wk-sheet > .lnk').click();
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.ok(await o.f.locator('#drill th.c-steps').count() > 0, 'a read of Claude Code has a Tools column');
   await o.f.click('#drillClear');
   // One switch counts the whole tab by tokens instead of conversations, every chart on it (Michael, 2026-12-17).
   assert.equal(await o.f.isVisible('#metricSwitch'), true);
-  const firstN = () => o.f.locator('#work td.n').first().textContent();
+  const firstN = () => o.f.locator('#work .wk-n').first().textContent();
   const byConv = await firstN();
   await o.f.click('#metricSwitch button[data-v="tokens"]');
   assert.equal(await o.f.textContent('#tiles .tile .k span:not(.ib) >> nth=0'), 'Tokens');
-  assert.match(await o.f.textContent('#pane-explore'), /Tokens by weekday/);
-  assert.match(await firstN(), /^[\d.]+[KMB]$/, 'the work table counts tokens');
+  assert.match(await firstN(), /^[\d.]+[KMB] tokens/, 'the bands count tokens');
+  assert.equal(await o.f.textContent('#workTop .wk-line .hl'), (await o.f.locator('#work .wk-name').first().textContent()).toLowerCase(), 'the topic that leads is the first band');
   assert.match(await o.f.locator('#cal .legend').textContent(), /Fewer tokens/);
-  assert.match(await o.f.locator('#byWeekday .n').first().textContent(), /[KMB]$|^0$/);
   await o.f.click('#metricSwitch button[data-v="conversations"]');
   assert.equal(await firstN(), byConv);
-  assert.match(await o.f.textContent('#pane-explore'), /Conversations by weekday/);
+  // Each number has one home on the tab (Michael, 2026-12-22): the calendar has the week's shape, and the blue band has what was made.
+  const tab = await o.f.locator('#pane-explore').innerText();
+  assert.equal((tab.match(/busiest on/gi) || []).length, 1, 'the busiest day is said once');
+  assert.equal((tab.match(/pieces of work/g) || []).length, 1, 'what was made is counted once');
+  assert.doesNotMatch(tab, /by weekday|Output types|Where you worked/i);
+  const blue = await o.f.locator('#delivTop').innerText();
+  for (const one of [/pull requests?/g, /ran your tests/g]) {
+    assert.equal((blue.match(one) || []).length, 1, 'the band says it: ' + one);
+    assert.equal((tab.match(one) || []).length, 1, 'and nothing else on the tab does: ' + one);
+  }
   // What you delivered is the end of Your work, and its Overview link opens it there (Michael, 2026-12-17).
   assert.equal(await o.f.locator('.rail .nav[data-tab="shipped"]').count(), 0, 'What you delivered has no place of its own');
   assert.equal(await o.f.isVisible('#pane-explore #shippedPart'), true);
@@ -572,7 +599,8 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   assert.match(await o.f.textContent('#reachHas'), /12 chats: 6 counted, 6 by title alone/);
   assert.match(await o.f.textContent('#reachHas'), /Chats in projects may be missing/);
   assert.match(await o.f.textContent('#reachAdd'), /To add Claude Code, paste the line from sightlift\.ai\/free into Claude Code\. It keeps these chats\./);
-  await o.f.click('#work button.lnk.bold:has-text("LinkedIn posts")');
+  await o.f.click('#work .wk-band[data-topic="LinkedIn posts"] .wk-head');
+  await o.f.click('#work .wk-band[data-topic="LinkedIn posts"] .wk-sheet > .lnk');
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('#drillHead'), /^3 conversations/, 'every counted chat has a row');
   assert.equal(await o.f.locator('.dv-older').count(), 0);
@@ -581,11 +609,12 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
   assert.equal(await o.f.locator('#drill .c-steps').count(), 0, 'a view of chats alone has no Tools column');
   await o.f.click('#drillClear');
   // A topic of chats known only by title draws no complexity and no output from its titles.
-  const board = o.f.locator('#work tr[data-topic="Board work"]');
+  const board = o.f.locator('#work .wk-band[data-topic="Board work"]');
+  await board.locator('.wk-head').click();
   assert.match(await board.textContent(), /Chats known by title/);
   assert.ok(!/Code/.test(await board.textContent()), 'a title-only chat gets no output');
-  assert.ok(!(await o.f.textContent('#byOutput')).includes('Code'));
-  await o.f.click('#work button.lnk.bold:has-text("Board work")');
+  assert.ok(!/Code change/.test(await o.f.textContent('#delivTop')), 'nor does the count of what was made');
+  await board.locator('.wk-sheet > .lnk').click();
   await o.f.waitForSelector('#drill:not([hidden])');
   assert.match(await o.f.textContent('.dv-older'), /3 chats in this view are known by title only/);
   clean(o);
@@ -712,6 +741,9 @@ test('on a phone the start and the report fit the screen', async () => {
   await o.f.click('#example');
   await reportOpens(o.f);
   assert.ok(await wide() <= 0, 'the report fits');
+  await o.f.evaluate(() => document.querySelector('.rail [data-tab="explore"]').click());
+  await o.f.locator('#work .wk-head').first().click();
+  assert.ok(await wide() <= 0, 'What you work on fits, with a topic open');
   clean(o);
   await o.close();
 });
@@ -750,25 +782,25 @@ test('in Claude a save goes through the viewer\'s own save, and a no says it did
   const o = await open(html, { where: 'claude', picker: 'native', downloads: 'accept' });
   await reportOpens(o.f);
   await o.f.click('.rail .nav[data-tab="explore"]');
-  const ex = o.f.locator('#pane-explore .chart-ex').first();
+  const ex = o.f.locator('#pane-explore .chart-ex:visible').first();
   await ex.click();
   await o.f.waitForFunction(() => window.__saves.length === 1);
   const saved = await o.f.evaluate(() => window.__saves[0]);
   assert.match(saved.filename, /^sightlift-free-.+\.csv$/);
   assert.ok(saved.size > 0, 'the file has the figures in it');
-  await o.f.waitForFunction(() => /^Saved as /.test(document.querySelector('#pane-explore .chart-ex').dataset.tip));
+  await o.f.waitForFunction(() => /^Saved as /.test([...document.querySelectorAll('#pane-explore .chart-ex')].find((x) => x.offsetParent).dataset.tip));
   // The person says no in the viewer's prompt: the page says so, and not that it cannot save.
   await o.f.evaluate(() => { window.__dl = 'declined'; });
   await ex.click();
-  await o.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'Not saved.');
+  await o.f.waitForFunction(() => [...document.querySelectorAll('#pane-explore .chart-ex')].find((x) => x.offsetParent).dataset.tip === 'Not saved.');
   clean(o);
   await o.close();
   // A viewer that does not declare downloads: the page says it cannot save there, rather than offer a link that does nothing.
   const n = await open(html, { where: 'claude', picker: 'native' });
   await reportOpens(n.f);
   await n.f.click('.rail .nav[data-tab="explore"]');
-  await n.f.locator('#pane-explore .chart-ex').first().click();
-  await n.f.waitForFunction(() => document.querySelector('#pane-explore .chart-ex').dataset.tip === 'This page cannot save a file here.');
+  await n.f.locator('#pane-explore .chart-ex:visible').first().click();
+  await n.f.waitForFunction(() => [...document.querySelectorAll('#pane-explore .chart-ex')].find((x) => x.offsetParent).dataset.tip === 'This page cannot save a file here.');
   clean(n);
   await n.close();
 });
