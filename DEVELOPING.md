@@ -100,22 +100,30 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
 
 ## How you stack up
 
-How you stack up (the code calls it the grade) shows one card for each of the five dimensions of SightLift's AI-Use Score (`DIMENSIONS`, `grade`'s `dims`): Efficiency, Sophistication, Reuse, Adoption, Governance (Michael, 2026-12-18).
-A card names its dimension, says in a line what it asks, and says how many of its checks are a change, or "On track".
-It lists up to fourteen checks between them, each a row with its title and number, and one opens at a time: the biggest change at first, then whichever the person clicks.
-An open check has one big number and what it counts, a plain-English line on what the check counts and why it matters (`WHAT`), one simple chart, a line on how the number compares (`why`), a plain "Do this" step when something should change, and the page it is judged by, which opens in a new tab (count.js, `grade` and `GRADE_SOURCES`).
-The comparison line is headed "Why this is on track" on a strength and "How this compares" on a change (Michael, 2026-12-18).
+How you stack up (the code calls it the grade) reads down the page (Michael, 2026-12-22: a card for each dimension, under an overview of the same five, was too busy).
+First one line on how many of the five areas are working well, then up to three things to do, then one closed band for each dimension of SightLift's AI-Use Score (`DIMENSIONS`, `grade`'s `dims`): Efficiency, Sophistication, Reuse, Adoption, Governance (Michael, 2026-12-18).
+Each band wears its area's colour from the story, its sticker (`DIM_LOOK` in page.html) and a pattern drawn from what it means: dashes, linked sparkles, loops, calendar squares, shields (Michael, 2026-12-22: the first version of the bands was too plain).
+So colour says which area it is, and a dark pill or a green check says how it stands.
+The ring beside the things to do repeats that, solid for an area that is working well and dotted for one with something to fix, so a screen reader skips it, and a narrow screen leaves it out.
+The things to do are `grade`'s `todos`: the changes, then the things to check, each a short order (`act`) with the count behind it.
+A change in Governance comes first, since a pasted key or lost work can't wait, then the rest in the order below.
+The story's last screen names the same first thing.
+A step done on another tab links there: `next.go` names the tab, and saving a skill opens Skills to make (Michael, 2026-12-22).
+A band names its dimension, says in a line what it asks, and says how many of its checks to fix or to check, or "On track".
+It opens to what good looks like in that area (`DIM_GOALS`) beside what the person does well already, then its checks, three at most, each a title and its number as a phrase (`say`): "6 of 8 coding sessions ran a test".
+One check in an area opens at a time, and everything starts closed.
+An open check has one big number and what it counts, a plain-English line on what the check counts and why it matters (`WHAT`), one simple chart, how the number compares (`why`, headed "Benchmark"), a plain "Do this" step when something should change, and the page it is judged by, which opens in a new tab (count.js, `grade` and `GRADE_SOURCES`).
 It cites a published figure where one exists, and says so where none does, then gives the person's own counts:
 - one-shot orders: 32% of Claude.ai conversations (Anthropic Economic Index, January 2026) and 44% of Claude Code ones (Anthropic, April 2025), and long-tenure users delegate less and succeed slightly more (March 2026 report);
 - workdays: Gallup, August 2026, 16% of US employees use AI daily and 32% a few times a week or more;
 - tool calls turned down: people approve 97% of Claude Code's permission prompts (Anthropic, August 2026);
 - the rest cite what Claude Code's cost, best-practices and security guides or Anthropic's model guide say, with no typical share.
 Gallup is the one source that is not an Anthropic page, and `build.mjs` allows it by name.
-Each dimension card wears one of the story's five tints and a sticker drawn like the story's (`DIM_LOOK` in page.html).
+The five dimensions are also tiles, on the story's last screen and the picture in Show your team, where the tile's colour says how the area stands and every sticker is one periwinkle.
 Behind it is a grade the page never shows: each check gets a score from 0 to 100, and the scores only order the checks, the biggest change first.
 A check with no score comes after the others.
-Inside a card the changes come first, then the checks to look at, then the strengths, each group in score order.
-A dimension with no check that ran on the read has no card.
+Inside an area the changes come first, then the checks to look at, then the strengths, each group in score order.
+A dimension with no check that ran on the read has no band.
 A change goes on the story's "One thing to change" screen, the first change in that order, with its number drawn as a chart and the first sentence of what to do, and stays out of Share and the story's text: it is the person's to act on, not to post.
 With no change, the story shows the strongest strength, "Where you are ahead", and Share offers it.
 

@@ -2492,6 +2492,12 @@
   // What each dimension asks, in a line under its name.
   var DIM_LINES = { Efficiency: 'Right model, less re-reading', Sophistication: 'How you work with Claude',
     Reuse: 'Repeat work, done once', Adoption: 'Claude in your workday', Governance: 'What Claude can reach' };
+  // What good looks like in each dimension, in a sentence at the top of its open band, true of a read from chat too (Michael, 2026-12-22).
+  var DIM_GOALS = { Efficiency: 'Quick asks run on a small model, and each new topic starts fresh.',
+    Sophistication: 'Big tasks open with the goal and how to check it, and Claude tests its work before it finishes.',
+    Reuse: 'Work you repeat runs on a schedule or from a skill, so you stop typing it again.',
+    Adoption: 'Claude is part of most workdays, on more than one kind of work.',
+    Governance: 'Keys and ID numbers stay out of your messages, and Claude asks before it changes anything.' };
   // How a person works with Claude, by the Anthropic Economic Index's five patterns.
   // "Directive" hands Claude a task to finish with little back and forth: 32% of Claude.ai conversations in November 2025 (January 2026 report),
   // and 43.8% of Claude Code conversations in April 2025 (Anthropic, Claude Code and software development, April 2025).
@@ -2525,7 +2531,7 @@
   }
   function grade(result, answer) {
     var g = result && result.grade;
-    if (!g) return { cards: [], dims: [], top: null, best: null };
+    if (!g) return { cards: [], dims: [], todos: [], top: null, best: null };
     answer = answer || {};
     var tags = Array.isArray(answer.tags) ? answer.tags : [], session = answer.session && typeof answer.session === 'object' ? answer.session : null;
     var tokens = g.efficiency.usd > 0 && g.model.measured >= 10;
@@ -2536,6 +2542,9 @@
     function card(id, name, title, o) {
       var c = { id: id, dim: DIM_OF[id], name: name, title: title, score: o.score === undefined ? null : o.score, coverage: o.coverage, kind: o.kind,
         hero: { value: o.hero, label: o.label }, finding: o.hero + ' ' + o.label + '.', chart: o.chart, source: o.source, titles: o.titles || [] };
+      // The number as a phrase that reads on its own, for a closed row: "6 of 8 coding sessions ran a test" (Michael, 2026-12-22).
+      // A hero that is a word, such as On or Off, already has its whole sentence in the label.
+      c.say = o.say || (/^\d/.test(o.hero) ? o.hero + ' ' + o.label : o.label);
       // What the check counts, in plain words, and a published figure to set the person's number against, written as a research note
       // that names its source and date. A check with no published figure has no benchmark at all, not advice in its place (Michael, 2026-12-21).
       if (o.what || WHAT[title]) c.what = o.what || WHAT[title];
@@ -2545,7 +2554,8 @@
       // Where a finding is: the conversations by what was found in them, named on the person's own page and nowhere else.
       if (o.found) c.found = o.found.filter(function (f) { return f.titles && f.titles.length; });
       if (o.kind === 'change' || o.kind === 'look') {
-        c.next = { text: o.todo, cmd: o.cmd || '' };
+        // `go` names the tab where the step is done, which the page links to.
+        c.next = { text: o.todo, cmd: o.cmd || '', go: o.go || '' };
         c.act = o.act || ACT[title] || String(o.todo || '').split(/(?<=\.) /)[0];
       }
       if (o.kind !== 'none' && o.kind !== 'look' && !o.noStory) c.story = { hero: o.hero, big: o.label + '.', line: o.kind === 'change' ? o.todo.split(/(?<=\.) /)[0] : o.line || '', art: o.art || storyArt(o.chart) };
@@ -2742,7 +2752,7 @@
         F({ kind: 'change', source: src('connectors'), hero: num(notes), label: 'sets of meeting notes written with no meeting-notes connector',
           todo: 'Connect your meeting notes app under Settings, then Connectors.' });
       } else if (gaps[0] === 'skills') {
-        F({ kind: 'change', source: src('skills'), hero: '0', label: 'skills in use', todo: 'Save a draft from Skills to make.' });
+        F({ kind: 'change', source: src('skills'), hero: '0', label: 'skills in use', todo: 'Save a draft from Skills to make.', go: 'skills' });
       } else {
         var inUse = tiles.filter(function (t) { return t.state === 'on'; }).length;
         F({ kind: 'strength', source: src('skills'), hero: inUse + ' of ' + tiles.length, label: 'ways in use', line: 'Claude handles your repeat work.',
@@ -2818,7 +2828,7 @@
         hero: String(rt.length), label: rt.length === 1 ? 'request you typed from scratch in ' + rtN + ' conversations' : 'requests you typed from scratch, in ' + rtN + ' conversations',
         chart: rtBad ? { type: 'bars', unit: 'Conversations you typed each one in', rows: rt.slice(0, 4).map(function (x) {
           var t = String(x.shown || ''); return { label: t.length > 38 ? t.slice(0, 37) + '…' : t, n: x.conversations, role: 'cost' }; }) } : null,
-        todo: 'Save the first one from Skills to make.',
+        todo: 'Save the first one from Skills to make.', go: 'skills',
         line: 'You save what you repeat.' });
     }
     // Adoption: the workdays of the last 30 days the person worked with Claude, from the days the read holds.
@@ -2842,7 +2852,7 @@
             you: aShare >= 0.8 ? 0 : aShare >= 0.4 ? 1 : 2, youLabel: 'You: Claude on ' + on + ' of ' + wd + ' workdays' },
           art: { type: 'meter', share: on / wd, label: 'Workdays with Claude, last 30 days' },
           todo: 'Pick one task you do every day, such as your inbox or your notes, and start it in Claude each morning.',
-          line: 'Claude is in most of your workdays.', why: aWhy, whyFrom: src('gallup') });
+          line: 'Claude is in ' + (on * 2 > wd ? 'most' : 'half') + ' of your workdays.', why: aWhy, whyFrom: src('gallup') });
       }
       // Trend: conversations in the last 30 days against the 30 before, when the read holds both (Michael, 2026-12-18).
       if (from <= plusDays(end, -59)) {
@@ -2852,6 +2862,7 @@
           var chg = Math.round(100 * (last - prior) / prior), tBad2 = chg <= -25;
           card('trend', 'Trend', 'Your use over time', { score: clamp(100 + chg), coverage: 'measured', kind: tBad2 ? 'change' : 'strength', source: null,
             hero: Math.abs(chg) < 10 ? 'Steady' : (chg > 0 ? 'Up ' : 'Down ') + Math.abs(chg) + '%', label: 'conversations, against the 30 days before',
+        say: Math.abs(chg) < 10 ? 'About as many conversations as the 30 days before' : 'Conversations ' + (chg > 0 ? 'up ' : 'down ') + Math.abs(chg) + '% on the 30 days before',
             chart: { type: 'bars', unit: 'Conversations with Claude', rows: [{ label: 'Last 30 days', n: last, role: tBad2 ? 'cost' : 'benefit' }, { label: '30 days before', n: prior, role: 'base' }] },
             why: 'US employees using AI a few times a week or more rose from 28% to 32% in 2026.', whyFrom: src('gallupTrend'),
             todo: 'Look in What you work on for work you used to bring to Claude, and pick one piece back up this week.',
@@ -2957,7 +2968,7 @@
       var fix = checks.filter(function (c) { return c.kind === 'change'; }), lk = checks.filter(function (c) { return c.kind === 'look'; });
       var ok = checks.filter(function (c) { return c.kind === 'strength'; }), judged = fix.length + lk.length + ok.length;
       var tipped = checks.filter(function (c) { return c.tip; })[0];
-      return { name: d, line: DIM_LINES[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged), tip: tipped ? tipped.tip : null };
+      return { name: d, line: DIM_LINES[d], goal: DIM_GOALS[d], checks: checks, fix: fix.length, look: lk.length, summary: summaryOf(fix, lk, ok, judged), tip: tipped ? tipped.tip : null };
     }).filter(Boolean);
     // A dimension in a few words, from its own checks: how it stands, what goes well, and the one thing to do first (Michael, 2026-12-18).
     function summaryOf(fix, lk, ok, judged) {
@@ -2972,7 +2983,12 @@
     }
     var top = cards.filter(function (c) { return c.kind === 'change' && c.story; })[0] || null;
     var best = cards.filter(function (c) { return c.kind === 'strength' && c.story; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0); })[0] || null;
-    return { cards: cards, dims: dims, top: top, best: best };
+    // What to do next, three at most: a change in Governance first, since a pasted key or lost work can't wait, then the other changes,
+    // then the things to check, each group in the order above (Michael, 2026-12-22).
+    var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };
+    var todos = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
+      .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }).slice(0, 3);
+    return { cards: cards, dims: dims, todos: todos, top: top, best: best };
   }
 
   // A task or skill's folder name as words: weekly-digest reads "Weekly digest".

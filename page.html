@@ -1343,11 +1343,6 @@ em.free { font-style: normal; }
    The colours keep the roles of SightLift's page style: orange for cost, green for benefit, blue for people's work, grey for a baseline, amber to watch. */
 :root { --gr-cost: #D9701F; --gr-benefit: #2F9A5C; --gr-people: #3D7BD9; --gr-base: #A9A299; --gr-look: #B7791F; --gr-on: #FFFFFF; }
 :root[data-theme="dark"] { --gr-cost: #F0A35B; --gr-benefit: #7BD3A0; --gr-people: #9FAEF5; --gr-base: #8A8278; --gr-look: #E0B15A; --gr-on: #2B2722; }
-.gr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 16px; }
-.gr-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.gr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.gr-eye { display: block; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.gr-card h3 { margin: 2px 0 0; font-size: 18px; line-height: 1.25; font-weight: 800; }
 .gr-pill { flex: none; font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; border-radius: 999px; padding: 2px 10px; color: var(--muted); white-space: nowrap; }
 .gr-pill.change { color: var(--gr-cost); } .gr-pill.strength { color: var(--gr-benefit); } .gr-pill.look { color: var(--gr-look); }
 .gr-hero { display: flex; align-items: baseline; gap: 12px; }
@@ -1356,38 +1351,107 @@ em.free { font-style: normal; }
 .gr-hero span { font-size: 15px; line-height: 1.35; font-weight: 600; }
 .gr-unit { font-size: 13px; color: var(--muted); }
 .gr-chart { display: flex; flex-direction: column; gap: 8px; }
-.gr-grid.dims { align-items: start; gap: 20px; }
-/* The dimension cards borrow the story's look: a tint each, a tilted sticker, a soft glow and the dotted grid. */
-.gr-card.dimc { --acc: #8195DE; --kick: #4A5BB0; --tint: #E6EAF9; --tintbg: var(--tint);
-  position: relative; overflow: hidden; isolation: isolate; border-radius: 18px; padding: 20px 20px 10px; gap: 14px;
-  box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); transition: transform .2s, box-shadow .2s; }
-.gr-card.dimc:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 24px 40px -24px rgba(43,39,34,.5); }
-.gr-card.dimc::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; z-index: -1; pointer-events: none;
-  background: radial-gradient(rgba(43,39,34,.11) 1px, transparent 1.4px) 0 0 / 18px 18px;
-  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
-/* Every dimension wears one periwinkle, so green, orange and red only ever mean how a check stands (Michael, 2026-12-18). */
-.gr-card.dimc.t1, .gr-card.dimc.t2, .gr-card.dimc.t3, .gr-card.dimc.t4, .gr-card.dimc.t5 { --acc: #8195DE; --kick: #4A5BB0; --tint: #E6EAF9; }
-:root[data-theme="dark"] .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .gr-card.dimc { --tintbg: color-mix(in srgb, var(--acc) 22%, var(--panel)); --kick: var(--acc); } }
-.gr-card.dimc .gr-head { align-items: center; gap: 14px; }
-.gr-dtext { flex: 1; min-width: 0; }
-.gr-stk { flex: none; width: 54px; height: 54px; }
+/* How you stack up: a line and up to three things to do on a daybreak ground, then a band for each area (Michael, 2026-12-22).
+   An area wears its story tint, its sticker and a pattern drawn from what it means, so colour says which area it is.
+   How an area stands is said by a dark pill or a green check, never by the band's colour. */
+.gr-tint { --wash: color-mix(in srgb, var(--acc) 15%, var(--panel)); --deep: color-mix(in srgb, var(--acc) 46%, var(--text)); --tint: color-mix(in srgb, var(--acc) 22%, #FFFFFF); }
+.gr-tint.t1 { --acc: #F08A24; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='48'%3E%3Cpath d='M6 8h62M84 8h22M26 24h84M0 24h8M126 24h6M10 40h34M60 40h58' stroke='%23000' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E"); }
+.gr-tint.t2 { --acc: #F0654A; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='88'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.5' stroke-linejoin='round'%3E%3Cpath d='M42 6l30 11v23c0 19-13 32-30 38C25 72 12 59 12 40V17z'/%3E%3Cpath d='M42 20l18 6.5v14c0 12-8 20-18 24-10-4-18-12-18-24v-14z'/%3E%3C/g%3E%3C/svg%3E"); }
+.gr-tint.t3 { --acc: #8195DE; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='96'%3E%3Cg fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M18 22L62 40L104 16M62 40L46 78M62 40L112 70M46 78L112 70'/%3E%3C/g%3E%3Ccircle cx='18' cy='22' r='5'/%3E%3Ccircle cx='104' cy='16' r='5'/%3E%3Ccircle cx='46' cy='78' r='5'/%3E%3Ccircle cx='112' cy='70' r='4'/%3E%3Cpath d='M62 28l3.4 8.6L74 40l-8.6 3.4L62 52l-3.4-8.6L50 40l8.6-3.4z'/%3E%3C/svg%3E"); }
+.gr-tint.t4 { --acc: #3BBFAD; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='48'%3E%3Cg fill='none' stroke='%23000' stroke-width='3.5'%3E%3Ccircle cx='0' cy='24' r='18'/%3E%3Ccircle cx='30' cy='24' r='18'/%3E%3Ccircle cx='60' cy='24' r='18'/%3E%3C/g%3E%3C/svg%3E"); }
+.gr-tint.t5 { --acc: #4BC47D; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='72'%3E%3Cg fill='%23000'%3E%3Crect x='2' y='2' width='19' height='19' rx='5' opacity='.45'/%3E%3Crect x='26' y='2' width='19' height='19' rx='5'/%3E%3Crect x='50' y='2' width='19' height='19' rx='5' opacity='.3'/%3E%3Crect x='74' y='2' width='19' height='19' rx='5' opacity='.7'/%3E%3Crect x='98' y='2' width='19' height='19' rx='5'/%3E%3Crect x='2' y='26' width='19' height='19' rx='5'/%3E%3Crect x='26' y='26' width='19' height='19' rx='5' opacity='.6'/%3E%3Crect x='50' y='26' width='19' height='19' rx='5'/%3E%3Crect x='74' y='26' width='19' height='19' rx='5' opacity='.3'/%3E%3Crect x='98' y='26' width='19' height='19' rx='5' opacity='.6'/%3E%3Crect x='2' y='50' width='19' height='19' rx='5' opacity='.3'/%3E%3Crect x='26' y='50' width='19' height='19' rx='5'/%3E%3Crect x='50' y='50' width='19' height='19' rx='5' opacity='.7'/%3E%3Crect x='74' y='50' width='19' height='19' rx='5'/%3E%3Crect x='98' y='50' width='19' height='19' rx='5' opacity='.45'/%3E%3C/g%3E%3C/svg%3E"); }
+.gr-top3 { position: relative; overflow: hidden; isolation: isolate; border-radius: 20px; padding: 34px 34px 30px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 18px 40px; align-items: center;
+  background:
+    radial-gradient(60% 90% at 92% 8%, rgba(255,178,92,.62), rgba(255,178,92,.2) 50%, transparent 78%),
+    radial-gradient(40% 60% at 102% 90%, rgba(129,149,222,.34), transparent 66%),
+    radial-gradient(46% 70% at -4% 104%, rgba(59,191,173,.32), transparent 66%),
+    radial-gradient(34% 60% at 40% 0%, rgba(240,101,74,.13), transparent 66%),
+    color-mix(in srgb, #F08A24 6%, var(--panel)); }
+.gr-top3::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(color-mix(in srgb, var(--text) 17%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
+  -webkit-mask-image: linear-gradient(240deg, #000 10%, transparent 70%); mask-image: linear-gradient(240deg, #000 10%, transparent 70%); }
+.gr-line { grid-column: 1; margin: 0; font-size: clamp(24px, 3.2vw, 40px); line-height: 1.12; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
+/* The five areas as a ring: a solid arc is working well, a dotted one has something to fix. The bands below say the same in words. */
+.gr-ring { grid-column: 2; grid-row: 1 / span 2; width: 250px; height: 250px; }
+.gr-line + .gr-ring { grid-row: 1; }
+.gr-ring .core { fill: #FFFFFF; opacity: .75; }
+.gr-ring .seg { fill: none; stroke: var(--acc); stroke-width: 20; stroke-linecap: round; }
+.gr-ring .seg.fix { stroke-width: 9; stroke-dasharray: 2 11; }
+.gr-ring .ic { fill: none; stroke: #2B2722; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gr-do { grid-column: 1; }
+.gr-do-h { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
+.gr-todos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.gr-todo { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 18px; border-radius: 16px; background: color-mix(in srgb, var(--panel) 78%, transparent); box-shadow: 0 10px 24px -20px rgba(43,39,34,.5); }
+.gr-areas { display: grid; gap: 12px; margin-top: 18px; }
+.gr-area { position: relative; isolation: isolate; border-radius: 18px; padding: 0 22px; background: linear-gradient(100deg, var(--wash) 35%, color-mix(in srgb, var(--acc) 34%, var(--panel))); }
+.gr-area::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 56%; height: 100%; border-radius: 0 18px 18px 0; pointer-events: none; opacity: .42; background: var(--acc);
+  --fade: linear-gradient(90deg, transparent 0%, #000 52%, #000 72%, rgba(0,0,0,.28) 88%);
+  -webkit-mask: var(--pat), var(--fade); mask: var(--pat), var(--fade); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.gr-area.open::before { width: 38%; height: 190px; border-radius: 0 18px 0 0; }
+.gr-area h3 { margin: 0; font: inherit; }
+.gr-stack button.gr-top { display: grid; align-items: center; gap: 16px; width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.gr-stack button.gr-top:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+.gr-todo > .gr-top { grid-area: 1 / 1; grid-template-columns: 38px minmax(0, 1fr) 14px; padding: 13px 0; }
+.gr-act { display: block; font-size: 18px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; }
+.gr-say { display: block; margin-top: 2px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+/* The way to the tab where the work gets done, on the row itself: it sits over the row's button, before its arrow. */
+.gr-go { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text);
+  font: 700 13px/1.4 var(--sans); white-space: nowrap; cursor: pointer; }
+.gr-go:hover, .gr-go:focus-visible { border-color: #2F9E5E; }
+.gr-go svg { width: 15px; height: 15px; fill: none; stroke: #2F9E5E; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gr-next .gr-go { margin-top: 8px; }
+.gr-todo > .gr-go { grid-area: 1 / 1; align-self: center; justify-self: end; margin-right: 30px; }
+.gr-todo.goes:not(.open) .gr-top > span:nth-child(2) { padding-right: 170px; }
+.gr-area > h3 > .gr-top { grid-template-columns: 44px 150px minmax(0, 1fr) auto 14px; padding: 17px 0; }
+.gr-dname { font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.gr-dline { font-size: 14.5px; }
+.gr-state { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--panel); font-size: 13px; line-height: 1.45; font-weight: 700; white-space: nowrap; }
+.gr-state:empty { display: none; }
+.gr-state.change { background: var(--text); color: var(--panel); }
+.gr-state.look { box-shadow: inset 0 0 0 1.5px var(--text); }
+.gr-state .gi.badge { width: 15px; height: 15px; background: #2F9A5C; } .gr-state .gi.badge svg { width: 10px; height: 10px; stroke-width: 3.6; }
+.gr-top:hover .gr-act, .gr-top:hover .gr-dname, .gr-top:hover .gr-ct { text-decoration: underline; text-underline-offset: 3px; }
+/* An open area starts with what good looks like, beside what the person does well already, then its checks on a plain ground. */
+.gr-abody { padding: 0 0 20px 60px; }
+.gr-goal { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px 36px; max-width: 860px; margin: 0 0 16px; }
+.gr-goal b { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 800; color: var(--deep); }
+.gr-goal p { margin: 0; font-size: 16.5px; line-height: 1.4; font-weight: 600; text-wrap: pretty; }
+.gr-checks { padding: 6px 20px; border-radius: 14px; background: var(--panel); }
+.gr-checks .gr-check + .gr-check { border-top: 1px solid var(--border); }
+.gr-checks .gr-check > .gr-top { grid-template-columns: minmax(0, 1fr) auto 14px; padding: 10px 0; }
+.gr-checks .gr-top > .gr-chev { grid-column: 3; }
+.gr-ct { display: block; font-size: 15px; line-height: 1.35; font-weight: 700; }
+.gr-checks .gr-say { margin-top: 1px; font-size: 14px; }
+/* An open row shows its number big, so the phrase that carried it steps back. */
+.gr-check.open > .gr-top .gr-say { display: none; }
+.gr-cbody { display: flex; flex-direction: column; gap: 12px; max-width: 620px; padding: 4px 0 18px; }
+.gr-todo .gr-cbody { padding-left: 54px; }
+.gr-stack .gr-why { border-left: 0; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
+.gr-stack .gr-why b { color: var(--deep); }
+.gr-stack .gr-check.strength .gr-why b { color: var(--gr-benefit); }
+@media (max-width: 820px) { .gr-top3 { grid-template-columns: minmax(0, 1fr); } .gr-ring { display: none; } }
+@media (max-width: 640px) {
+  .gr-top3 { padding: 22px 16px 16px; }
+  .gr-line { font-size: 22px; }
+  .gr-act { font-size: 16.5px; }
+  .gr-todo { padding: 0 14px; }
+  .gr-todo > .gr-go { grid-area: 2 / 1; justify-self: start; margin: 0 0 14px 54px; }
+  .gr-todo.goes:not(.open) .gr-top > span:nth-child(2) { padding-right: 0; }
+  .gr-area { padding: 0 14px; }
+  .gr-area::before, .gr-area.open::before { height: 72px; opacity: .22; } .gr-area.open::before { width: 56%; }
+  .gr-area > h3 > .gr-top { grid-template-columns: 40px minmax(0, 1fr) auto 14px; gap: 0 12px; }
+  .gr-area > h3 .gr-stk { grid-row: 1 / span 2; width: 40px; height: 40px; }
+  .gr-dname { align-self: end; } .gr-dline { grid-column: 2; grid-row: 2; font-size: 13.5px; }
+  .gr-area > h3 .gr-state, .gr-area > h3 .gr-chev { grid-row: 1 / span 2; }
+  .gr-area > h3 .gr-state { padding: 4px 9px; font-size: 12px; }
+  .gr-abody, .gr-todo .gr-cbody { padding-left: 0; }
+  .gr-checks { padding: 4px 14px; }
+}
+.gr-stk { display: block; flex: none; width: 54px; height: 54px; }
 .gr-stk i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 34%; rotate: -6deg;
   background: radial-gradient(circle at 30% 25%, #FFFFFF 0 8%, transparent 32%), linear-gradient(140deg, var(--tint), var(--acc) 70%, color-mix(in srgb, var(--acc) 70%, #FFFFFF));
   border: 4px solid #FFFFFF; box-shadow: 0 10px 20px -10px rgba(43,39,34,.55); transition: rotate .25s; }
-.gr-card.dimc:hover .gr-stk i { rotate: 4deg; }
 .gr-stk svg { width: 56%; height: 56%; fill: none; stroke: #2B2722; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.gr-card.dimc .gr-pill { border: 0; padding: 4px 11px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
-.gr-card.dimc .gr-checks { border-top: 0; gap: 2px; }
-.gr-card.dimc .gr-check { border-bottom: 0; border-radius: 12px; padding: 0 12px; margin: 0 -8px; transition: background .15s; }
-.gr-card.dimc .gr-check:not(.open):hover { background: color-mix(in srgb, var(--tintbg) 45%, transparent); }
-.gr-card.dimc .gr-check.open { background: color-mix(in srgb, var(--tintbg) 38%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); margin: 4px -8px; }
-.gr-card.dimc .gr-cbody { padding-left: 20px; }
-.gr-card.dimc .gr-hero b { font-size: 48px; }
-.gr-card.dimc .gr-why { border-left: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); }
-.gr-card.dimc .gr-why b { color: var(--kick); }
-.gr-card.dimc .gr-check.strength .gr-why b { color: var(--gr-benefit); }
-.gr-card.dimc .gr-next { background: var(--panel); }
 .gr-found { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--border); }
 .gr-found > b { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .gr-fgrp { display: flex; flex-direction: column; gap: 3px; }
@@ -1408,52 +1472,29 @@ em.free { font-style: normal; }
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
 /* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
-.gr-over-line { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
-.gr-over-next { margin: -6px 0 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
 .gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
 .gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
 .gr-over-t.change .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
 :root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
-.gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i { border-width: 3px; }
+.gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i, .gr-stk.md i { border-width: 3px; }
+.gr-stk.md { width: 44px; height: 44px; }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .gr-over-x b { font-size: 15.5px; font-weight: 800; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
 .gr-over-seg { display: flex; gap: 3px; width: 100%; }
 .gr-over-seg i { flex: 1; height: 8px; border-radius: 4px; background: var(--gr-base); }
 .gr-over-seg i.change { background: var(--gr-cost); } .gr-over-seg i.strength { background: var(--gr-benefit); } .gr-over-seg i.look { background: var(--gr-look); }
-@keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 70%, transparent), 0 18px 34px -26px rgba(43,39,34,.45); } 100% { box-shadow: 0 1px 0 rgba(43,39,34,.04), 0 18px 34px -26px rgba(43,39,34,.45); } }
-.gr-card.dimc.flash { animation: gr-flash 1.4s ease-out; }
+@keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 4px var(--acc); } 100% { box-shadow: 0 0 0 4px transparent; } }
+.gr-area.flash { animation: gr-flash 1.4s ease-out; }
 .gr-pill { display: inline-flex; align-items: center; gap: 6px; }
 .gr-pill .gi.badge { width: 16px; height: 16px; background: var(--gr-base); } .gr-pill .gi.badge svg { width: 11px; height: 11px; stroke: #FFFFFF; }
 .gr-pill.change .gi.badge { background: var(--gr-cost); } .gr-pill.look .gi.badge { background: var(--gr-look); } .gr-pill.strength .gi.badge { background: var(--gr-benefit); }
 .gr-over-t.change .gr-pill .gi.badge { background: #C0392F; } .gr-over-t.strength .gr-pill .gi.badge { background: #23784A; }
-.gr-sum-do { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.35; }
-.gr-sum-do b { font-weight: 800; }
-.gr-sum-do .gi.badge { margin-top: -1px; }
-.gr-sum-do.change .gi.badge { background: var(--gr-cost); } .gr-sum-do.look .gi.badge { background: var(--gr-look); } .gr-sum-do.strength .gi.badge { background: var(--gr-benefit); }
-.gr-sum-do.strength b { color: var(--gr-benefit); }
-.gr-sum-good { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--st) 22%, transparent); }
 .gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
-.gr-sum-ok { margin: 0; font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--text); }
-.gr-sum-ok .gi { color: var(--gr-benefit); margin: 1px 2px 0; }
-.gr-sum-tip { margin: 2px 0 0; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--st) 22%, transparent); font-size: 13.5px; line-height: 1.4; color: var(--muted); }
 .gr-tip { background: var(--panel); border-left: 4px solid var(--gr-look); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 8px; }
 .gr-tip b.gr-lab { color: var(--gr-look); }
-.gr-sum { --st: var(--gr-benefit); display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 12px 16px; border-radius: 12px;
-  background: color-mix(in srgb, var(--st) 9%, var(--panel)); box-shadow: inset 4px 0 0 var(--st), inset 0 0 0 1px color-mix(in srgb, var(--st) 26%, transparent); }
-.gr-sum.change { --st: var(--gr-cost); } .gr-sum.look { --st: var(--gr-look); }
-.gr-sum-from { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin: -2px 0 0 30px; padding: 0; border: 0; background: none; cursor: pointer;
-  font: 600 12.5px var(--sans); color: var(--muted); }
-.gr-sum-from b { font-weight: 700; color: var(--text); }
-.gr-sum-from svg { width: 12px; height: 12px; }
-.gr-sum-from:hover b { text-decoration: underline; }
-/* The checks under the box are its detail: a small heading, and the check the order comes from marked in the box's colour. */
-.gr-checks-h { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
-.gr-checks-h::after { content: ""; flex: 1; height: 1px; background: var(--border); }
-.gr-check.src > .gr-ctop { margin: 0 -8px; padding-left: 8px; padding-right: 8px; width: calc(100% + 16px); border-radius: 10px; background: color-mix(in srgb, var(--gr-cost) 9%, transparent); }
-.gr-check.src.look > .gr-ctop { background: color-mix(in srgb, var(--gr-look) 10%, transparent); }
 /* A benchmark drawn with the person on it: Gallup's bands, or a scale with published marks. */
 .gr-bands { display: flex; height: 30px; border-radius: 8px; overflow: hidden; gap: 2px; }
 .gr-bands > span { position: relative; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--text); background: color-mix(in srgb, var(--gr-base) 30%, var(--panel)); min-width: 0; white-space: nowrap; overflow: hidden; }
@@ -1475,29 +1516,15 @@ em.free { font-style: normal; }
 .gr-scale .gr-syou.cost { color: var(--gr-cost); }
 .gr-scale .gr-syou i { margin-top: 3px; width: 16px; height: 16px; border-radius: 50%; background: currentColor; border: 3px solid var(--panel); box-shadow: 0 2px 6px rgba(43,39,34,.35); }
 .gr-scale .gr-sends { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .gr-card.dimc, .gr-stk i { transition: none; } .gr-card.dimc:hover { transform: none; } }
-.gr-dline { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
-.gr-card h3.gr-dname { font-size: 22px; }
-.gr-checks { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
-.gr-check { border-bottom: 1px solid var(--border); }
-.gr-check:last-child { border-bottom: 0; }
-.gr-ctop { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto 14px; align-items: center; gap: 10px; width: 100%; padding: 11px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.gr-ctop:hover .gr-ct { text-decoration: underline; }
-.gr-dot { background: var(--gr-base); }
-.gr-check.change .gr-dot { background: var(--gr-cost); } .gr-check.strength .gr-dot { background: var(--gr-benefit); } .gr-check.look .gr-dot { background: var(--gr-look); }
+@media (prefers-reduced-motion: reduce) { .gr-stk i { transition: none; } .gr-area.flash { animation: none; } }
 /* Icons: a stroke drawing, or a filled round badge with a white drawing. */
 .gi { display: inline-grid; place-items: center; flex: none; width: 16px; height: 16px; color: inherit; }
 .gi svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .gi.badge { width: 20px; height: 20px; border-radius: 50%; color: #FFFFFF; background: var(--gr-base); }
 .gi.badge svg { width: 13px; height: 13px; stroke-width: 3; }
 .gr-lab { display: inline-flex; align-items: center; gap: 6px; }
-.gr-ct { font-size: 15px; font-weight: 700; line-height: 1.3; }
-.gr-cv { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gr-check.change .gr-cv { color: var(--gr-cost); } .gr-check.strength .gr-cv { color: var(--gr-benefit); } .gr-check.look .gr-cv { color: var(--gr-look); }
-.gr-check.open .gr-cv { visibility: hidden; }
 .gr-chev { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
-.gr-check.open .gr-chev { transform: rotate(180deg); }
-.gr-cbody { display: flex; flex-direction: column; gap: 12px; padding: 0 0 14px 20px; }
+.gr-top[aria-expanded="true"] .gr-chev { transform: rotate(180deg); }
 .gr-check.look .gr-next { border-left-color: var(--gr-look); } .gr-check.look .gr-next b { color: var(--gr-look); }
 .gr-check.look .gr-hero b { color: var(--gr-look); }
 .gr-conn { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
@@ -2029,7 +2056,7 @@ em.free { font-style: normal; }
 
     <div class="pane" id="pane-grade" hidden>
       <p class="gr-note" id="gradeNote"></p>
-      <div class="gr-grid dims" id="gradeCards"></div>
+      <div id="gradeCards"></div>
     </div>
     <div class="pane" id="pane-skills" hidden>
       <div class="panel" id="skillPanel" hidden>
@@ -3039,7 +3066,6 @@ self.onmessage = async function (ev) {
     $('talkPill').setAttribute('aria-current', name === 'talk' ? 'page' : 'false');
     $('tip').hidden = true;
     PANES.forEach(function (p) { $('pane-' + p).hidden = p !== name; });
-    if (name === 'grade') requestAnimationFrame(evenDimCards);
     $('ptitle').textContent = label;
     // Every tab's title carries one info bubble on how to read the tab (Michael, 2026-12-18).
     var tip = TAB_TIPS[name] || '';
@@ -3515,9 +3541,10 @@ self.onmessage = async function (ev) {
   // The grade's scores only order the cards, the biggest change first; no score shows.
   // Whether the connectors chart shows all its rows or the six that changed most.
   var connectorsOpen = false;
-  // Which check is open in each dimension's card: its biggest change at first, then whichever the person opens.
-  var gradeOpen = {};
-  var GR_KIND = { change: 'Change', strength: 'Strength', look: 'Check', none: 'Not in this read' };
+  // What is open on How you stack up: areas by name, one check in each, and one thing to do. All of it starts closed (Michael, 2026-12-22).
+  var areaOpen = {}, gradeOpen = {}, todoOpen = '';
+  // How a check stands, said only where there is something to say: a check on track has no mark.
+  var GR_KIND = { change: 'To fix', look: 'To check', none: 'Not in this read' };
   // Small line icons that stand in for labels (Michael, 2026-12-18: icons instead of text where they read as well).
   var GI = {
     check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -3559,13 +3586,15 @@ self.onmessage = async function (ev) {
       h.appendChild(b);
     });
   }
-  // Opens How you stack up at one area's card, under the title bar, and makes it flash.
+  // Opens How you stack up with one area's row open, under the title bar, and makes it flash.
   // The tab bar's height on a wide screen, which a jump in the page also stops below; 0 under the phone's drawer.
   function barH() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barh')) || 0; }
   function goDim(name) {
+    areaOpen[name] = true;
+    renderGrade();
     showTab('grade');
     setTimeout(function () {
-      var card = document.querySelector('#gradeCards .gr-card[data-dim="' + name + '"]'), bar = document.querySelector('.top');
+      var card = document.querySelector('#gradeCards .gr-area[data-dim="' + name + '"]'), bar = document.querySelector('.top');
       if (!card) return;
       var y = card.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height : 0) - barH() - 12;
       window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -3577,33 +3606,41 @@ self.onmessage = async function (ev) {
   function renderGrade() {
     var g = C.grade(result, answer), B = $('gradeCards');
     B.textContent = '';
-    // One card for each dimension of SightLift's AI-Use Score, holding its checks (Michael, 2026-12-18).
-    if (g.dims.length) B.appendChild(dimOverview(g.dims));
-    g.dims.forEach(function (d) { B.appendChild(dimCard(d)); });
-    requestAnimationFrame(evenDimCards);
+    // One line, what to do next, then a row for each dimension of SightLift's AI-Use Score (Michael, 2026-12-22: the five cards were too busy).
+    if (g.dims.length) {
+      var S = el('section', 'gr-stack'), T3 = el('div', 'gr-top3');
+      T3.appendChild(el('h2', 'gr-line', overLine(g.dims)));
+      if (g.todos.length) T3.appendChild(todoList(g.todos));
+      T3.insertAdjacentHTML('beforeend', dimRing(g.dims));
+      S.appendChild(T3);
+      S.appendChild(areaList(g.dims));
+      B.appendChild(S);
+    }
     stackLinks(g.dims);
     var chatOnly = result && !result.sources.code && !result.sources.cowork;
-    // The tab is how the person stacks up, whatever it finds (Michael, 2026-12-18).
-    var strong = !g.cards.some(function (c) { return c.kind === 'change'; });
-    $('gradeNote').textContent = chatOnly ? 'Chat history does not record models or tokens. Run this in Claude Code to measure model choice and token burn.'
-      : strong ? 'Everything we checked is working.' : '';
-    $('gradeNote').hidden = !$('gradeNote').textContent;
+    $('gradeNote').textContent = chatOnly ? 'Chat history does not record models or tokens. Run this in Claude Code to measure model choice and token burn.' : '';
+    $('gradeNote').hidden = !chatOnly;
     railShow('grade', g.cards.length > 0);
   }
   function checkKey(c) { return c.id + '|' + c.title; }
-  // Every dimension card starts at the height of the tallest closed one; an opened check grows its own card alone (Michael, 2026-12-18).
-  function evenDimCards() {
-    var cs = [].slice.call(document.querySelectorAll('#gradeCards .gr-card.dimc'));
-    cs.forEach(function (c) { c.style.minHeight = ''; });
-    var max = 0;
-    cs.forEach(function (c) {
-      var open = c.querySelector('.gr-cbody');
-      max = Math.max(max, c.offsetHeight - (open ? open.offsetHeight : 0));
-    });
-    if (max) cs.forEach(function (c) { c.style.minHeight = Math.ceil(max) + 'px'; });
+  // Draws the tab again after a row opens or closes, and gives the keyboard its place back.
+  function toggleRow(key) {
+    renderGrade();
+    var b = [].filter.call(document.querySelectorAll('#gradeCards .gr-top'), function (x) { return x.dataset.k === key; })[0];
+    if (b) b.focus({ preventScroll: true });
   }
-  window.addEventListener('resize', function () { if ($('gradeCards') && $('gradeCards').offsetParent) evenDimCards(); });
-  // Each dimension wears one of the story's tints and a sticker, so the cards look like the rest of SightLift Free (Michael, 2026-12-18).
+  // The head of a row that opens: a button that says whether it is open, with an arrow at its end.
+  function rowTop(key, open, parts, go) {
+    var b = el('button', 'gr-top');
+    b.type = 'button';
+    b.dataset.k = key;
+    b.setAttribute('aria-expanded', String(open));
+    parts.forEach(function (x) { if (x) b.appendChild(x); });
+    b.insertAdjacentHTML('beforeend', '<svg class="gr-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
+    b.addEventListener('click', function () { go(); toggleRow(key); });
+    return b;
+  }
+  // Each dimension's tint and sticker, on its band here, the story's last screen and the picture a person shares (Michael, 2026-12-18).
   var DIM_LOOK = {
     Efficiency: ['t1', 'M13 2L4 14h7l-1 8 9-12h-7z'],
     Sophistication: ['t3', 'M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z M18.5 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'],
@@ -3611,17 +3648,34 @@ self.onmessage = async function (ev) {
     Adoption: ['t5', 'M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5 M8 14h3 M8 17h6'],
     Governance: ['t2', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4']
   };
+  function dimLook(name) { return DIM_LOOK[name] || ['t1', '']; }
+  function dimStk(name, cls) {
+    var K = el('span', 'gr-stk ' + cls);
+    K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + dimLook(name)[1] + '"/></svg></i>';
+    return K;
+  }
+  // The areas as a ring of arcs, one each in the order of the bands: solid when it is working well, dotted when it has something to fix.
+  // It repeats what the bands say, so a screen reader skips it.
+  function dimRing(dims) {
+    var step = 360 / dims.length, big = step - 18 > 180 ? 1 : 0;
+    var at = function (deg, r) { var a = (deg - 90) * Math.PI / 180; return (125 + r * Math.cos(a)).toFixed(1) + ' ' + (125 + r * Math.sin(a)).toFixed(1); };
+    return '<svg class="gr-ring" viewBox="0 0 250 250" aria-hidden="true"><circle class="core" cx="125" cy="125" r="78"/>' + dims.map(function (d, i) {
+      var from = i * step + 9, to = (i + 1) * step - 9, look = dimLook(d.name);
+      return '<g class="gr-tint ' + look[0] + '"><path class="seg' + (d.fix ? ' fix' : '') + '" d="M' + at(from, 92) + ' A92 92 0 ' + big + ' 1 ' + at(to, 92) + '"/>' +
+        '<g transform="translate(' + at((from + to) / 2, 50) + ') scale(.95) translate(-12 -12)"><path class="ic" d="' + look[1] + '"/></g></g>';
+    }).join('') + '</svg>';
+  }
   // How the person stacks up, in plain counts: how many of the five areas are working well, then the one thing to do next.
   // "1 of 5 spot on" left people asking 1 of 5 what, and a verdict read as a grade (Michael, 2026-12-21), so the line names the areas and judges nothing.
-  // The next area is the one with the most to change, and its step is its own first order (count.js, summaryOf).
-  function stackWords(dims, me) {
-    var n = dims.length, good = dims.filter(function (d) { return !d.fix; }).length, nx = null;
-    dims.forEach(function (d) { if (d.fix && (!nx || d.fix > nx.fix)) nx = d; });
+  // The next step is the first thing to do on the tab (count.js, todos), so the story and the report name the same one (Michael, 2026-12-22).
+  function stackWords(dims, me, todos) {
+    var n = dims.length, good = dims.filter(function (d) { return !d.fix; }).length;
+    var td = todos && todos[0] && todos[0].kind === 'change' ? todos[0] : null, nx = td ? dims.filter(function (d) { return d.name === td.dim; })[0] : null;
     var areas = 'areas of how ' + (me ? 'I' : 'you') + ' use Claude';
     var count = good === n ? 'All ' + n + ' ' + areas + ' are working well.'
       : good ? good + ' of ' + n + ' ' + areas + (good === 1 ? ' is' : ' are') + ' working well.'
       : 'Each of the ' + n + ' ' + areas + ' has something to try.';
-    var step = nx && nx.summary && nx.summary.better && nx.summary.better.text;
+    var step = td && td.act;
     var next = !nx ? 'Your report shows what works in each one.'
       : 'Next up, ' + nx.name + ': ' + (step ? step.charAt(0).toLowerCase() + step.slice(1) : nx.line.toLowerCase() + '.');
     return { count: count, next: next, nx: nx };
@@ -3630,21 +3684,17 @@ self.onmessage = async function (ev) {
   function overLine(dims, me) { return stackWords(dims, me).count; }
 
 
-  // All five dimensions in one full-width card: each one's state, its checks as a strip of marks, and a click to its card (Michael, 2026-12-18).
+  // The five dimensions as tiles, for the story's last screen: each one's state and its checks as a strip of marks (Michael, 2026-12-18).
   function dimOverview(dims) {
     var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
     O.setAttribute('aria-label', 'Your five dimensions');
-    O.appendChild(el('p', 'gr-over-line', overLine(dims)));
-    O.appendChild(el('p', 'gr-over-next', stackWords(dims).next));
     dims.forEach(function (d) {
-      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
-      var T = el('button', 'gr-over-t ' + look[0] + ' ' + kind);
+      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength';
+      var T = el('button', 'gr-over-t ' + dimLook(d.name)[0] + ' ' + kind);
       T.type = 'button';
       // Greener when nailing it, redder the more there is to fix.
       T.style.setProperty('--heat', String(Math.min(3, d.fix)));
-      var K = el('span', 'gr-stk sm');
-      K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + look[1] + '"/></svg></i>';
-      T.appendChild(K);
+      T.appendChild(dimStk(d.name, 'sm'));
       var TX = el('span', 'gr-over-x');
       TX.appendChild(el('b', null, d.name));
       TX.appendChild(dimPill(d, kind));
@@ -3652,91 +3702,71 @@ self.onmessage = async function (ev) {
       var SG = el('span', 'gr-over-seg');
       d.checks.filter(function (c) { return c.kind !== 'none'; }).forEach(function (c) { SG.appendChild(el('i', c.kind)); });
       T.appendChild(SG);
-      T.addEventListener('click', function () {
-        // Scroll the window itself, so the card lands just under the sticky title bar rather than behind it.
-        var card = document.querySelector('#gradeCards .gr-card[data-dim="' + d.name + '"]'), bar = document.querySelector('.top');
-        if (!card) return;
-        var y = card.getBoundingClientRect().top + window.scrollY - (bar ? bar.getBoundingClientRect().height : 0) - barH() - 12;
-        window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-        card.classList.remove('flash');
-        void card.offsetWidth;
-        card.classList.add('flash');
-      });
       RW.appendChild(T);
     });
     O.appendChild(RW);
     return O;
   }
-  function dimCard(d) {
-    var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', look = DIM_LOOK[d.name] || ['t1', ''];
-    var A = el('article', 'gr-card dimc ' + look[0] + ' ' + kind), H = el('div', 'gr-head'), T = el('div', 'gr-dtext');
-    A.setAttribute('data-dim', d.name);
-    var K = el('div', 'gr-stk');
-    K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + look[1] + '"/></svg></i>';
-    H.appendChild(K);
-    T.appendChild(el('h3', 'gr-dname', d.name));
-    T.appendChild(el('p', 'gr-dline', d.line));
-    H.appendChild(T);
-    H.appendChild(dimPill(d, kind));
-    A.appendChild(H);
-    // A few words on the dimension as a whole, above its checks: how it stands, what goes well, and what to do first.
-    var sm = d.summary;
-    if (sm) {
-      // The box wears the dimension's state, never its tint, so an order never sits on green (Michael, 2026-12-18).
-      var SM = el('div', 'gr-sum ' + (sm.better ? (sm.better.label === 'Check' ? 'look' : 'change') : 'strength'));
-      if (sm.better) {
-        // Credit first: one thing that goes well, in green, then the order (beta feedback, 2026-12-18).
-        if (sm.good.length) {
-          var GD = el('p', 'gr-sum-do strength gr-sum-good');
-          GD.appendChild(gi('check', 'badge'));
-          GD.appendChild(el('b', null, sm.good[0]));
-          SM.appendChild(GD);
-        }
-        // The one thing to do, as an order, and a link to the check below it comes from.
-        var BT = el('p', 'gr-sum-do ' + (sm.better.label === 'Check' ? 'look' : 'change'));
-        BT.appendChild(gi('arrow', 'badge'));
-        BT.appendChild(el('b', null, sm.better.text));
-        SM.appendChild(BT);
-        var FR = el('button', 'gr-sum-from');
-        FR.type = 'button';
-        FR.appendChild(el('span', null, 'From'));
-        FR.appendChild(el('b', null, sm.better.title));
-        FR.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
-        FR.addEventListener('click', function () { gradeOpen[d.name] = sm.better.id + '|' + sm.better.title; renderGrade(); });
-        SM.appendChild(FR);
-      }
-      // With nothing to do, the green box holds what goes well as plain lines: the rows below already carry the checks.
-      if (!sm.better) sm.good.forEach(function (t) { SM.appendChild(el('p', 'gr-sum-ok', t)); });
-      // A coaching tip, never a fault, closes a box with nothing to fix; with an order, it waits in its check.
-      if (!sm.better && d.tip) SM.appendChild(el('p', 'gr-sum-tip', d.tip.short));
-      A.appendChild(SM);
-    }
-    // Every check starts closed, so the summary reads first (Michael, 2026-12-18); a click opens one at a time.
-    var open = gradeOpen.hasOwnProperty(d.name) ? gradeOpen[d.name] : '', L = el('div', 'gr-checks');
-    // The checks are the detail behind the box: a small heading says so, and the check the order comes from is marked.
-    var LH = el('div', 'gr-checks-h');
-    LH.appendChild(el('span', null, 'What we checked'));
-    L.appendChild(LH);
-    d.checks.forEach(function (c) {
-      var row = checkRow(d.name, c, checkKey(c) === open);
-      if (sm && sm.better && c.id === sm.better.id && c.title === sm.better.title) row.classList.add('src');
-      L.appendChild(row);
+  // What to do next: up to three orders, each with the count behind it and its area's sticker, and each opens to how (Michael, 2026-12-22).
+  function todoList(todos) {
+    var W = el('div', 'gr-do'), L = el('ol', 'gr-todos');
+    W.appendChild(el('p', 'gr-do-h', todos.length > 1 ? 'Do these next' : 'Do this next'));
+    todos.forEach(function (c) {
+      var key = checkKey(c), open = todoOpen === key, go = goLink(c), T = el('span');
+      var R = el('li', 'gr-todo gr-check gr-tint ' + dimLook(c.dim)[0] + ' ' + c.kind + (open ? ' open' : '') + (go ? ' goes' : ''));
+      T.appendChild(el('span', 'gr-act', c.act.replace(/\.$/, '')));
+      T.appendChild(el('span', 'gr-say', c.say));
+      R.appendChild(rowTop('todo|' + key, open, [dimStk(c.dim, 'sm'), T], function () { todoOpen = open ? '' : key; }));
+      if (open) R.appendChild(checkBody(c));
+      // An open row has the link in its step, so the row's own steps back.
+      else if (go) R.appendChild(go);
+      L.appendChild(R);
     });
-    A.appendChild(L);
-    return A;
+    W.appendChild(L);
+    return W;
   }
-  // One check: a row with its title and number, which opens to the chart, what to do, and the page it is judged by.
-  function checkRow(dim, c, open) {
-    var R = el('div', 'gr-check ' + c.kind + (open ? ' open' : '')), b = el('button', 'gr-ctop');
+  // A step done on Skills to make links there (Michael, 2026-12-22), when the tab has a skill to make.
+  function goLink(c) {
+    if (!c.next || c.next.go !== 'skills' || $('skillPanel').hidden) return null;
+    var b = el('button', 'gr-go');
     b.type = 'button';
-    b.setAttribute('aria-expanded', String(open));
-    b.appendChild(gi(c.kind === 'strength' ? 'check' : c.kind === 'change' ? 'alert' : c.kind === 'look' ? 'look' : 'none', 'badge gr-dot'));
-    b.appendChild(el('span', 'gr-ct', c.title));
-    b.appendChild(el('b', 'gr-cv', c.hero.value));
-    b.insertAdjacentHTML('beforeend', '<svg class="gr-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>');
-    b.title = GR_KIND[c.kind] || '';
-    b.addEventListener('click', function () { gradeOpen[dim] = open ? '' : checkKey(c); renderGrade(); });
-    R.appendChild(b);
+    b.dataset.go = c.next.go;
+    b.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg>');
+    b.appendChild(el('span', null, 'Skills to make →'));
+    return b;
+  }
+  // The five areas, one closed band each: its name, what it asks and how it stands. A band opens to its checks.
+  function areaList(dims) {
+    var L = el('div', 'gr-areas');
+    dims.forEach(function (d) {
+      var open = !!areaOpen[d.name], kind = d.fix ? 'change' : d.look ? 'look' : 'strength';
+      var R = el('section', 'gr-area gr-tint ' + dimLook(d.name)[0] + (open ? ' open' : '')), H = el('h3'), ST = el('span', 'gr-state ' + kind);
+      R.setAttribute('data-dim', d.name);
+      if (kind === 'strength') ST.appendChild(gi('check', 'badge'));
+      ST.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look ? d.look + ' to check' : 'On track'));
+      H.appendChild(rowTop('area|' + d.name, open, [dimStk(d.name, 'md'), el('span', 'gr-dname', d.name), el('span', 'gr-dline', d.line), ST], function () { areaOpen[d.name] = !open; }));
+      R.appendChild(H);
+      if (open) {
+        var A = el('div', 'gr-abody'), GL = el('div', 'gr-goal'), CH = el('div', 'gr-checks'), good = list(d.summary && d.summary.good);
+        // What good looks like, beside what goes well already, before any check (credit first: beta feedback, 2026-12-18).
+        var part = function (head, text) { var P = el('div'); P.appendChild(el('b', null, head)); P.appendChild(el('p', null, text)); GL.appendChild(P); };
+        part('What good looks like', d.goal);
+        if (good.length) part('What you do well', good.join(' '));
+        A.appendChild(GL);
+        d.checks.forEach(function (c) { CH.appendChild(checkRow(d.name, c, checkKey(c) === gradeOpen[d.name])); });
+        A.appendChild(CH);
+        R.appendChild(A);
+      }
+      L.appendChild(R);
+    });
+    return L;
+  }
+  // One check: a row with its title and its number as a phrase, which opens to the chart, what to do, and the page it is judged by.
+  function checkRow(dim, c, open) {
+    var R = el('div', 'gr-check ' + c.kind + (open ? ' open' : '')), T = el('span');
+    T.appendChild(el('span', 'gr-ct', c.title));
+    T.appendChild(el('span', 'gr-say', c.say));
+    R.appendChild(rowTop('check|' + dim + '|' + checkKey(c), open, [T, el('span', 'gr-state ' + c.kind, GR_KIND[c.kind] || '')], function () { gradeOpen[dim] = open ? '' : checkKey(c); }));
     if (open) R.appendChild(checkBody(c));
     return R;
   }
@@ -3816,11 +3846,15 @@ self.onmessage = async function (ev) {
       DH.appendChild(el('span', null, c.kind === 'look' ? 'Check this' : 'Do this'));
       D.appendChild(DH);
       D.appendChild(el('span', null, c.next.text));
+      var go = goLink(c);
+      if (go) D.appendChild(go);
       A.appendChild(D);
     }
     // A check judged only against the person's own counts has no page to link.
     var Ft = el('div', 'gr-foot');
-    Ft.appendChild(c.source ? outLink(c.source.label, c.source.url) : el('span', null, 'Compared with your own history'));
+    // The page the benchmark already names is not linked twice.
+    if (!c.source) Ft.appendChild(el('span', null, 'Compared with your own history'));
+    else if (!(c.why && c.whyFrom && c.whyFrom.url === c.source.url)) Ft.appendChild(outLink(c.source.label, c.source.url));
     if (c.titles.length) {
       var b = el('button', 'lnk', 'See the conversations');
       b.type = 'button';
@@ -5867,9 +5901,9 @@ self.onmessage = async function (ev) {
   // Its picture is Share's own How you stack up card, so the screen itself stays out of Share.
   // It is the story's last screen: the line under the count is the one thing to do next, and its tile says Start here.
   function stackSlide() {
-    var dims = C.grade(result, answer).dims || [];
+    var g = C.grade(result, answer), dims = g.dims;
     if (!dims.length) return null;
-    var w = stackWords(dims);
+    var w = stackWords(dims, false, g.todos);
     return { kicker: 'How you stack up', big: w.count, line: w.next, next: w.nx ? w.nx.name : '', dims: dims, tone: 3, id: 'stack', stack: true };
   }
   function costSlide() {
@@ -5938,11 +5972,10 @@ self.onmessage = async function (ev) {
     // The five tiles from How you stack up. A click on one opens the report on How you stack up, where each area says how to do more (Michael, 2026-12-21).
     if (x.dims) {
       var SD = el('div', 'st-dims'), OV = dimOverview(x.dims);
-      OV.querySelectorAll('.gr-over-line, .gr-over-next').forEach(function (n) { n.remove(); });
       [].forEach.call(OV.querySelectorAll('.gr-over-t'), function (b, q) {
         if (x.dims[q]) b.setAttribute('aria-label', 'See how to do more in ' + x.dims[q].name + ', in your report');
       });
-      // Caught on the way down, so the tile's own scroll in the report under the story never runs, and the story's tap never sees it.
+      // Caught on the way down, so the story's own tap never sees it.
       SD.addEventListener('click', function (e) {
         var t = e.target.closest && e.target.closest('.gr-over-t');
         if (!t) return;
@@ -6059,7 +6092,7 @@ self.onmessage = async function (ev) {
       var nS = skillsOf(answer).length, nA = agentsOf(answer).length;
       var made = nS && nA ? 'the skills and agents' : nS ? (nS === 1 ? 'the skill' : 'the skills') : nA ? (nA === 1 ? 'the agent' : 'the agents') : '';
       tx.appendChild(el('span', null, toGrade
-        ? 'Your report takes each area in turn: what works, and the one thing to do first.' + (made ? ' Then ' + made + ' to make next.' : '')
+        ? (x.next ? 'Your report starts with what to do first, then shows how each area stands.' : 'Your report shows how each area stands, and what works in it.') + (made ? ' After that, ' + made + ' to make.' : '')
         : made ? 'Every topic, task, and conversation, plus ' + made + ' to make next.' : 'Every topic, task, and conversation from your story, to explore and sort.'));
       cd.appendChild(tx);
       cd.appendChild(el('span', 'st-next-go', 'Open your report →'));

@@ -922,6 +922,13 @@ test('each card sits under one of the five dimensions, Adoption counts workdays,
   assert.equal(ad.dim, 'Adoption');
   assert.equal(ad.kind, 'change', 'four workdays of a month is not most days');
   assert.match(ad.hero.value, /^4 of \d+$/);
+  // Exactly half the workdays is on track, and says half, never most.
+  const over20 = (n) => C.grade(C.finish(storeOf(days.slice(0, n - 1).concat(days[19]).map((d, i) => session('h' + i, [human('ask ' + i, d)]))), NOW), { tags: [] }).cards.find((c) => c.id === 'adoption');
+  assert.deepEqual([over20(10).hero.value, over20(10).good], ['10 of 20', 'Claude is in half of your workdays.']);
+  assert.deepEqual([over20(11).hero.value, over20(11).good], ['11 of 20', 'Claude is in most of your workdays.']);
+  // Every dimension says what good looks like, and a step done on another tab names the tab.
+  out.dims.forEach((d) => assert.match(d.goal, /^[A-Z].+\.$/, d.name + ' says what good looks like'));
+  out.cards.concat(gc).filter((c) => c.next).forEach((c) => assert.equal(c.next.go, /Skills to make/.test(c.next.text) ? 'skills' : '', c.title));
 });
 
 // Governance: secrets and IDs the person sent, and risky actions in Claude Code (2026-12-18).
@@ -972,6 +979,15 @@ test('Governance counts keys, IDs and card numbers the person sent, and risky ac
   assert.equal(rg.cards.find((c) => c.id === 'permissions'), undefined, 'turned-down tool calls are not a check');
   assert.equal(rc.kind, 'change');
   assert.match(rc.next.text, /Read\(\.\/\.env\)/);
+
+  // What to do next: Governance changes, then the other changes, then the things to check, three at most (Michael, 2026-12-22).
+  const group = (c) => (c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1);
+  assert.equal(rg.todos[0].id, 'risky');
+  assert.ok(rg.todos.length <= 3 && rg.todos.every((c) => c.kind === 'change' || c.kind === 'look'));
+  assert.deepEqual(rg.todos.map(group), rg.todos.map(group).sort());
+  // A closed row says the number as a phrase, and a hero that is a word leaves the phrase to its label.
+  assert.equal(rc.say, rc.hero.value + ' ' + rc.hero.label);
+  rg.cards.forEach((c) => assert.match(c.say, /^(\d|[A-Z])/, c.id + ': ' + c.say));
 
   const tags = rr.titles.map((t, i) => ({ n: i + 1, complexity: 'Medium', output: 'Code', pattern: 'Directive' }));
   assert.equal(C.grade(rr, { tags }).cards.find((c) => c.id === 'sensitivework'), undefined, 'sensitive work is not a check: some jobs are sensitive');
