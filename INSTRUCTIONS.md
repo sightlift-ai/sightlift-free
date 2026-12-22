@@ -117,7 +117,7 @@ If it has `covered`, say in one line which skill of theirs already does a reques
 In Claude Code, if step 1 left the `work-with-ai` skill to this step, offer it last, as what `work-with-ai skill` prints, in one line: saving it lets them say "update my work with AI" any time.
 In chat and Cowork, do not propose it; say instead, in one line, that pasting the same line from sightlift.ai/free runs the read again.
 Save nothing the person has not chosen.
-The page's "Build it in your Claude" button copies a whole message for a skill: what it takes over, the conversations it came from, its steps, and the skill file, with the steps to build it.
+The page's "Copy for Claude" button copies a whole message for a skill: what it takes over, the conversations it came from, its steps, and the skill file, with the steps to build it.
 When the person pastes it here, that message is their yes for that skill: follow its steps.
 
 - In chat and Cowork, if you have a tool that proposes skills, such as `propose_skills`, propose each one right away, in the same reply that shows the page.

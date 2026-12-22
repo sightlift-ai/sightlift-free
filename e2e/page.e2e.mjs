@@ -283,7 +283,9 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // The line says what the count counts (Michael, 2026-12-21: "1 of 5 spot on" said 1 of 5 what?).
   assert.match(await G.locator('.gr-line').textContent(), /^(All \d areas of how you use Claude are working well\.|\d of \d areas of how you use Claude (is|are) working well\.|Each of the \d areas of how you use Claude has something to try\.)$/, 'one line sums up all five');
   // A pasted key comes before work to automate, and each order has the count behind it.
-  assert.deepEqual(await G.locator('.gr-todo .gr-act').allTextContents(), ['Change the keys and passwords you pasted', 'Schedule “the weekly exec AI update” to run every Monday', 'Save your retyped requests as skills']);
+  assert.deepEqual(await G.locator('.gr-todo .gr-act').allTextContents(), ['Change the keys and passwords you pasted', 'Schedule “the weekly exec AI update” to run every Monday', 'Save the request you retype as a skill']);
+  // The person has a skill for their other retyped request, so the order counts the one left to save (Michael, 2026-12-22).
+  assert.equal(await G.locator('.gr-todo .gr-say').nth(2).textContent(), '1 request you typed from scratch in 7 conversations');
   assert.equal(await G.locator('.gr-todo .gr-say').nth(1).textContent(), '9 Mondays you asked for “the weekly exec AI update” by hand');
   assert.match(await area('Reuse').locator('.gr-state').textContent(), /^2 to fix$/);
   assert.match(await area('Adoption').locator('.gr-state').textContent(), /^On track$/);
@@ -294,12 +296,12 @@ test('the report has no Ask tab, and every tab opens', async () => {
   await G.locator('.gr-todo .gr-top').first().click();
   assert.equal(await G.locator('.gr-check.open').count(), 0, 'a second click closes it');
   // Saving a retyped request as a skill is done on Skills to make, so its order links there, closed or open (Michael, 2026-12-22).
-  const saved = G.locator('.gr-todo', { hasText: 'Save your retyped requests as skills' });
+  const saved = G.locator('.gr-todo', { hasText: 'Save the request you retype as a skill' });
   assert.equal(await G.locator('.gr-go').count(), 1, 'only the order done on another tab links to it');
   assert.equal(await saved.locator('.gr-go').textContent(), 'Skills to make →');
   await saved.locator('.gr-go').click();
   assert.equal(await o.f.textContent('#ptitle'), 'Skills to make');
-  assert.equal(await o.f.isVisible('#skills .sk'), true, 'the skills are there');
+  assert.equal(await o.f.isVisible('#skillLead .sk-copy'), true, 'the skill to make first is there');
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await G.locator('.gr-check.open').count(), 0, 'the link does not open the row');
   await saved.locator('.gr-top').click();
@@ -593,9 +595,10 @@ test('a chat read counts the chats its quick pass reached, and shows no number f
 test('each card copies a brief Claude can build from, with where to save it', async () => {
   const o = await example();
   await o.f.click('.rail .nav[data-tab="skills"]');
-  // A button's label changes once it copies, so the buttons are taken once, before any is clicked.
-  const build = await o.f.locator('#pane-skills button:visible', { hasText: 'Build it in your Claude' }).elementHandles();
-  assert.ok(build.length >= 2, 'skill and agent cards each have the button');
+  assert.equal(await o.f.locator('#pane-skills .sk-copy:visible').count(), 1, 'one skill leads, and the rest are closed');
+  for (const h of await o.f.locator('#skills .sk-row .gr-top').all()) await h.click();
+  const build = await o.f.locator('#pane-skills button:visible', { hasText: 'Copy for Claude' }).elementHandles();
+  assert.ok(build.length >= 3, 'the lead, the skills and the agent each have the button');
   const briefs = [];
   for (const b of build) {
     await b.click();
@@ -604,13 +607,59 @@ test('each card copies a brief Claude can build from, with where to save it', as
   assert.ok(briefs.some((b) => b.includes('~/.claude/skills/')), 'a skill brief says where to save it');
   assert.ok(briefs.some((b) => b.includes('~/.claude/agents/')), 'an agent brief says where to save it');
   for (const b of briefs) assert.ok(b.length > 400, 'a brief carries its steps and file, not a title alone');
+  assert.match(await o.f.textContent('#skillLead .sk-status'), /^Copied\. Paste it into Claude/);
+  assert.deepEqual(await o.f.locator('#skillLead .sk-flow li').evaluateAll((a) => a.map((x) => x.className)), ['done', 'now', '', ''], 'the four icons mark how far the copy got');
+  clean(o);
+  await o.close();
+});
+
+// Michael, 2026-12-22: the tab offered the same work in more than one card, and cut a phrase off in the middle.
+test('Skills to make leads with one skill, offers no work twice, and shows what already runs once', async () => {
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="skills"]');
+  assert.equal(await o.f.locator('#pane-skills .gr-line').textContent(), 'Start with the request you type most.');
+  assert.equal(await o.f.locator('#skillLead .sk-flow li').count(), 4, 'the steps are four icons');
+  // Michael, 2026-12-22: "7×" did not say what it counted.
+  assert.equal(await o.f.locator('#skillLead .sk-was .sk-k').textContent(), 'You typed this 7 times');
+  assert.doesNotMatch(await o.f.textContent('#pane-skills'), /\d×/);
+  // Each row says whether it is a skill or an agent (Michael, 2026-12-22).
+  const tags = await o.f.locator('#skills .sk-row').evaluateAll((a) => a.map((r) => [r.classList.contains('k-agent') ? 'Agent' : 'Skill', r.querySelector('.gr-state').textContent]));
+  assert.ok(tags.some((t) => t[0] === 'Agent') && tags.some((t) => t[0] === 'Skill'));
+  for (const [kind, tag] of tags) assert.equal(tag, kind);
+  const rows = await o.f.locator('#skills .sk-row .gr-act').allTextContents();
+  assert.equal(new Set(rows).size, rows.length, 'each row names other work');
+  assert.ok(!rows.concat(await o.f.textContent('#skillLead')).some((t) => /AI usage update/i.test(t)), 'work a skill already does is not offered again');
+  const phrases = await o.f.locator('#pane-skills .sk-say, #pane-skills .sk-bub, #pane-skills .gr-act').evaluateAll((a) => a.map((x) => x.firstChild.textContent));
+  for (const t of phrases) assert.doesNotMatch(t, /\b(and|into|the|to|for|with|of|from)[,…]*”?$/i, 'no phrase stops on a small word: ' + t);
+  const have = o.f.locator('#skillHave .sk-row');
+  assert.equal(await have.count(), 1, 'what already runs is one row');
+  assert.equal(await have.locator('.gr-abody').isHidden(), true, 'closed while there is a skill to make');
+  assert.equal(await have.locator('.gr-say').textContent(), 'You use 2 skills regularly');
+  assert.equal(await have.locator('.gr-state').count(), 0, 'no tag beside it');
+  await have.locator('.gr-top').click();
+  assert.match(await have.textContent(), /You have a skill for this\. Ask for exec-ai-update by name/);
+  clean(o);
+  await o.close();
+});
+
+test('where the browser blocks the copy, the text opens selected', async () => {
+  const o = await example();
+  await o.f.click('.rail .nav[data-tab="skills"]');
+  await o.f.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('blocked')) } });
+    document.execCommand = () => false;
+  });
+  await o.f.click('#skillLead .sk-copy');
+  await o.f.waitForSelector('#skillLead .sk-peek[open]');
+  assert.match(await o.f.textContent('#skillLead .sk-status'), /blocked the copy/);
+  assert.equal(await o.f.evaluate(() => String(getSelection()).trim() === document.querySelector('#skillLead .sk-peek pre').textContent.trim()), true, 'all of it is selected');
   clean(o);
   await o.close();
 });
 
 // Beta feedback on 0.0.23 (2026-12-15): Claude drafted skills for other work, so the requests the person retyped had no draft,
 // and their cards showed one line of text where the build button goes.
-test('a request retyped with no draft from Claude still gets a card that builds its skill', async () => {
+test('a request retyped with no draft from Claude still gets a skill to make', async () => {
   const out = path.join(root, 'out-undrafted');
   const cli = path.join(here, 'cli.mjs');
   const c = spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(claudeDir, 'projects')], { encoding: 'utf8' });
@@ -625,18 +674,18 @@ test('a request retyped with no draft from Claude still gets a card that builds 
   const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { picker: 'native' });
   await reportOpens(o.f);
   await o.f.click('.rail .nav[data-tab="skills"]');
-  const typed = o.f.locator('#skills .sk', { has: o.f.locator('.sk-q', { hasText: 'write the weekly update for the team' }) });
-  assert.equal(await typed.count(), 1, 'the retyped request has its card');
+  const typed = o.f.locator('#skillLead', { has: o.f.locator('.sk-bub', { hasText: 'write the weekly update for the team' }) });
+  assert.equal(await typed.count(), 1, 'the retyped request comes first');
   // The skills are the person's own: no team offer sits between them, and none in the intro (Michael, 2026-12-18).
   assert.doesNotMatch(await o.f.textContent('#pane-skills'), /Book a call|Get a demo/, 'no pitch among the skills');
-  for (const card of await o.f.locator('#skills .sk').all()) {
-    assert.equal(await card.locator('.sk-then button', { hasText: 'Build it in your Claude' }).count(), 1, 'every skill card can be built');
+  for (const row of await o.f.locator('#skills .sk-row').all()) {
+    assert.equal(await row.locator('.sk-copy').count(), 1, 'every row can be copied for Claude');
   }
-  await typed.locator('button', { hasText: 'Build it in your Claude' }).click();
+  await typed.locator('button', { hasText: 'Copy for Claude' }).click();
   const ask = await o.page.evaluate(() => navigator.clipboard.readText());
   assert.match(ask, /"write the weekly update for the team"/, 'the ask names the request in the person\'s words');
   assert.match(ask, /I have typed it 8 times/);
-  assert.equal(await o.f.locator('#skills', { hasText: 'teammate' }).count(), 0, 'the skill builder has no teammate link');
+  assert.equal(await o.f.locator('#pane-skills', { hasText: 'teammate' }).count(), 0, 'the skill builder has no teammate link');
   clean(o);
   await o.close();
 });

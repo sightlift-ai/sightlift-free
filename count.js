@@ -2529,6 +2529,16 @@
     m.bigTitles = m.bigTitles.slice(0, 40); m.smallTitles = m.smallTitles.slice(0, 40);
     return m;
   }
+  // The retyped requests a skill the person already runs does, by their number: Claude's "covered", where it drafted no skill for the request.
+  function coveredOf(result, answer) {
+    var R = (result && result.retyped) || [], a = answer || {}, by = {}, arr = function (v) { return Array.isArray(v) ? v : []; };
+    arr(a.covered).forEach(function (x) {
+      var k = Number(x && x.retyped), skill = x && typeof x.skill === 'string' ? x.skill.trim().slice(0, 80) : '';
+      if (k >= 1 && k <= R.length && skill) by[k] = skill;
+    });
+    arr(a.skills).forEach(function (x) { if (x && typeof x.instructions === 'string' && x.instructions.trim()) delete by[Number(x.retyped)]; });
+    return by;
+  }
   function grade(result, answer) {
     var g = result && result.grade;
     if (!g) return { cards: [], dims: [], todos: [], top: null, best: null };
@@ -2820,15 +2830,18 @@
     }
 
     // Requests retyped (Reuse): the same request typed from scratch in several conversations, each one a skill to make (Michael, 2026-12-18).
-    var rt = result.retyped;
+    // One the person already has a skill for is no skill to make, so it is left out here as it is on Skills to make (Michael, 2026-12-22).
+    var rtAll = result.retyped, rtHave = coveredOf(result, answer), rt = Array.isArray(rtAll) ? rtAll.filter(function (x, i) { return !rtHave[i + 1]; }) : rtAll;
     if (Array.isArray(rt) && result.sources && (result.sources.code || result.sources.cowork) && g.habits.conversations >= 10) {
       var rtN = rt.reduce(function (t, x) { return t + x.conversations; }, 0), rtBad = rt.length >= 1;
       card('retyped', 'Retyped', 'Requests you retype', { score: clamp(100 - 15 * rt.length), coverage: 'measured', kind: rtBad ? 'change' : 'strength', source: src('skills'),
         titles: rtBad ? Array.from(new Set([].concat.apply([], rt.map(function (x) { return x.titles || []; })))).sort(function (p, q) { return p - q; }) : [],
-        hero: String(rt.length), label: rt.length === 1 ? 'request you typed from scratch in ' + rtN + ' conversations' : 'requests you typed from scratch, in ' + rtN + ' conversations',
+        act: rt.length === 1 ? 'Save the request you retype as a skill.' : '',
+        hero: String(rt.length || rtAll.length), label: !rt.length && rtAll.length ? (rtAll.length === 1 ? 'request you retype, with a skill for it already' : 'requests you retype, each with a skill already')
+          : rt.length === 1 ? 'request you typed from scratch in ' + rtN + ' conversations' : 'requests you typed from scratch, in ' + rtN + ' conversations',
         chart: rtBad ? { type: 'bars', unit: 'Conversations you typed each one in', rows: rt.slice(0, 4).map(function (x) {
           var t = String(x.shown || ''); return { label: t.length > 38 ? t.slice(0, 37) + '…' : t, n: x.conversations, role: 'cost' }; }) } : null,
-        todo: 'Save the first one from Skills to make.', go: 'skills',
+        todo: rt.length === 1 ? 'Save it from Skills to make.' : 'Save the first one from Skills to make.', go: 'skills',
         line: 'You save what you repeat.' });
     }
     // Adoption: the workdays of the last 30 days the person worked with Claude, from the days the read holds.
@@ -3006,6 +3019,6 @@
     dayKey: dayKey, isTranscript: isTranscript, SKIP_DIRS: SKIP_DIRS, sortLocally: sortLocally, BROAD: BROAD, complexityOf: complexityOf, wanted: wanted, pickFiles: pickFiles,
     newStore: newStore, addListed: addListed, savedChats: savedChats, newSession: newSession, scanFile: scanFile,
     readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf, templateOf: templateOf, clockOf: clockOf, clockWords: clockWords,
-    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS
+    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName, coveredOf: coveredOf, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS
   };
 })(typeof self !== 'undefined' ? self : globalThis);
