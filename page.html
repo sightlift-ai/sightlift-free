@@ -1633,8 +1633,9 @@ em.free { font-style: normal; }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .gr-over-x b { font-size: 15.5px; font-weight: 800; }
 .gr-over-x .gr-pill { border: 0; padding: 3px 9px; background: color-mix(in srgb, currentColor 13%, var(--panel)); }
-.gr-over-seg { display: flex; gap: 3px; width: 100%; }
+.gr-over-seg { display: flex; gap: 3px; width: 100%; margin-top: auto; }
 .gr-over-seg i { flex: 1; height: 8px; border-radius: 4px; background: var(--gr-base); }
+.gr-over-t.quiet .gr-over-seg i { background: #DDD8CE; }
 .gr-over-seg i.change { background: var(--gr-cost); } .gr-over-seg i.strength { background: var(--gr-benefit); } .gr-over-seg i.look { background: var(--gr-try); }
 @keyframes gr-flash { 0%, 30% { box-shadow: 0 0 0 4px var(--acc); } 100% { box-shadow: 0 0 0 4px transparent; } }
 .gr-area.flash { animation: gr-flash 1.4s ease-out; }
@@ -2763,7 +2764,9 @@ self.onmessage = async function (ev) {
     run(jobs, 0);
   }
 
-  function keyOf(j) { return [j.kind, j.source || '', j.id || j.cowork || j.name, j.size].join('|'); }
+  // A file is known by what it is, whichever folder it came in with, so dropping it again adds nothing.
+  // Subagents' files and task lists have no name of their own in the job, so they go by their file's, and a subagent's by its conversation too.
+  function keyOf(j) { return [j.kind, j.def || '', j.source || '', j.parent || '', j.id || j.cowork || j.name || j.path.split('/').pop(), j.size].join('|'); }
 
   // Reads the files one at a time: the reader keeps what it read, so a later drop adds to the read.
   async function run(jobs, unread) {
@@ -2786,9 +2789,10 @@ self.onmessage = async function (ev) {
     try {
       var reader = await getReader();
       for (var i = 0; i < jobs.length; i++) {
-        var j = jobs[i], job = { kind: j.kind, id: j.id, source: j.source, cowork: j.cowork, name: j.name,
-          path: j.path, size: j.size, file: j.file };
-        if (await reader.add(job)) failed += 1;
+        var j = jobs[i];
+        // The whole job, as the command line gives it: a copy that named its fields left out a skill's kind and a subagent's conversation,
+        // so a dropped folder's skills, scheduled tasks and subagent tokens went uncounted.
+        if (await reader.add(j)) failed += 1;
         done += j.size || 0;
         tick();
       }
@@ -3713,6 +3717,7 @@ self.onmessage = async function (ev) {
   // A next step points on with an arrow. The two that can't wait, a secret sent to Claude and a command that can lose work, keep the red and the mark.
   var URGENT = ['sensitive', 'risky'];
   function dimKind(d) {
+    if (d.quiet) return 'none';
     if (!d.fix) return d.look ? 'look' : d.mark ? 'none' : 'strength';
     return d.checks.some(function (c) { return c.kind === 'change' && URGENT.indexOf(c.id) >= 0; }) ? 'urgent' : 'change';
   }
@@ -3954,14 +3959,14 @@ self.onmessage = async function (ev) {
     O.setAttribute('aria-label', 'Your five dimensions');
     dims.forEach(function (d) {
       var kind = dimKind(d);
-      var T = el('button', 'gr-over-t ' + dimLook(d.name)[0] + ' ' + (kind === 'urgent' ? 'change urgent' : kind));
+      var T = el('button', 'gr-over-t ' + dimLook(d.name)[0] + ' ' + (kind === 'urgent' ? 'change urgent' : kind) + (d.quiet ? ' quiet' : ''));
       T.type = 'button';
       // Only the red deepens with the count: two next steps are no worse news than one.
       T.style.setProperty('--heat', String(kind === 'urgent' ? Math.min(3, d.fix) : 0));
       T.appendChild(dimStk(d.name, 'sm'));
       var TX = el('span', 'gr-over-x');
       TX.appendChild(el('b', null, d.name));
-      TX.appendChild(dimPill(d, kind));
+      if (!d.quiet) TX.appendChild(dimPill(d, kind));
       T.appendChild(TX);
       var SG = el('span', 'gr-over-seg');
       // An area with nothing to judge has one plain mark, so a check on track in it does not read as the area doing well.
@@ -5760,7 +5765,7 @@ self.onmessage = async function (ev) {
     c.fillStyle = tone[2];
     c.fillText(SITE, W - 72 - siteW, Hh - 48);
   }
-  // How you stack up as a picture card, with a tile for each area working well; sharedDims leaves the others out.
+  // How you stack up as a picture card, with a tile for each area; one that is not working well yet is plain (sharedDims).
   function drawStack(c, card) {
     var dims = card.dims, X = 84, Wd = K.w - 168, gap = 16, tw = (Wd - gap * (dims.length - 1)) / dims.length, ty = 262, th = 214;
     cardFrame(c, (example ? 'Example · ' : '') + 'How I stack up with Claude', card);
@@ -5769,8 +5774,8 @@ self.onmessage = async function (ev) {
     f.lines.forEach(function (t, i) { c.fillText(t, X, 172 + i * f.px * 1.15); });
     dims.forEach(function (d, i) {
       var x = X + i * (tw + gap);
-      c.fillStyle = '#E2F1E7'; rrect(c, x, ty, tw, th, 20); c.fill();
-      c.strokeStyle = '#9CCDAF'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = d.quiet ? '#F3F1EC' : '#E2F1E7'; rrect(c, x, ty, tw, th, 20); c.fill();
+      c.strokeStyle = d.quiet ? '#D5D0C7' : '#9CCDAF'; c.lineWidth = 2; c.stroke();
       // The dimension's sticker, in the one periwinkle every dimension wears.
       c.fillStyle = '#B7C1EE'; rrect(c, x + 18, ty + 18, 54, 54, 16); c.fill();
       c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke();
@@ -5783,6 +5788,7 @@ self.onmessage = async function (ev) {
       c.fillStyle = K.text;
       var nf = fitText(c, d.name, 800, [26, 23, 20, 18], tw - 36, 1);
       c.fillText(nf.lines[0], x + 18, ty + 112);
+      if (d.quiet) { c.fillStyle = '#DDD8CE'; rrect(c, x + 18, ty + th - 30, tw - 36, 8, 4); c.fill(); return; }
       drawCheck(c, x + 32, ty + 146, 14);
       // One bar for each check on track.
       var n = d.checks.length, bw = (tw - 36 - 6 * (n - 1)) / Math.max(1, n);
@@ -5939,13 +5945,13 @@ self.onmessage = async function (ev) {
     return COUNTS_NOTE;
   }
   // The slides are the story's own screens, in its order, and the PDF holds the same ones.
-  // Where a browser cannot draw a screen as a picture, the picture cards stand in: the moments, the days, then the areas working well.
+  // Where a browser cannot draw a screen as a picture, the picture cards stand in: the moments, the days, then how the person stacks up.
   function shareSlides() {
     if (!snapBroken) return sharedStory().map(function (x) { return { id: x.id, name: x.kicker, x: x }; });
     var out = momentsNow().map(function (m, i) { return { kind: 'moment', id: m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
     out.push({ kind: 'summary', name: 'Your days with AI' });
-    var dims = C.grade(result, answer).dims, good = workingWell(dims);
-    if (good.length) out.push({ kind: 'stack', name: 'How you stack up', dims: good, count: overLine(dims, true) });
+    var dims = C.grade(result, answer).dims, shown = sharedDims(dims);
+    if (shown.length) out.push({ kind: 'stack', name: 'How you stack up', dims: shown, count: overLine(dims, true) });
     return out;
   }
   function renderShare() {
@@ -6257,20 +6263,24 @@ self.onmessage = async function (ev) {
   }
   // An area is working well with nothing to fix, unless the read found nothing at work in it (count.js, `mark`).
   function areaWell(d) { return !d.fix && !d.mark; }
-  // The areas working well, with nothing on them to fix or to try.
-  function workingWell(dims) {
-    return dims.filter(areaWell).map(function (d) {
-      return Object.assign({}, d, { look: 0, checks: d.checks.filter(function (c) { return c.kind === 'strength'; }) });
+  // The areas as other people see them: the ones working well with their checks on track, and the rest plain, by name alone (`quiet`).
+  // All of them show, because the headline counts them all: one area left on its own stretched across the whole slide (Michael, 2026-12-22).
+  // With none working well there is nothing to share.
+  function sharedDims(dims) {
+    var seen = dims.filter(function (d) { return d.seen !== false; });
+    return !seen.some(areaWell) ? [] : seen.map(function (d) {
+      var well = areaWell(d);
+      return { name: d.name, fix: 0, look: 0, mark: '', quiet: !well, checks: well ? d.checks.filter(function (c) { return c.kind === 'strength'; }) : [] };
     });
   }
   // The story as other people get it, in Show your team and the PDF. What the person should change is theirs to act on, so its screen stays behind,
-  // and How you stack up shows only the areas working well, or stays behind too when none is.
+  // and How you stack up says nothing of what is left to do in an area, or stays behind too when no area is working well.
   function sharedStory() {
     return storySlides().map(function (x) {
       if (x.private || (x.end && !x.stack)) return null;
       if (!x.stack) return x;
-      var good = workingWell(x.dims);
-      return good.length ? Object.assign({}, x, { line: '', next: '', dims: good }) : null;
+      var dims = sharedDims(x.dims);
+      return dims.length ? Object.assign({}, x, { line: '', next: '', dims: dims }) : null;
     }).filter(Boolean);
   }
   // The full story as one PDF: the slides Show your team shows, one to a page.

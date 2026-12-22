@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
@@ -543,11 +543,43 @@ test('the story plays every screen, and its one thing to change is the report\'s
   await o.close();
 });
 
+// With one area working well, its tile once stretched across the whole slide, under a headline that counts five (Michael, 2026-12-22).
+test('the shared How you stack up slide shows every area it counts, side by side, however few are working well', async () => {
+  const p = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+  for (const [well, says] of [[['Adoption'], '1 of 5 areas of how you use Claude is working well.'], [['Efficiency', 'Adoption'], '2 of 5 areas of how you use Claude are working well.'], [[], '']]) {
+    const o = await open(dist('web.html'));
+    await o.f.evaluate((names) => {
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), all = SLCount.grade;
+      window.__pics = [];
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { if (/^data:image\/svg\+xml;charset/.test(v)) window.__pics.push(decodeURIComponent(v.slice(v.indexOf(',') + 1))); src.set.call(this, v); } });
+      SLCount.grade = (r, a) => { const g = all(r, a); g.dims.forEach((d) => { if (!names.includes(d.name)) d.fix = d.fix || 1; }); return g; };
+    }, well);
+    await o.f.click('#example');
+    await reportOpens(o.f);
+    await o.f.click('.rail .nav[data-tab="share"]');
+    await slidesDrawn(o.f);
+    const pics = (await o.f.evaluate(() => window.__pics)).filter((x) => /class="[^"]*gr-over-t /.test(x));
+    clean(o);
+    await o.close();
+    if (!well.length) { assert.equal(pics.length, 0, 'with nothing working well there is no such slide'); continue; }
+    assert.ok(pics.length >= 1, 'the slide was drawn');
+    await p.setContent('<!DOCTYPE html>' + pics.pop());
+    assert.equal((await p.textContent('.snap-root .st-big')).trim(), says);
+    const tiles = await p.$$eval('.snap-root .gr-over-t', (xs) => xs.map((x) => { const r = x.getBoundingClientRect(); return { name: x.querySelector('b').textContent, w: Math.round(r.width), top: Math.round(r.top), pill: x.querySelectorAll('.gr-pill').length, bar: Math.round(x.querySelector('.gr-over-seg').getBoundingClientRect().bottom) }; }));
+    assert.deepEqual(tiles.map((t) => t.name), ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']);
+    assert.deepEqual(tiles.filter((t) => t.pill).map((t) => t.name), well, 'only an area working well has a mark');
+    for (const k of ['top', 'bar']) assert.equal(new Set(tiles.map((t) => t[k])).size, 1, 'the tiles line up: ' + k);
+    assert.ok(Math.max(...tiles.map((t) => t.w)) - Math.min(...tiles.map((t) => t.w)) <= 1, 'the tiles are one width: ' + tiles.map((t) => t.w));
+  }
+  await p.close();
+});
+
 // The PDF goes to other people, so what the person should change stays out of it, as it stays out of Share.
 // Its pages are pictures, so the test reads what is drawn into them: each screen, or each card where a browser cannot draw the screens.
 test('the badge, the slides and the PDF of the story hold nothing the person should change', async () => {
   // A count of next steps, not the words alone: the example's own phrases have "next steps" in them.
-  const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to try|pasted|Reuse|Governance|Connect /;
+  // How you stack up names every area, because its headline counts them all, and the badge names only its own.
+  const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to try|pasted|Connect /, OTHERS = /Reuse|Governance/;
   // The strips for SightLift stay on the page: nothing a person saves or copies has their words (Michael, 2026-12-22).
   const PITCH = /SightLift (finds|maps|merges|for teams)|your team|whole company|every team/i;
   const read = async (how, noScreens) => {
@@ -575,6 +607,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
     const badge = (await o.f.evaluate(() => window.__badge)).join('\n') + '\n' + await o.f.textContent('#badgeWords');
     assert.match(badge, /The Strategist/, how + ': the badge was read');
     assert.doesNotMatch(badge, FIX, how + ': something to fix is on the badge');
+    assert.doesNotMatch(badge, OTHERS, how + ': an area that is not working well yet is on the badge');
     assert.doesNotMatch(badge, PITCH, how + ': the strip for SightLift is on the badge');
     const n = await o.f.locator('#slideStrip button').count();
     assert.equal(await o.f.textContent('#pdfSub'), `All ${n} slides above, in one PDF.`, how);
@@ -586,7 +619,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
     assert.doesNotMatch(drawn, FIX, how + ': something to fix is on it');
     assert.doesNotMatch(drawn, PITCH, how + ': the strip for SightLift is on a slide or in the PDF');
     assert.match(drawn, /3 of 5 areas of how (you|I) use/, how + ': it still says how many areas work well');
-    for (const area of ['Efficiency', 'Sophistication', 'Adoption']) assert.ok(drawn.includes(area), how + ': ' + area + ' works well, so it is named');
+    for (const area of ['Efficiency', 'Sophistication', 'Reuse', 'Adoption', 'Governance']) assert.ok(drawn.includes(area), how + ': ' + area + ' is one of the five');
     return o;
   };
   const cards = await read('cards', true);
@@ -836,7 +869,7 @@ test('Reuse with nothing in use is never said to work well: not in the story, th
     await slidesDrawn(o.f);
     const drawn = await o.f.evaluate(() => window.__drawn.filter((t) => /How you stack up/.test(t)));
     assert.ok(drawn.length >= 1, kind + ': the shared slide was read');
-    drawn.forEach((t) => assert.doesNotMatch(t, /Reuse|None found yet|Not in this read/, kind + ': the shared slide shows only what works well'));
+    drawn.forEach((t) => assert.doesNotMatch(t, /None found yet|Not in this read|next step|to try/, kind + ': the shared slide says nothing of what an area lacks'));
     // A small read may judge only an area or two. Its headline says what is true of those, on two lines at most, on a phone too.
     if (kind === 'idle') {
       await o.f.evaluate(() => { const all = SLCount.grade; SLCount.grade = (r, a) => { const g = all(r, a); return Object.assign(g, { dims: g.dims.filter((d) => window.__only.includes(d.name)) }); }; });
@@ -1183,6 +1216,33 @@ test('a picture of a slide has no box shadow, which Safari draws as a dark slab 
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.snap-root *')].flatMap((e) => ['', '::before', '::after'].filter((q) => getComputedStyle(e, q || null).boxShadow !== 'none').map((q) => e.className + q))), []);
   }
   await p.close();
+  clean(o);
+  await o.close();
+});
+
+test('a folder read in the page counts what the command line counts: its skills, scheduled tasks and subagent tokens too', async () => {
+  const dir = path.join(root, 'whole', '.claude'), proj = path.join(dir, 'projects', '-Users-me-app');
+  for (let i = 0; i < 12; i++) write(path.join(proj, uuid(i) + '.jsonl'), session(1 + i * 2, ['draft the board memo ' + i, 'make it shorter']));
+  // Two subagents of one conversation whose files are the same size: both count.
+  for (const n of [1, 2]) write(path.join(proj, uuid(1), 'subagents', `agent-${n}.jsonl`), session(3, ['a subagent prompt']).replace('"input_tokens":4000', `"input_tokens":${n}000`));
+  const def = (kind, name) => write(path.join(dir, kind, name, 'SKILL.md'), `---\nname: ${name}\ndescription: Use for ${name}.\n---\nDo it.\n`);
+  def('skills', 'board-memo');
+  def('scheduled-tasks', 'morning-brief');
+  const out = path.join(root, 'whole-out');
+  execFileSync(process.execPath, [path.join(here, 'cli.mjs'), 'work-with-ai', 'count', '--dir', out, dir]);
+  const line = JSON.parse(fs.readFileSync(path.join(out, 'read.json'), 'utf8')).read;
+  const o = await open(dist('web.html'), { picker: 'none' });
+  await o.page.evaluate(() => {
+    const W = window.Worker;
+    window.Worker = function (...a) { const w = new W(...a); w.addEventListener('message', (e) => { if (e.data.type === 'result') window.__read = JSON.parse(JSON.stringify(e.data.result)); }); return w; };
+  });
+  await choose(o.f, 'code');
+  await o.f.setInputFiles('#folderPicker', dir);
+  await reportOpens(o.f);
+  const page = await o.page.evaluate(() => window.__read);
+  assert.ok(JSON.stringify(line.savedSkills).includes('board-memo'), 'the command line finds the skill');
+  assert.equal(line.scheduled.length, 1);
+  for (const k of ['conversations', 'savedSkills', 'skillsUsed', 'scheduled', 'models', 'steps', 'span', 'sources', 'grade']) assert.deepEqual(page[k], line[k], k);
   clean(o);
   await o.close();
 });
