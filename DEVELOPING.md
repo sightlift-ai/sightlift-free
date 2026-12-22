@@ -125,7 +125,7 @@ How you stack up (the code calls it the grade) reads down the page (Michael, 202
 First one line on how many of the five areas are working well, then up to three things to do, then one closed band for each dimension of SightLift's AI-Use Score (`DIMENSIONS`, `grade`'s `dims`): Efficiency, Sophistication, Reuse, Adoption, Governance (Michael, 2026-12-18).
 Each band wears its area's colour from the story, its sticker (`DIM_LOOK` in page.html) and a pattern drawn from what it means: dashes, linked sparkles, loops, calendar squares, shields (Michael, 2026-12-22: the first version of the bands was too plain).
 So colour says which area it is, and a dark pill or a green check says how it stands.
-The ring beside the things to do repeats that, solid for an area that is working well and dotted for one with something to fix, so a screen reader skips it, and a narrow screen leaves it out.
+The person's badge stands beside the things to do and opens Show your team (Michael, 2026-12-22: it took the place of a ring of the five areas, which said what the bands say).
 The things to do are `grade`'s `todos`: the changes, then the things to check, each a short order (`act`) with the count behind it.
 A change in Governance comes first, since a pasted key or lost work can't wait, then the rest in the order below.
 The story's last screen names the same first thing.
@@ -140,13 +140,49 @@ It cites a published figure where one exists, and says so where none does, then 
 - tool calls turned down: people approve 97% of Claude Code's permission prompts (Anthropic, August 2026);
 - the rest cite what Claude Code's cost, best-practices and security guides or Anthropic's model guide say, with no typical share.
 Gallup is the one source that is not an Anthropic page, and `build.mjs` allows it by name.
-The five dimensions are also tiles, on the story's last screen and the picture in Show your team, where the tile's colour says how the area stands and every sticker is one periwinkle.
+The five dimensions are also tiles, on the story's last screen, where the tile's colour says how the area stands and every sticker is one periwinkle.
 Behind it is a grade the page never shows: each check gets a score from 0 to 100, and the scores only order the checks, the biggest change first.
 A check with no score comes after the others.
 Inside an area the changes come first, then the checks to look at, then the strengths, each group in score order.
 A dimension with no check that ran on the read has no band.
-A change goes on the story's "One thing to change" screen, the first change in that order, with its number drawn as a chart and the first sentence of what to do, and stays out of Share and the story's text: it is the person's to act on, not to post.
+A change goes on the story's "One thing to change" screen, the first change in that order, with its number drawn as a chart and the first sentence of what to do, and stays out of Share, the story's PDF and the story's text: it is the person's to act on, not to post.
+The last slide and the PDF's last page show only the areas working well, and with none there is no such page.
 With no change, the story shows the strongest strength, "Where you are ahead", and Share offers it.
+
+### The badge
+
+The badge is one of five, one for each dimension (`BADGES` in count.js; Michael, 2026-12-21: five types, drawn from the grade, badges and not characters, and none a level above another):
+
+| Dimension | Badge | Its line |
+|---|---|---|
+| Efficiency | The Optimizer | Gets the most out of every token. |
+| Sophistication | The Strategist | Sets Claude up well, then checks the work. |
+| Reuse | The Automator | Does a job once, then lets Claude repeat it. |
+| Adoption | The Daily Driver | Makes Claude part of the working day. |
+| Governance | The Guardian | Keeps secrets out and Claude in its lane. |
+
+It is counted, the same way every run (`badgeOf`, on `grade`'s `dims`, returned as `grade`'s `badge`):
+- a dimension stands by its checks on track less its checks to fix, then by its checks on track;
+- dimensions still level go in one fixed order, Reuse, Sophistication, Governance, Efficiency, Adoption (`BADGE_TIE`), the ones a person has to set something up for first; the order is a rule of the count, not measured on real histories;
+- a check to look at, or one with nothing to judge, counts for neither side, and the scores stay out of it;
+- Reuse counts only when a skill, a scheduled task or a connector is in use (the Repeat work check's `used`), since Reuse can be on track with nothing found to repeat;
+- a read with no check on track in any dimension has no badge, and the page leaves no empty place for one.
+
+The line that says why is that count in words: "All 3 of your Sophistication checks are on track."
+Every badge is the same sticker at the same size (`badgeArt` in page.html): the start film's starburst cut out with a white rim (`BURST`), rays from the deep of its dimension's tint to the film's sun yellow (`BADGE_TONE`), and the SightLift mark with a heart of the badge's own (`HEART`): a bolt, a compass star, a loop, a sun, a shield.
+Nothing Claude writes names a badge: `LABEL` still leaves out any moment of Claude's that hands the person a type, a title, a badge or a rank.
+
+## Show your team
+
+Three bands, one for each thing to share (Michael, 2026-12-22: the badge, the story's slides and the full story, and no skill for a teammate):
+- **The badge** is a square picture to post (`drawBadgePost`), with words to paste beside it (`shareText`, kind `badge`). The other four stand behind it, and an arrow, a click, an arrow key or a swipe brings any one to the front with who it goes to. Only the person's own can be copied or saved, since only that one is counted from their checks.
+- **A slide** is any screen of the story as a picture, opening on the thank-you one, with a line on what of the person's is on it (`slideNote`).
+- **The full story** is those same slides as one PDF, a page each and no other page.
+
+The slides are `sharedStory`: the story without the screens marked `private`, and with only the areas working well.
+Each is drawn once from the page's own styles, through an SVG image (`slidePictures`, `snapDraw`), and kept until the read changes.
+The badge and the slides are always drawn light, so they look the same whoever opens them.
+Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a canvas stand in, and the PDF holds those.
 
 - **Model choice** sizes each conversation by Claude's complexity tag, or by its counts where Claude gave none, against its model: Simple fits Haiku or Sonnet, Medium Haiku to Opus, Complex Sonnet to Fable, Deep Opus or Fable (Anthropic, choosing a model, read 2026-12-17).
   Beside it, the thinking level each conversation ran at: Max or Extra high on a Simple or Medium conversation is more than it needs, Low on a Deep one too little.

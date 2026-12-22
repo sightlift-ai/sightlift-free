@@ -2122,7 +2122,7 @@
     return L.join('\n');
   }
   // ---- What leaves the page ----
-  // A card's text, for a channel, and a skill's message, for a teammate, are the two things a person passes on.
+  // A card's text, for a post or a channel, is what a person passes on in words.
   // Each is built here from counts and from words the page shows before it copies them.
   var SITE = 'sightlift.ai/free';
   // Every share ends with the way in, worded as what the reader gets, then what it asks of them and where their history goes.
@@ -2131,6 +2131,7 @@
   function wayIn(r, card) {
     if (card && card.kind === 'moment') return card.m.from === 'typed' ? 'Find what you retype' : 'Get yours';
     if (card && card.kind === 'phrase') return card.typed ? 'Find what you retype' : 'Find what you say most';
+    if (card && card.kind === 'badge') return 'Get yours';
     return (r.retyped || []).length ? 'Find what you retype' : 'Get yours';
   }
   function back(get) { return [get + ': ' + SITE, ASK]; }
@@ -2206,6 +2207,8 @@
     return parseDay(k).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   }
   function clean(x, max) { return typeof x === 'string' ? cutChars(x.replace(/\s+/g, ' ').trim(), max) : ''; }
+  // Claude's own words never label the person: a moment that does is left out.
+  // The person's badge is no such label: it is counted from How you stack up (badgeOf), never written by Claude.
   var LABEL = /\b(you are|you're|you’re|archetype|persona|personality|type of|kind of person|title|badge|grade|score|rank)\b/i;
   // The story's moments: one true thing each, a card a person might pass on, from the counts and from Claude's own moments.
   // Each has a kicker, a big line, one more line, and "say", the sentence it pastes as, in the person's voice.
@@ -2335,6 +2338,8 @@
     function shortDay(k) { return sameYear ? dayLabel(k).replace(/, \d{4}$/, '') : dayLabel(k); }
     var span = shortDay(r.span.from) + ' to ' + shortDay(r.span.to);
     if (kind === 'moment') L.push(card.m.say);
+    // A badge posts as its name, its line, and why it is the person's, from their own counts.
+    else if (kind === 'badge') L.push('My badge with Claude: ' + card.badge.name + '. ' + card.badge.line + ' ' + card.badge.say);
     else if (kind === 'phrase') L.push(card.typed ? 'What I type to Claude most: “' + card.phrase + '” (to start ' + plural(card.conversations, 'conversation', 'conversations') + ')'
       : 'What I say to Claude most: “' + card.phrase + '” (' + plural(card.conversations, 'conversation', 'conversations') + ')');
     else {
@@ -2344,22 +2349,6 @@
       if (card && card.topics && card.topics.length) L.push('Mostly: ' + card.topics.join(' · '));
     }
     return L.concat(back(wayIn(r, card))).join('\n');
-  }
-  // d: {name, say, desc, body, tools, retyped, from}; what: 'skill' or 'agent'. It reads as a note, not a file:
-  // what it is, how to keep it, and where it came from, then the steps Claude follows, and one line with its name and when Claude uses it.
-  // The way in is the last line, so the gift is read first and the message holds one thing to paste.
-  function teammateMessage(d, what) {
-    what = what === 'agent' ? 'agent' : 'skill';
-    var L = ['A Claude ' + what + ' for you: ' + (d.say ? '“' + d.say + '.”' : d.name + '.'),
-      what === 'agent'
-        ? 'To build it, paste this whole message into Claude and say “build this agent.” Claude Code saves it as an agent; elsewhere, Claude saves it as a skill.'
-        : 'To keep it, paste this whole message into Claude and say “save this skill.”',
-      d.retyped ? 'My own Claude found it in a request I typed ' + d.retyped + ' times.'
-        : 'My own Claude drafted it from ' + plural(d.from, 'conversation', 'conversations') + ' of mine.',
-      '', String(d.body || '').trim(), '', 'Name it ' + d.name + '.' + (d.desc ? ' ' + d.desc : '')];
-    if (d.tools && d.tools.length) L.push('Tools: ' + d.tools.join(', '));
-    L.push('', (d.retyped ? 'Find what you retype' : 'See what your Claude drafts for you') + ': ' + SITE);
-    return L.join('\n');
   }
   // ---- Topics when Claude has not sorted the conversations ----
   // The page sorts the titles itself, by the kind of work a title names and the tools the conversation used
@@ -2498,6 +2487,49 @@
     Reuse: 'Work you repeat runs on a schedule or from a skill, so you stop typing it again.',
     Adoption: 'Claude is part of most workdays, on more than one kind of work.',
     Governance: 'Keys and ID numbers stay out of your messages, and Claude asks before it changes anything.' };
+  // The five badges, one for each dimension, each with a name and one line (Michael, 2026-12-21: five types, drawn from the grade).
+  // They are badges, not characters, and none is a level above another: each names a strength, so every person has one to be glad of.
+  // A person wears the badge of the dimension where their history has the most checks on track (badgeOf).
+  var BADGES = {
+    Efficiency: ['The Optimizer', 'Gets the most out of every token.'],
+    Sophistication: ['The Strategist', 'Sets Claude up well, then checks the work.'],
+    Reuse: ['The Automator', 'Does a job once, then lets Claude repeat it.'],
+    Adoption: ['The Daily Driver', 'Makes Claude part of the working day.'],
+    Governance: ['The Guardian', 'Keeps secrets out and Claude in its lane.']
+  };
+  // Two dimensions that stand level go in this order, so the same read gets the same badge every run.
+  // First come the dimensions a person has to set something up for; it is a rule of the count, not a rank of the badges.
+  var BADGE_TIE = ['Reuse', 'Sophistication', 'Governance', 'Efficiency', 'Adoption'];
+  // Why a badge is the person's, in one line from their own checks: "your" on their page, "my" where they post it.
+  function badgeWhy(dim, on, of, me) {
+    var my = me ? 'my' : 'your';
+    if (of === 1) return (me ? 'My ' : 'Your ') + dim + ' check is on track.';
+    if (on === of) return (of === 2 ? 'Both of ' : 'All ' + of + ' of ') + my + ' ' + dim + ' checks are on track.';
+    return on + ' of ' + my + ' ' + of + ' ' + dim + ' checks ' + (on === 1 ? 'is' : 'are') + ' on track.';
+  }
+  // The person's badge, counted from the dimensions' checks, or null when no dimension has a check on track:
+  // a badge always states something the counts show.
+  // A dimension stands by its checks on track less its checks to fix, then by its checks on track, then by BADGE_TIE.
+  // The scores stay out of it: they only order the checks.
+  function badgeOf(dims) {
+    var best = null;
+    (dims || []).forEach(function (d) {
+      var judged = d.checks.filter(function (c) { return c.kind === 'strength' || c.kind === 'change'; });
+      var on = judged.filter(function (c) { return c.kind === 'strength'; });
+      if (!on.length || !BADGES[d.name]) return;
+      // Reuse can be on track because nothing was found to repeat; The Automator needs a skill, a task or a connector in use.
+      var ways = d.checks.filter(function (c) { return c.id === 'features'; })[0];
+      if (d.name === 'Reuse' && !(ways && ways.used)) return;
+      var s = { dim: d.name, on: on.length, of: judged.length, net: 2 * on.length - judged.length, at: BADGE_TIE.indexOf(d.name),
+        proof: on.map(function (c) { return { title: c.title, value: c.hero.value, label: c.hero.label }; }) };
+      if (!best || s.net > best.net || (s.net === best.net && (s.on > best.on || (s.on === best.on && s.at < best.at)))) best = s;
+    });
+    if (!best) return null;
+    return { dim: best.dim, name: BADGES[best.dim][0], line: BADGES[best.dim][1], on: best.on, of: best.of, proof: best.proof,
+      why: badgeWhy(best.dim, best.on, best.of, false), say: badgeWhy(best.dim, best.on, best.of, true),
+      // All five, in the dimensions' order, with the person's own marked: the page shows them side by side.
+      all: DIMENSIONS.map(function (d) { return { dim: d, name: BADGES[d][0], line: BADGES[d][1], mine: d === best.dim }; }) };
+  }
   // How a person works with Claude, by the Anthropic Economic Index's five patterns.
   // "Directive" hands Claude a task to finish with little back and forth: 32% of Claude.ai conversations in November 2025 (January 2026 report),
   // and 43.8% of Claude Code conversations in April 2025 (Anthropic, Claude Code and software development, April 2025).
@@ -2541,7 +2573,7 @@
   }
   function grade(result, answer) {
     var g = result && result.grade;
-    if (!g) return { cards: [], dims: [], todos: [], top: null, best: null };
+    if (!g) return { cards: [], dims: [], todos: [], top: null, best: null, badge: null };
     answer = answer || {};
     var tags = Array.isArray(answer.tags) ? answer.tags : [], session = answer.session && typeof answer.session === 'object' ? answer.session : null;
     var tokens = g.efficiency.usd > 0 && g.model.measured >= 10;
@@ -2561,6 +2593,8 @@
       if (o.why) c.why = o.why;
       if (o.why && o.whyFrom) c.whyFrom = o.whyFrom;
       if (o.kind === 'strength' && o.line) c.good = o.line;
+      // How many ways Claude repeats work for the person, for the badge: on track is not the same as in use.
+      if (o.used !== undefined) c.used = o.used;
       // Where a finding is: the conversations by what was found in them, named on the person's own page and nowhere else.
       if (o.found) c.found = o.found.filter(function (f) { return f.titles && f.titles.length; });
       if (o.kind === 'change' || o.kind === 'look') {
@@ -2750,7 +2784,8 @@
       if (notes >= 3 && kinds.indexOf('meetings') < 0) gap('meetings');
       if (!f.skillsUsed && answer.skills && answer.skills.length) gap('skills');
       var fScore = clamp(100 - 25 * gaps.length), chart = { type: 'tiles', tiles: tiles, unit: kinds.length ? 'Connected: ' + kinds.join(', ') : '' };
-      var F = function (o) { o.score = fScore; o.coverage = 'measured'; card('features', 'Repeat work', 'Repeat work Claude does for you', o); };
+      var F = function (o) { o.score = fScore; o.coverage = 'measured'; o.used = (f.skillsUsed ? 1 : 0) + (f.scheduled ? 1 : 0) + (f.connectors ? 1 : 0);
+        card('features', 'Repeat work', 'Repeat work Claude does for you', o); };
       if (gaps[0] === 'scheduled') {
         F({ kind: 'change', titles: wk.titles, source: src('scheduled'), hero: num(wk.times), label: wk.weekday + 's you asked for “' + wk.shown + '” by hand',
           todo: 'Ask Claude in Cowork to do it every ' + wk.weekday + '.', act: 'Schedule “' + wk.shown + '” to run every ' + wk.weekday + '.',
@@ -2800,16 +2835,18 @@
         { value: String(conn), label: 'Connectors', state: conn ? 'on' : (emails >= 3 ? 'gap' : 'off') },
         { value: String(sk), label: 'Skills', state: sk ? 'on' : 'off' }] };
       var sScore = clamp(100 - 30 * ((session.memory ? 0 : 1) + (!conn && emails >= 3 ? 1 : 0)));
+      // Memory on is no repeat work done for the person; a connector or a skill is.
+      var sUsed = (conn ? 1 : 0) + (sk ? 1 : 0);
       if (!session.memory) {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'change', source: src('memory'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'change', source: src('memory'),
           hero: 'Off', label: 'Memory is off, so every chat starts from zero', chart: sChart,
           todo: 'Turn on memory under Settings. Claude then remembers your work between chats.' });
       } else if (!conn && emails >= 3) {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'change', source: src('connectors'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'change', source: src('connectors'),
           hero: num(emails), label: 'emails written with no mail connector', chart: sChart,
           todo: 'Connect your email under Settings, then Connectors.' });
       } else {
-        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', kind: 'strength', source: src('memory'),
+        card('features', 'Features in reach', 'Claude features turned on', { score: sScore, coverage: 'session', used: sUsed, kind: 'strength', source: src('memory'),
           hero: 'On', label: 'Memory is on, so Claude remembers your work', chart: sChart, line: 'Claude remembers your work.' });
       }
     }
@@ -3001,7 +3038,7 @@
     var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };
     var todos = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
       .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }).slice(0, 3);
-    return { cards: cards, dims: dims, todos: todos, top: top, best: best };
+    return { cards: cards, dims: dims, todos: todos, top: top, best: best, badge: badgeOf(dims) };
   }
 
   // A task or skill's folder name as words: weekly-digest reads "Weekly digest".
@@ -3019,6 +3056,6 @@
     dayKey: dayKey, isTranscript: isTranscript, SKIP_DIRS: SKIP_DIRS, sortLocally: sortLocally, BROAD: BROAD, complexityOf: complexityOf, wanted: wanted, pickFiles: pickFiles,
     newStore: newStore, addListed: addListed, savedChats: savedChats, newSession: newSession, scanFile: scanFile,
     readJob: readJob, scanUsage: scanUsage, finish: finish, phrasesOf: phrasesOf, templateOf: templateOf, clockOf: clockOf, clockWords: clockWords,
-    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, teammateMessage: teammateMessage, taskName: taskName, coveredOf: coveredOf, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS
+    SITE: SITE, dayLevels: dayLevels, squares: squares, figures: figures, moments: moments, wayIn: wayIn, shareText: shareText, taskName: taskName, coveredOf: coveredOf, grade: grade, GRADE_SOURCES: GRADE_SOURCES, PATTERNS: PATTERNS, DIMENSIONS: DIMENSIONS, BADGES: BADGES, badgeOf: badgeOf
   };
 })(typeof self !== 'undefined' ? self : globalThis);

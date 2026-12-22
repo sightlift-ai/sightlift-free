@@ -140,6 +140,8 @@ async function reportOpens(f) {
   if (graded) await f.$eval('.rail [data-tab="explore"]', (b) => b.click());
   return f.textContent('#span');
 }
+// Show your team draws its slides one after another; the last thumbnail in place means all of them are.
+const slidesDrawn = (f) => f.waitForFunction(() => { const a = [...document.querySelectorAll('#slideStrip canvas')]; return a.length > 1 && a.every((c) => c.width === 480); }, null, { timeout: 20000 });
 async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); await f.waitForSelector('#spAdd:not([hidden])'); }
 
 // ---- The start ----
@@ -300,13 +302,12 @@ test('the report has no Ask tab, and every tab opens', async () => {
   assert.deepEqual(await G.locator('.gr-dname').allTextContents(), AREAS);
   assert.equal(await G.locator('.gr-top[aria-expanded="true"]').count(), 0, 'everything starts closed');
   assert.equal(await G.locator('.gr-abody, .gr-cbody, .gr-chart, .gr-pill').count(), 0, 'a closed page has no charts');
-  // Each area has a colour and a pattern of its own, its sticker, and an arc of the ring, dotted where something is to fix (Michael, 2026-12-22).
+  // Each area has a colour and a pattern of its own, and its sticker (Michael, 2026-12-22).
   const looks = await G.locator('.gr-area').evaluateAll((a) => a.map((x) => { const s = getComputedStyle(x); return [s.getPropertyValue('--acc').trim(), s.getPropertyValue('--pat').trim()]; }));
   for (const i of [0, 1]) assert.equal(new Set(looks.map((x) => x[i])).size, 5, 'no two areas look alike');
   assert.equal(await G.locator('.gr-area h3 .gr-stk svg').count(), 5);
-  assert.deepEqual(await G.locator('.gr-ring .seg').evaluateAll((a) => a.map((x) => x.classList.contains('fix'))),
-    await G.locator('.gr-area .gr-state').evaluateAll((a) => a.map((x) => x.classList.contains('change'))), 'the ring says what the bands say');
-  assert.equal(await G.locator('.gr-ring').getAttribute('aria-hidden'), 'true');
+  // The person's badge stands beside the things to do, as one button that says what it opens (Michael, 2026-12-22).
+  assert.equal(await G.locator('.gr-top3 > .gr-badge').getAttribute('aria-label'), 'Your badge is The Strategist. Sets Claude up well, then checks the work. Share your badge.');
   // The line says what the count counts (Michael, 2026-12-21: "1 of 5 spot on" said 1 of 5 what?).
   assert.match(await G.locator('.gr-line').textContent(), /^(All \d areas of how you use Claude are working well\.|\d of \d areas of how you use Claude (is|are) working well\.|Each of the \d areas of how you use Claude has something to try\.)$/, 'one line sums up all five');
   // A pasted key comes before work to automate, and each order has the count behind it.
@@ -450,7 +451,6 @@ test('with nothing to change, the grade\'s tab says to keep going, not to fix', 
   assert.equal(await o.f.isHidden('#gradeNote'), true, 'the line says it once');
   assert.equal(await o.f.locator('#gradeCards .gr-todo').count(), 0, 'nothing to do, so no list');
   assert.deepEqual(await o.f.locator('#gradeCards .gr-state').allTextContents(), Array(5).fill('On track'));
-  assert.equal(await o.f.locator('#gradeCards .gr-ring .seg.fix').count(), 0, 'every arc of the ring is solid');
   clean(o);
   await o.close();
 });
@@ -508,15 +508,134 @@ test('the story plays every screen, and its one thing to change names its source
   assert.ok(!seen.some((s) => /^(What you made most|Shipped)/.test(s)), 'the made and commits screens stay in the report');
   // A change is the person's to act on, not to post.
   await o.f.click('.rail .nav[data-tab="share"]');
-  const names = [];
-  const shown = await o.f.locator('#picker .steplab').textContent();
-  const total = Number(/of (\d+)/.exec(shown)[1]);
-  for (let i = 0; i < total; i++) {
-    names.push(await o.f.locator('#picker .steplab').textContent());
-    if (i < total - 1) await o.f.click('#picker [aria-label="Next"]');
-  }
+  const names = await o.f.locator('#slideStrip button').evaluateAll((a) => a.map((b) => b.getAttribute('aria-label')));
   assert.ok(!names.some((x) => /One thing to change/.test(x)), 'Share offers no change: ' + names.join(', '));
   assert.equal(names.filter((x) => /How you stack up/.test(x)).length, 1, 'Share offers How you stack up once: ' + names.join(', '));
+  clean(o);
+  await o.close();
+});
+
+// The PDF goes to other people, so what the person should change stays out of it, as it stays out of Share.
+// Its pages are pictures, so the test reads what is drawn into them: each screen, or each card where a browser cannot draw the screens.
+test('the badge, the slides and the PDF of the story hold nothing the person should change', async () => {
+  const FIX = /One thing to change|Next up|Start here|to fix|to check|pasted|Reuse|Governance/;
+  const read = async (how, noScreens) => {
+    const o = await example({ downloads: 'accept' });
+    await o.f.evaluate((off) => {
+      window.__drawn = [];
+      window.__badge = [];
+      const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'), fill = CanvasRenderingContext2D.prototype.fillText;
+      Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) {
+        if (off) { src.set.call(this, 'data:image/svg+xml,broken'); return; }
+        const doc = new DOMParser().parseFromString(decodeURIComponent(v.slice(v.indexOf(',') + 1)), 'image/svg+xml');
+        doc.querySelectorAll('style').forEach((e) => e.remove());
+        window.__drawn.push(doc.documentElement.textContent);
+        src.set.call(this, v);
+      } });
+      // A badge is a square. Only the person's own leaves the page, drawn at 2160; the other four each name an area.
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...at) {
+        const { width: w, height: h } = this.canvas;
+        if (w !== h) window.__drawn.push(t); else if (w === 2160) window.__badge.push(t);
+        return fill.call(this, t, ...at);
+      };
+    }, noScreens);
+    await o.f.click('.rail .nav[data-tab="share"]');
+    await slidesDrawn(o.f);
+    const badge = (await o.f.evaluate(() => window.__badge)).join('\n') + '\n' + await o.f.textContent('#badgeWords');
+    assert.match(badge, /The Strategist/, how + ': the badge was read');
+    assert.doesNotMatch(badge, FIX, how + ': something to fix is on the badge');
+    const n = await o.f.locator('#slideStrip button').count();
+    assert.equal(await o.f.textContent('#pdfSub'), `All ${n} slides above, in one PDF.`, how);
+    await o.f.click('#deckPdf');
+    await o.f.waitForFunction(() => window.__saves.length === 1, null, { timeout: 20000 });
+    await o.f.waitForFunction(() => !document.getElementById('pdfStatus').hidden);
+    assert.match(await o.f.textContent('#pdfStatus'), new RegExp(`^Saved as sightlift-free-my-story-with-claude-.*\\.pdf, ${n} pages\\.$`), how + ': a page for each slide shown, and no other');
+    const drawn = (await o.f.evaluate(() => window.__drawn)).join('\n');
+    assert.doesNotMatch(drawn, FIX, how + ': something to fix is on it');
+    assert.match(drawn, /3 of 5 areas of how (you|I) use/, how + ': it still says how many areas work well');
+    for (const area of ['Efficiency', 'Sophistication', 'Adoption']) assert.ok(drawn.includes(area), how + ': ' + area + ' works well, so it is named');
+    return o;
+  };
+  const cards = await read('cards', true);
+  clean(cards);
+  await cards.close();
+  const o = await read('screens', false);
+  // The story on screen still tells the person what to do next.
+  await o.f.click('#railStory');
+  await o.f.waitForSelector('#story:not([hidden])');
+  const said = [];
+  const n = Number(/\/ (\d+)/.exec(await o.f.textContent('#stCount'))[1]);
+  for (let i = 0; i < n; i++) { said.push(await o.f.textContent('#stBody')); if (i < n - 1) await o.f.press('#story', 'ArrowRight'); }
+  assert.ok(said.some((x) => /One thing to change/.test(x)) && /Next up/.test(said[n - 1]), 'the story keeps both');
+  clean(o);
+  await o.close();
+});
+
+// Show your team shares three things: the person's badge, a slide, and the full story (Michael, 2026-12-22).
+test('the badge opens Show your team, where it is a picture to post in front of the other four', async () => {
+  const o = await example({ downloads: 'accept' });
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  await o.f.click('.gr-badge');
+  assert.equal(await o.f.textContent('#ptitle'), 'Show your team');
+  await slidesDrawn(o.f);
+  assert.doesNotMatch(await o.f.textContent('#pane-share'), /skill for|agent for|teammate/i, 'no skill for a teammate here');
+  assert.deepEqual(await o.f.locator('#pane-share h2').allTextContents(), ['Your badge is The Strategist.', 'Share a slide from your story.', 'Share the full story.']);
+  const B = o.f.locator('#badgeTurn .snd-b'), front = () => o.f.locator('#badgeTurn .snd-b[data-off="0"]').getAttribute('aria-label');
+  assert.equal(await B.count(), 5);
+  assert.equal(await front(), 'The Strategist, your badge, in front');
+  assert.equal(await o.f.textContent('#badgeWhy'), 'All 3 of your Sophistication checks are on track.');
+  assert.deepEqual(await B.locator('canvas').evaluateAll((a) => a.map((c) => c.width === c.height && c.width >= 1080)), Array(5).fill(true), 'each is a square big enough to post');
+  // What is copied or saved is what is shown: the picture in front, and the words under it.
+  assert.match(await o.f.textContent('#badgeWords'), /^My badge with Claude: The Strategist\. /);
+  const shown = await o.f.evaluate(() => new Promise((ok) => document.querySelector('.snd-b[data-off="0"] canvas').toBlob((b) => ok(b.size), 'image/png')));
+  await o.f.click('#saveBadge');
+  await o.f.waitForFunction(() => window.__saves.length === 1);
+  const saved = await o.f.evaluate(() => window.__saves[0]);
+  assert.match(saved.filename, /^sightlift-free-my-badge-.+\.png$/);
+  assert.equal(saved.size, shown);
+  await o.f.waitForFunction(() => /^Saved as /.test(document.getElementById('badgeStatus').textContent));
+  // An arrow, an arrow key or a click brings another to the front. It says who it goes to, and only the person's own can leave.
+  const high = await o.f.locator('#shBadge').evaluate((e) => e.offsetHeight);
+  await o.f.click('#badgeTurn .next');
+  assert.equal(await front(), 'The Automator, in front');
+  assert.equal(await o.f.textContent('#badgeH'), 'The Automator');
+  assert.match(await o.f.textContent('#badgeWhy'), /strongest area is Reuse/);
+  assert.equal(await o.f.isVisible('#copyBadge'), false);
+  assert.equal(await o.f.isVisible('#badgeWords'), false);
+  assert.equal(await o.f.locator('#shBadge').evaluate((e) => e.offsetHeight), high, 'what is under the band does not jump');
+  await o.f.press('#badgeTurn .next', 'ArrowRight');
+  assert.equal(await front(), 'The Daily Driver, in front');
+  await o.f.click('#badgeBack');
+  assert.equal(await front(), 'The Strategist, your badge, in front');
+  assert.equal(await o.f.isVisible('#copyBadge'), true);
+  // The slides open on the thank-you one, and each says what of the person's is on it.
+  assert.match(await o.f.getAttribute('#card', 'aria-label'), /thank you/);
+  assert.equal(await o.f.textContent('#slideNote'), 'It shows counts from your history. Nothing you wrote is on it.');
+  await o.f.click('#slidePrev');
+  assert.match(await o.f.textContent('#slideName'), /^In your own words · 3 of 6$/);
+  assert.match(await o.f.textContent('#slideNote'), /quotes words you typed/);
+  await o.f.locator('#slideStrip button').first().click();
+  assert.equal(await o.f.isDisabled('#slidePrev'), true, 'the first slide has none before it');
+  assert.equal(await o.f.locator('#slideStrip [aria-current="true"]').count(), 1);
+  await o.f.click('#saveImage');
+  await o.f.waitForFunction(() => window.__saves.length === 2);
+  assert.match((await o.f.evaluate(() => window.__saves[1])).filename, /^sightlift-free-my-story-.+\.png$/);
+  clean(o);
+  await o.close();
+});
+
+test('a read with no badge shares its slides and its story, with no empty place for one', async () => {
+  const o = await open(dist('web.html'));
+  await o.f.evaluate(() => { const real = SLCount.grade; SLCount.grade = (r, a) => Object.assign(real(r, a), { badge: null }); });
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.equal(await o.f.locator('.gr-badge').count(), 0);
+  assert.equal(await o.f.locator('.gr-top3').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length), 1);
+  await o.f.click('.rail .nav[data-tab="share"]');
+  await slidesDrawn(o.f);
+  assert.equal(await o.f.isVisible('#shBadge'), false);
+  assert.equal(await o.f.isVisible('#shSlides'), true);
   clean(o);
   await o.close();
 });
@@ -744,6 +863,11 @@ test('on a phone the start and the report fit the screen', async () => {
   await o.f.evaluate(() => document.querySelector('.rail [data-tab="explore"]').click());
   await o.f.locator('#work .wk-head').first().click();
   assert.ok(await wide() <= 0, 'What you work on fits, with a topic open');
+  for (const [tab, name] of [['grade', 'How you stack up'], ['share', 'Show your team']]) {
+    await o.f.$eval(`.rail .nav[data-tab="${tab}"]`, (b) => b.click());
+    if (tab === 'share') await slidesDrawn(o.f);
+    assert.ok(await wide() <= 0, name + ' fits');
+  }
   clean(o);
   await o.close();
 });

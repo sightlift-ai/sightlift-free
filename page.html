@@ -16,7 +16,7 @@
    Layout: one column, 720px at most, until the read opens as an app: a bar of four places and the story across the top,
      a drawer under 768px, and Talk to SightLift at the top right of every place. Overview, in one column: one sentence, the days as squares,
      two or three counts, the one skill to save next, what got done, and the topics. Your work, as the app's Data tab draws it,
-     ending in what you delivered; How you stack up; Skills to make; Show your team, what a person can save or pass on, each shown before it is copied.
+     ending in what you delivered; How you stack up, with the person's badge; Skills to make; Show your team, the badge, the slides and the full story, each shown before it is copied.
    Type: Plus Jakarta Sans, embedded; 28px figures, 16px heads, 13.5px rows, as My AI sets them.
    Color: SightLift's warm neutrals with one accent, light and dark from the same tokens. */
 @font-face { font-family: 'Plus Jakarta Sans'; font-style: normal; font-weight: 400 800; font-display: swap;
@@ -854,7 +854,7 @@ tr.pick td { background: var(--track); }
 .fig .v small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .fig .k { font-size: 12.5px; color: var(--muted); }
 .hero-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; }
-.hero .btn, .move .btn, .sharebtns .btn { padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; }
+.hero .btn, .move .btn { padding: 10px 18px; font-size: 14px; font-weight: 600; border-radius: 8px; }
 #heroStatus { margin: 10px 0 0; }
 .ov-gap { position: relative; margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: rgba(255, 255, 255, .7); font-size: 14px; line-height: 1.45; max-width: 760px; }
 .play-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
@@ -877,33 +877,21 @@ tr.pick td { background: var(--track); }
 .move-was { font-size: 15px; line-height: 1.45; margin: 4px 0 12px !important; overflow-wrap: anywhere; }
 .move-was b { font-weight: 600; }
 .move .btns { align-items: center; gap: 10px 18px; margin-top: 14px; }
-/* What a person is about to send is shown whole, never behind a scroll. */
-#shareText { max-height: none; overflow: visible; }
-/* The card: what leaves the page, drawn as it will be seen. */
-.cardwrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; max-width: 760px; }
-.cardwrap canvas { display: block; width: 100%; height: auto; }
-.tchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.tchip { border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font: 600 12px var(--sans); background: var(--panel); color: var(--text); cursor: pointer; }
-.tchip[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
-.tchips .grplabel { margin: 0 4px 0 0; align-self: center; }
-.sharebtns { align-items: center; gap: 10px 18px; margin-top: 14px; }
-.astext-k { margin-top: 18px; }
-.astext { white-space: pre-wrap; font: 13px/1.5 var(--sans); max-width: 760px; margin: 0; }
 /* The choices sit in one row above the card; the chosen one takes the rail's highlight. */
 .segs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .pick { border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; background: var(--panel); color: var(--text); cursor: pointer; font: 600 13px var(--sans); }
 .pick:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 .pick[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; box-shadow: inset 0 0 0 1px var(--accent); }
-.pick:focus-visible, .tchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { .hero { padding: 18px 16px 16px; } .figs { gap: 10px 28px; } .fig .v { font-size: 27px; } }
-.move .sk-status, #shareStatus { margin: 12px 0 0; font-size: 13.5px; font-weight: 600; color: var(--text); }
-.move .sk-status::before, #shareStatus::before { content: '✓ '; color: var(--success); }
-.move .sk-status.plain::before, #shareStatus.plain::before { content: ''; }
+.move .sk-status { margin: 12px 0 0; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.move .sk-status::before { content: '✓ '; color: var(--success); }
+.move .sk-status.plain::before { content: ''; }
 .move > .lnk { display: inline-block; margin-top: 12px; }
 /* A text link keeps its size and takes a finger-sized target. */
-.hero-act .lnk, .move .btns .lnk, .headrow .lnk, .sharebtns .lnk { position: relative; }
-.hero-act .lnk::after, .move .btns .lnk::after, .headrow .lnk::after, .sharebtns .lnk::after { content: ''; position: absolute; inset: -13px -6px; }
-@media (max-width: 767px) { .pick { padding: 12px 14px; } .tchip { padding: 13px 14px; } .hero .btn, .move .btn, .sharebtns .btn { padding: 13px 18px; } }
+.hero-act .lnk, .move .btns .lnk, .headrow .lnk { position: relative; }
+.hero-act .lnk::after, .move .btns .lnk::after, .headrow .lnk::after { content: ''; position: absolute; inset: -13px -6px; }
+@media (max-width: 767px) { .pick { padding: 12px 14px; } .hero .btn, .move .btn { padding: 13px 18px; } }
 /* Wide enough, the opening sets the days beside the words. */
 @media (min-width: 980px) {
   .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 48px; align-items: start; padding: 28px 32px 26px; }
@@ -953,8 +941,9 @@ tr.pick td { background: var(--track); }
 .st-big { white-space: pre-line; }
 .st-dims { --panel: #FFFFFF; --border: transparent; margin-top: 26px; }
 .st-dims .gr-over { padding: 12px; border-radius: 20px; box-shadow: 0 18px 34px -26px rgba(43,39,34,.45); }
-.st-dims .gr-over-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.st-dims .gr-over-t { position: relative; cursor: pointer; transition: transform .15s; }
+.st-dims .gr-over-row { grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); }
+/* The tiles stay pale in the dark theme, so their words stay dark. */
+.st-dims .gr-over-t { color: #2B2722; position: relative; cursor: pointer; transition: transform .15s; }
 .st-dims .gr-over-t:hover, .st-dims .gr-over-t:focus-visible { transform: translateY(-2px); }
 .st-dims .gr-over-t.start { box-shadow: inset 0 0 0 3px #2B2722; }
 .gr-over-tag { position: absolute; top: -11px; right: 10px; padding: 3px 9px; border-radius: 999px; background: #2B2722; color: #FFFFFF; font-size: 11.5px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; }
@@ -1145,7 +1134,6 @@ tr.pick td { background: var(--track); }
   .story, .st-body > *, .st-sq i { transition: none; animation: none !important; opacity: 1; transform: none; }
   .st-hint kbd { animation: none !important; }
 }
-.stepper { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; max-width: 760px; }
 .tk-thanks, .tk-co { position: relative; overflow: hidden; border-radius: 16px; padding: 30px 32px; margin-bottom: 16px; }
 .tk-thanks > *, .tk-co > * { position: relative; }
 .tk-deco { position: absolute !important; border-radius: 50%; pointer-events: none; width: 420px; height: 420px; right: -110px; bottom: -260px; opacity: .1; }
@@ -1217,45 +1205,66 @@ tr.pick td { background: var(--track); }
 .tm-row b { display: block; font-size: 13px; }
 .tm-row span { display: block; font-size: 12px; color: #6B6357; }
 @media (max-width: 900px) { .tk-co { grid-template-columns: minmax(0, 1fr); } .tk-mock { transform: none; } }
-.share-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; }
-/* The PDF's card, drawn like the companies card on Talk to SightLift: a colored ground, a headline, one button,
-   and three of the person's own story pages fanned beside it. */
-.pdf-co { position: relative; overflow: hidden; border-radius: 16px; padding: 30px 32px; margin-bottom: 16px; background: #A8590F; color: #FFFFFF;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
-.pdf-co > * { position: relative; }
-.pdf-co .tk-deco { background: #FFFFFF; right: -120px; bottom: -280px; }
-.pdf-co .tk-k { color: #FCE9D6; }
-.pdf-sub { margin: 0; font-size: 15.5px; color: rgba(255,255,255,.9); max-width: 40ch; }
-.pdf-co .btn { background: #FFFFFF; color: #A8590F; border-color: #FFFFFF; }
-.pdf-co #pdfStatus { color: #FFFFFF; } .pdf-co #pdfStatus::before { color: #FCE9D6; }
-.pdf-pages { position: relative; height: 210px; }
-.pdf-pg { position: absolute; left: 50%; top: 50%; width: 220px; aspect-ratio: 16 / 9; margin: -62px 0 0 -110px; padding: 12px 14px; border-radius: 10px;
-  background: #FBF8F2; color: #2B2722; box-shadow: 0 18px 36px -16px rgba(0,0,0,.55); display: grid; align-content: start; gap: 2px;
-  transform: translateX(calc(var(--i) * 92px)) translateY(calc(var(--i) * var(--i) * 10px)) rotate(calc(var(--i) * 7deg)); transition: transform .35s ease; }
-.pdf-co:hover .pdf-pg { transform: translateX(calc(var(--i) * 104px)) translateY(calc(var(--i) * var(--i) * 10px - 4px)) rotate(calc(var(--i) * 8deg)); }
-.pdf-k { justify-self: start; font-size: 8.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: var(--pt); color: var(--pk); }
-.pdf-pg b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; margin-top: 6px; }
-.pdf-l { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pdf-by { position: absolute; left: 14px; bottom: 9px; font-size: 8px; font-weight: 700; color: #8A8175; }
-.pdf-pg.t1 { --pt: #FDE3C6; --pk: #A8590F; } .pdf-pg.t2 { --pt: #FCD9CF; --pk: #B8432C; } .pdf-pg.t3 { --pt: #DFE5F8; --pk: #4A5BB0; }
-/* The card's own width decides its layout, so the pages never run into the text, whatever the window. */
+/* Show your team: a band for each thing to share, the badge, a slide and the full story (Michael, 2026-12-22).
+   The picture sits at the left as it will be sent, and what to do with it at the right. */
 #pane-share { container-type: inline-size; }
-@container (max-width: 900px) { .pdf-co { grid-template-columns: minmax(0, 1fr); } }
-@container (max-width: 520px) { .pdf-co { padding: 26px 22px; } .pdf-pages { height: 150px; }
-  .pdf-pg, .pdf-co:hover .pdf-pg { width: 142px; margin: -40px 0 0 -71px; padding: 9px 10px;
-    transform: translateX(calc(var(--i) * 68px)) translateY(calc(var(--i) * var(--i) * 8px)) rotate(calc(var(--i) * 6deg)); }
-  .pdf-pg b { font-size: 22px; margin-top: 4px; } .pdf-l { font-size: 10px; } .pdf-k { font-size: 7.5px; } .pdf-by { display: none; } }
-@media (prefers-reduced-motion: reduce) { .pdf-pg { transition: none; } }
-.share-grid > .panel { margin-bottom: 0; }
-#pdfStatus { margin: 12px 0 0; font-size: 13.5px; font-weight: 600; }
-#pdfStatus::before { content: '✓ '; color: var(--success); }
-#pdfStatus.plain::before { content: ''; }
-@media (max-width: 900px) { .share-grid { grid-template-columns: minmax(0, 1fr); } }
-.steplab { flex: 1; text-align: center; font-size: 14px; } .steplab span { color: var(--muted); }
-.stepbtn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border); background: var(--panel); color: var(--text);
-  font: 700 20px/1 var(--sans); cursor: pointer; }
-.stepbtn:disabled { opacity: .35; cursor: default; }
-.stepbtn:not(:disabled):hover { border-color: var(--accent); }
+.snd { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px 40px; align-items: center; margin-bottom: 14px; padding: 28px 32px; border-radius: 20px;
+  background: linear-gradient(100deg, var(--wash) 35%, color-mix(in srgb, var(--acc) 34%, var(--panel))); }
+.snd[hidden] { display: none; }
+.snd::before { content: ""; position: absolute; z-index: -1; top: 0; right: 0; width: 60%; height: 100%; pointer-events: none; opacity: .2; background: var(--acc);
+  --fade: linear-gradient(200deg, #000 0%, transparent 46%); -webkit-mask: var(--pat), var(--fade); mask: var(--pat), var(--fade); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.snd > * { min-width: 0; }
+.snd h2 { margin: 0; font-size: clamp(23px, 2.7vw, 32px); line-height: 1.14; font-weight: 800; letter-spacing: -.022em; text-wrap: balance; }
+.snd-p { margin: 10px 0 0; font-size: 15.5px; line-height: 1.45; font-weight: 600; text-wrap: pretty; }
+#badgeWhy { display: flex; gap: 8px; }
+.snd-p .gi.badge { flex: none; width: 19px; height: 19px; margin-top: 2px; background: #2F9A5C; } .snd-p .gi.badge svg { width: 12px; height: 12px; stroke-width: 3.4; }
+.snd-note { margin: 6px 0 0; font-size: 14px; line-height: 1.45; }
+.snd-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.snd-btns .btn, .snd-alt { padding: 10px 17px; font: 600 14px/1.4 var(--sans); border-radius: 8px; }
+.snd-alt { border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; }
+.snd-alt:hover { border-color: var(--acc); } .snd-alt:disabled { opacity: .5; cursor: default; }
+.snd-btns button:focus-visible, .snd-turn button:focus-visible, .snd-strip button:focus-visible, .snd-arrow:focus-visible { outline: 3px solid var(--deep); outline-offset: 2px; }
+.snd .sk-status { margin: 12px 0 0; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--text); }
+.snd .sk-status::before { content: '✓ '; color: var(--success); } .snd .sk-status.plain::before { content: ''; }
+.snd-arrow { position: absolute; z-index: 5; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 40px; height: 40px; padding: 0 0 2px; border: 1px solid var(--border); border-radius: 50%; background: var(--panel); color: var(--text);
+  font: 700 20px/1 var(--sans); cursor: pointer; box-shadow: 0 8px 18px -10px rgba(43,39,34,.6); }
+.snd-arrow.prev { left: 0; } .snd-arrow.next { right: 0; }
+.snd-arrow:hover { border-color: var(--acc); } .snd-arrow:disabled { opacity: 0; pointer-events: none; }
+/* The five badges: one in front as its picture, two a side behind it, and any one comes to the front. */
+.snd-turn { --s: min(350px, 58cqi); position: relative; display: grid; place-items: center; height: calc(var(--s) + 26px); touch-action: pan-y; }
+.snd-b { position: absolute; width: var(--s); padding: 0; border: 0; border-radius: 18px; background: none; font: inherit; color: inherit; cursor: pointer; transition: transform .4s cubic-bezier(.2,.8,.3,1); }
+.snd-b canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 18px; box-shadow: 0 0 0 3px #FFFFFF, 0 22px 38px -22px rgba(43,39,34,.75); }
+.snd-b[data-off="0"] { z-index: 3; cursor: default; }
+.snd-b[data-off="-1"] { z-index: 2; transform: translateX(-43%) scale(.76) rotate(-4deg); } .snd-b[data-off="1"] { z-index: 2; transform: translateX(43%) scale(.76) rotate(4deg); }
+.snd-b[data-off="-2"] { z-index: 1; transform: translateX(-70%) scale(.56) rotate(-8deg); } .snd-b[data-off="2"] { z-index: 1; transform: translateX(70%) scale(.56) rotate(8deg); }
+.snd-yours { position: absolute; right: -4%; top: 3%; rotate: 8deg; padding: .4em .8em; border: 2px solid #2B2722; border-radius: 999px; background: #FFC94D; color: #2B2722; font-style: normal; font-size: 19px; font-weight: 800; line-height: 1; }
+.snd-b[data-off="0"] .snd-yours { display: none; }
+#badgeDo { display: flex; flex-direction: column; justify-content: center; }
+.snd-words { margin-top: 20px; }
+.snd-words-k { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13.5px; font-weight: 800; }
+.snd-words p { margin: 6px 0 0; padding: 11px 14px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 82%, transparent); font-size: 13.5px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+/* The slides: one large, and all of them in a row under it. */
+.snd-slide { position: relative; }
+.snd-slide canvas { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 3px #FFFFFF, 0 22px 38px -24px rgba(43,39,34,.7); }
+.snd-slide .prev { left: -16px; } .snd-slide .next { right: -16px; }
+.snd-strip { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 9px; margin-top: 15px; }
+.snd-strip button { position: relative; padding: 0; border: 0; border-radius: 8px; background: var(--panel); cursor: pointer; aspect-ratio: 16 / 9; overflow: hidden; box-shadow: 0 0 0 2px #FFFFFF; }
+.snd-strip canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.snd-strip button:hover { box-shadow: 0 0 0 2px var(--acc); }
+.snd-strip button[aria-current="true"] { box-shadow: 0 0 0 3px var(--deep); }
+/* The full story: three of its own pages, fanned like printed slides. */
+.snd-fan { position: relative; height: 178px; }
+.snd-fan canvas { position: absolute; left: 50%; top: 50%; width: 252px; margin: -71px 0 0 -126px; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 2px #FFFFFF, 0 18px 32px -16px rgba(43,39,34,.7);
+  transform: translateX(calc(var(--i) * 118px)) translateY(calc(var(--i) * var(--i) * 10px)) rotate(calc(var(--i) * 6deg)); }
+@container (max-width: 820px) { .snd { grid-template-columns: minmax(0, 1fr); padding: 24px 24px 26px; } .snd-turn { --s: min(350px, 64cqi); } }
+@container (max-width: 520px) {
+  .snd { padding: 18px 16px 20px; gap: 18px; }
+  .snd-strip { gap: 6px; } .snd-strip button { border-radius: 5px; }
+  .snd-slide .prev { left: -10px; } .snd-slide .next { right: -10px; }
+  .snd-btns .btn, .snd-alt { padding: 13px 17px; }
+  .snd-fan { height: 118px; } .snd-fan canvas { width: 164px; margin: -46px 0 0 -82px; transform: translateX(calc(var(--i) * 76px)) translateY(calc(var(--i) * var(--i) * 7px)) rotate(calc(var(--i) * 6deg)); }
+}
+@media (prefers-reduced-motion: reduce) { .snd-b { transition: none; } }
 .pop { position: fixed; inset: 0; z-index: 60; background: rgba(28, 24, 20, .45); display: grid; place-items: center; padding: 20px; }
 .pop[hidden] { display: none; }
 .pop-box { background: var(--panel); color: var(--text); border-radius: 14px; width: min(720px, 100%); max-height: min(80vh, 760px); overflow: auto;
@@ -1460,13 +1469,26 @@ em.free { font-style: normal; }
   background: radial-gradient(color-mix(in srgb, var(--text) 17%, transparent) 1px, transparent 1.4px) 0 0 / 22px 22px;
   -webkit-mask-image: linear-gradient(240deg, #000 10%, transparent 70%); mask-image: linear-gradient(240deg, #000 10%, transparent 70%); }
 .gr-line { grid-column: 1; margin: 0; font-size: clamp(24px, 3.2vw, 40px); line-height: 1.12; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; }
-/* The five areas as a ring: a solid arc is working well, a dotted one has something to fix. The bands below say the same in words. */
-.gr-ring { grid-column: 2; grid-row: 1 / span 2; width: 250px; height: 250px; }
-.gr-line + .gr-ring { grid-row: 1; }
-.gr-ring .core { fill: #FFFFFF; opacity: .75; }
-.gr-ring .seg { fill: none; stroke: var(--acc); stroke-width: 20; stroke-linecap: round; }
-.gr-ring .seg.fix { stroke-width: 9; stroke-dasharray: 2 11; }
-.gr-ring .ic { fill: none; stroke: #2B2722; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* The person's badge, beside the things to do. It opens Show your team, where it becomes a picture to post (Michael, 2026-12-22). */
+.gr-badge { grid-column: 2; grid-row: 1 / span 2; display: grid; justify-items: center; gap: 0; padding: 6px 0; border: 0; border-radius: 20px; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+.gr-line + .gr-badge { grid-row: 1; }
+.gr-top3.solo { grid-template-columns: minmax(0, 1fr); }
+.gr-badge .bdg-art { --s: 196px; }
+.gr-badge-n { display: none; font-size: 18px; line-height: 1.25; font-weight: 800; letter-spacing: -.01em; }
+.gr-badge-l { margin-top: 34px; font-size: 14.5px; line-height: 1.4; font-weight: 600; text-wrap: balance; }
+.gr-badge .gr-badge-go { margin-top: 10px; align-self: auto; }
+.gr-badge:hover .gr-badge-go, .gr-badge:focus-visible .gr-badge-go { border-color: var(--acc); }
+.gr-badge:focus-visible { outline: 2px solid var(--deep); outline-offset: 2px; }
+/* A badge is a sticker cut to the start film's starburst: a white rim, rays from the deep of its tint to the film's sun yellow,
+   and the SightLift mark on paper in the middle. It says its name on a speech bubble, as the film's burst says "Yes, really!". */
+.bdg-art { --s: 44px; position: relative; flex: none; display: block; width: var(--s); height: var(--s); }
+.bdg-art > svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(var(--s) * .04) calc(var(--s) * .04) rgba(43,39,34,.34)); }
+.bdg-rays { transform-origin: 50px 50px; transition: rotate .5s cubic-bezier(.2,.8,.3,1); }
+.gr-badge:hover .bdg-rays, .gr-badge:focus-visible .bdg-rays { rotate: 15deg; }
+.bdg-say { position: absolute; left: 50%; bottom: -9%; translate: -50% 0; rotate: -5deg; white-space: nowrap; font-style: normal; font-size: calc(var(--s) * .1); font-weight: 800; line-height: 1; letter-spacing: -.01em;
+  padding: .44em .85em; border-radius: 999px; background: #FFF8EC; border: calc(var(--s) * .0135) solid #2B2722; color: var(--bkick); }
+.bdg-say svg { position: absolute; right: 15%; top: calc(100% - 1px); width: 1.05em; height: .84em; overflow: visible; }
+@media (prefers-reduced-motion: reduce) { .bdg-rays { transition: none; } .gr-badge:hover .bdg-rays, .gr-badge:focus-visible .bdg-rays { rotate: none; } }
 .gr-do { grid-column: 1; }
 .gr-do-h { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
 .gr-todos { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
@@ -1484,7 +1506,7 @@ em.free { font-style: normal; }
 .gr-act { display: block; font-size: 18px; line-height: 1.35; font-weight: 800; letter-spacing: -.01em; }
 .gr-say { display: block; margin-top: 2px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
 /* The way to the tab where the work gets done, on the row itself: it sits over the row's button, before its arrow. */
-.gr-go { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text);
+.gr-go, .gr-badge-go { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text);
   font: 700 13px/1.4 var(--sans); white-space: nowrap; cursor: pointer; }
 .gr-go:hover, .gr-go:focus-visible { border-color: #2F9E5E; }
 .gr-go svg { width: 15px; height: 15px; fill: none; stroke: #2F9E5E; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1518,7 +1540,14 @@ em.free { font-style: normal; }
 .gr-stack .gr-why { border-left: 0; padding: 10px 12px; border-radius: 10px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 40%, transparent); }
 .gr-stack .gr-why b { color: var(--deep); }
 .gr-stack .gr-check.strength .gr-why b { color: var(--gr-benefit); }
-@media (max-width: 820px) { .gr-top3 { grid-template-columns: minmax(0, 1fr); } .gr-ring { display: none; } }
+/* On a narrow screen the badge is one short row under the line, so the things to do stay in view. */
+@media (max-width: 820px) {
+  .gr-top3 { grid-template-columns: minmax(0, 1fr); }
+  .gr-do { order: 2; }
+  .gr-badge, .gr-line + .gr-badge { grid-column: 1; grid-row: auto; grid-template-columns: 76px minmax(0, 1fr); justify-items: start; align-items: center; gap: 1px 14px; width: 100%; text-align: left; }
+  .gr-badge .bdg-art { --s: 76px; grid-row: 1 / span 3; } .gr-badge .bdg-say { display: none; }
+  .gr-badge-n { display: block; } .gr-badge-l { margin: 0; } .gr-badge .gr-badge-go { margin-top: 6px; }
+}
 @media (max-width: 640px) {
   .gr-top3 { padding: 22px 16px 16px; }
   .gr-line { font-size: 22px; }
@@ -2161,31 +2190,54 @@ em.free { font-style: normal; }
     </div>
 
     <div class="pane" id="pane-share" hidden>
-      <div class="share-grid">
-        <div class="panel">
-          <div class="stepper" id="picker" role="group" aria-label="What to share"></div>
-          <div class="cardwrap" id="cardWrap"><canvas id="card" width="1200" height="630" role="img"></canvas></div>
-          <div class="tchips" id="topicChips" hidden></div>
-          <p class="note" id="cardNote"></p>
-          <div class="btns sharebtns">
-            <button type="button" class="btn" id="copyImage">Copy image</button>
-            <button type="button" class="btn" id="copyText" hidden>Copy message</button>
+      <section class="snd" id="shBadge" aria-labelledby="badgeH" hidden>
+        <div class="snd-turn" id="badgeTurn" role="group" aria-label="The five badges"></div>
+        <div id="badgeDo">
+          <h2 id="badgeH"></h2>
+          <p class="snd-p" id="badgeWhy"></p>
+          <div id="badgeOwn">
+            <div class="snd-btns">
+              <button type="button" class="btn" id="copyBadge">Copy picture</button>
+              <button type="button" class="snd-alt" id="saveBadge">Download</button>
+            </div>
+            <p class="sk-status" id="badgeStatus" role="status" hidden></p>
+            <div class="snd-words">
+              <div class="snd-words-k">Words for your post <button type="button" class="lnk" id="copyWords">Copy</button></div>
+              <p id="badgeWords"></p>
+            </div>
           </div>
-          <p class="sk-status" id="shareStatus" role="status" hidden></p>
-          <div class="grplabel astext-k" id="shareTextK">What it pastes as</div>
-          <pre class="astext" id="shareText"></pre>
+          <div class="snd-btns" id="badgeOther"><button type="button" class="snd-alt" id="badgeBack">Back to your badge</button></div>
         </div>
-      </div>
-      <section class="pdf-co">
-        <i class="tk-deco" aria-hidden="true"></i>
-        <div class="pdf-text">
-          <div class="tk-k">Your whole story</div>
-          <h2 class="tk-h">Get your story as a PDF.</h2>
-          <p class="pdf-sub" id="pdfSub">Every screen of your story, one to a page, ready to save or send.</p>
-          <div class="tk-btns"><button type="button" class="btn" id="deckPdf">Download the PDF</button></div>
+      </section>
+      <section class="snd" id="shSlides" aria-labelledby="slideH">
+        <div>
+          <div class="snd-slide">
+            <button type="button" class="snd-arrow prev" id="slidePrev" aria-label="Previous slide">‹</button>
+            <canvas id="card" width="1280" height="720" role="img"></canvas>
+            <button type="button" class="snd-arrow next" id="slideNext" aria-label="Next slide">›</button>
+          </div>
+          <div class="snd-strip" id="slideStrip" role="group" aria-label="The slides of your story"></div>
+        </div>
+        <div>
+          <h2 id="slideH">Share a slide from your story.</h2>
+          <p class="snd-p" id="slideName" aria-live="polite"></p>
+          <p class="snd-note" id="slideNote"></p>
+          <div class="snd-btns">
+            <button type="button" class="btn" id="copyImage">Copy picture</button>
+            <button type="button" class="snd-alt" id="saveImage">Download</button>
+          </div>
+          <p class="sk-status" id="slideStatus" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="snd" id="shFull" aria-labelledby="fullH">
+        <div class="snd-fan" id="fullFan" aria-hidden="true"></div>
+        <div>
+          <h2 id="fullH">Share the full story.</h2>
+          <p class="snd-p" id="pdfSub"></p>
+          <p class="snd-note" id="pdfNote"></p>
+          <div class="snd-btns"><button type="button" class="btn" id="deckPdf">Download the PDF</button></div>
           <p class="sk-status" id="pdfStatus" role="status" hidden></p>
         </div>
-        <div class="pdf-pages" id="pdfPages" aria-hidden="true"></div>
       </section>
     </div>
 
@@ -2339,8 +2391,6 @@ self.onmessage = async function (ev) {
 
   function show(id) { ['start', 'reading', 'read'].forEach(function (s) { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
   function say(id, text) { $(id).textContent = text || ''; $(id).hidden = !text; }
-  // What the read's share holds, in words: the squares and its counts. A request typed again and again is a count, not its words.
-  function HOLDS() { return 'the days you used AI and ' + (C.figures(result).length === 2 ? 'two' : 'three') + ' counts'; }
   function msg(text) { say($('read').hidden ? 'startMsg' : 'moreMsg', text); }
   function num(n) { return Number(n).toLocaleString('en-US'); }
   function plural(n, one, many) { return num(n) + ' ' + (n === 1 ? one : many); }
@@ -3113,7 +3163,7 @@ self.onmessage = async function (ev) {
     explore: 'Claude sorted your conversations into topics, and it can get some wrong.',
     grade: 'Five dimensions of how you use Claude, each against a published benchmark where there is one.',
     skills: 'How often you did the work is counted from your history. Claude drafts the skills, and it can get them wrong.',
-    share: 'Pictures and text to share. Each says what of yours is on it.',
+    share: 'Your badge and your story, to share. You see each picture in full first, with what of yours is on it.',
     talk: 'How SightLift helps a whole team use AI.'
   };
   // The report opens on its findings, How you stack up, and on What you work on only when there are none (beta feedback, 2026-12-17).
@@ -3158,7 +3208,6 @@ self.onmessage = async function (ev) {
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-tab],[data-go]');
     if (t) {
-      if (t.dataset.card) cardAt = t.dataset.card;
       showTab(t.dataset.tab || t.dataset.go);
       // A link into part of a tab opens the tab there, as What you delivered does inside Your work.
       if (t.dataset.at && $(t.dataset.at)) $(t.dataset.at).scrollIntoView();
@@ -3232,8 +3281,6 @@ self.onmessage = async function (ev) {
     renderReach(r);
     var S = $('strip');
     S.textContent = '';
-    // The opening plays the story again; Share holds every moment a person can pass on (D27).
-    cardAt = '';
     say('heroStatus', '');
     C.figures(r).forEach(function (f, i) {
       var d = el('div', 'fig'), v = el('div', 'v'), n = el('span', null, num(f[0]));
@@ -3627,7 +3674,8 @@ self.onmessage = async function (ev) {
       var S = el('section', 'gr-stack'), T3 = el('div', 'gr-top3');
       T3.appendChild(el('h2', 'gr-line', overLine(g.dims)));
       if (g.todos.length) T3.appendChild(todoList(g.todos));
-      T3.insertAdjacentHTML('beforeend', dimRing(g.dims));
+      if (g.badge) T3.appendChild(badgeButton(g.badge));
+      else T3.classList.add('solo');
       S.appendChild(T3);
       S.appendChild(areaList(g.dims));
       B.appendChild(S);
@@ -3670,16 +3718,93 @@ self.onmessage = async function (ev) {
     K.innerHTML = '<i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + dimLook(name)[1] + '"/></svg></i>';
     return K;
   }
-  // The areas as a ring of arcs, one each in the order of the bands: solid when it is working well, dotted when it has something to fix.
-  // It repeats what the bands say, so a screen reader skips it.
-  function dimRing(dims) {
-    var step = 360 / dims.length, big = step - 18 > 180 ? 1 : 0;
-    var at = function (deg, r) { var a = (deg - 90) * Math.PI / 180; return (125 + r * Math.cos(a)).toFixed(1) + ' ' + (125 + r * Math.sin(a)).toFixed(1); };
-    return '<svg class="gr-ring" viewBox="0 0 250 250" aria-hidden="true"><circle class="core" cx="125" cy="125" r="78"/>' + dims.map(function (d, i) {
-      var from = i * step + 9, to = (i + 1) * step - 9, look = dimLook(d.name);
-      return '<g class="gr-tint ' + look[0] + '"><path class="seg' + (d.fix ? ' fix' : '') + '" d="M' + at(from, 92) + ' A92 92 0 ' + big + ' 1 ' + at(to, 92) + '"/>' +
-        '<g transform="translate(' + at((from + to) / 2, 50) + ') scale(.95) translate(-12 -12)"><path class="ic" d="' + look[1] + '"/></g></g>';
-    }).join('') + '</svg>';
+  // A badge is the start film's starburst, cut out as a sticker with a white rim, and on it the SightLift mark with a heart of the badge's own.
+  // All five share the one shape and the one size, and each wears its dimension's own tint round the film's sun yellow,
+  // so none looks like a level above another (Michael, 2026-12-21).
+  // The burst's points, in a 100 box, as the pitch's "Yes, really!" burst cuts them.
+  var BURST = [50, 0, 58.7, 12, 71.7, 5, 74.3, 19.5, 89.1, 18.8, 85.1, 33.1, 98.7, 38.9, 89, 50, 98.7, 61.1, 85.1, 66.9, 89.1, 81.2, 74.3, 80.5, 71.7, 95, 58.7, 88,
+    50, 100, 41.3, 88, 28.3, 95, 25.7, 80.5, 10.9, 81.2, 14.9, 66.9, 1.3, 61.1, 11, 50, 1.3, 38.9, 14.9, 33.1, 10.9, 18.8, 25.7, 19.5, 28.3, 5, 41.3, 12];
+  function burstPath(r) {
+    var d = '';
+    for (var i = 0; i < BURST.length; i += 2) d += (i ? 'L' : 'M') + (50 + (BURST[i] - 50) / 50 * r).toFixed(2) + ' ' + (50 + (BURST[i + 1] - 50) / 50 * r).toFixed(2);
+    return d + 'Z';
+  }
+  var BADGE_INK = '#2B2722', BADGE_SUN = '#FFC94D', BADGE_PAPER = '#FFF8EC';
+  // The mark is drawn in a 48 box round its middle: a ring with part of it in the accent, a ring inside it and a dot.
+  // Every badge keeps the ring and its accent, and has its own heart: a bolt, a compass star, a loop, a sun, a shield.
+  // Each part is a path with a kind, and the kind says how it is inked.
+  var HEART = (function () {
+    function pt(r, a) { return (24 + r * Math.cos(a * Math.PI / 180)).toFixed(2) + ' ' + (24 + r * Math.sin(a * Math.PI / 180)).toFixed(2); }
+    function arc(r, a0, a1) { return 'M' + pt(r, a0) + 'A' + r + ' ' + r + ' 0 ' + (((a1 - a0 + 360) % 360) > 180 ? 1 : 0) + ' 1 ' + pt(r, a1); }
+    function ring(r) { return 'M' + (24 - r) + ' 24a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z'; }
+    // An arrowhead where an arc of radius r, drawn clockwise, ends at angle a.
+    function head(r, a) {
+      var t = (a + 90) * Math.PI / 180, x = 24 + r * Math.cos(a * Math.PI / 180), y = 24 + r * Math.sin(a * Math.PI / 180), d = '';
+      [-1, 1].forEach(function (side) {
+        var back = t + Math.PI + side * .62;
+        d += 'M' + x.toFixed(2) + ' ' + y.toFixed(2) + 'L' + (x + 6.4 * Math.cos(back)).toFixed(2) + ' ' + (y + 6.4 * Math.sin(back)).toFixed(2);
+      });
+      return d;
+    }
+    var rays = '';
+    for (var i = 0; i < 8; i++) rays += 'M' + pt(9.6, i * 45) + 'L' + pt(12.8, i * 45);
+    return {
+      Efficiency: [['ring', ring(18)], ['arc', arc(18, -90, 150)], ['fill', 'M26.4 13.6L17.6 25.6h5.6l-1.6 8.8 8.8-12h-5.6Z']],
+      Sophistication: [['ring', ring(18)], ['arc', arc(18, -90, 0)], ['in', ring(8.2)],
+        ['fill', 'M24 9.5L26.6 21.4 38.5 24 26.6 26.6 24 38.5 21.4 26.6 9.5 24 21.4 21.4Z'], ['pip', ring(2.3)]],
+      Reuse: [['ring', arc(18, -62, 74) + head(18, 74)], ['arc', arc(18, 118, 254) + head(18, 254)], ['in', ring(8.2)], ['dot', ring(3.2)]],
+      Adoption: [['ring', ring(18)], ['arc', arc(18, 180, 0)], ['thin', rays], ['fill', ring(5.6)]],
+      Governance: [['ring', ring(18)], ['arc', arc(18, -90, 0)], ['fill', 'M24 12.4l8.6 3.2v6.4c0 5.4-3.8 8.8-8.6 10-4.8-1.2-8.6-4.6-8.6-10v-6.4Z'], ['thin', 'M20.4 22.4l2.8 2.8 4.8-5']]
+    };
+  })();
+  // A heart's parts with their ink: what fills each, what lines it and how thick, for the page's drawing and the picture's alike.
+  function heartParts(dim, acc) {
+    return (HEART[dim] || HEART.Sophistication).map(function (q) {
+      var k = q[0];
+      return { d: q[1], fill: k === 'fill' || k === 'dot' ? acc : k === 'pip' ? BADGE_INK : null, line: k === 'arc' ? acc : k === 'dot' || k === 'pip' ? null : BADGE_INK,
+        w: k === 'ring' || k === 'arc' ? 3.4 : k === 'in' ? 2.7 : k === 'thin' ? 2.4 : 1.9 };
+    });
+  }
+  // The story's five tints by name, each as its accent and its deep, as .story.t1 to .story.t5 set them.
+  var BADGE_TONE = { t1: ['#F08A24', '#A8590F'], t2: ['#F0654A', '#B8432C'], t3: ['#8195DE', '#4A5BB0'], t4: ['#3BBFAD', '#23786C'], t5: ['#4BC47D', '#2E7D4F'] };
+  // Each burst sits at its own small tilt, like a sticker put on by hand. The mark on it stays upright.
+  var BADGE_TILT = { Efficiency: -11, Sophistication: 7, Reuse: -6, Adoption: 10, Governance: -9 };
+  // The burst's three rings of rays, the paper disc under the mark, and the mark's size on it, in the 100 box.
+  var BADGE_R = [46, 39.5, 32.5, 26], BADGE_MARK = 1.08;
+  // A badge's colours and tilt, from its dimension: its tint, the deep of its tint for the rim of rays and for its name.
+  function badgeLook(dim) {
+    var look = DIM_LOOK[dim] || ['t3', ''], c = BADGE_TONE[look[0]];
+    return { tone: look[0], acc: c[0], kick: c[1], tilt: BADGE_TILT[dim] || 0 };
+  }
+  // The badge as a drawing, with its name on a speech bubble under it, as "Yes, really!" is said in the film.
+  function badgeArt(dim, name) {
+    var w = el('span', 'bdg-art'), k = badgeLook(dim), at = 50 - 24 * BADGE_MARK;
+    w.setAttribute('aria-hidden', 'true');
+    w.style.setProperty('--bkick', k.kick);
+    // The tilt is the outer group's and the turn on hover is the inner one's, so each turns about the badge's middle.
+    w.innerHTML = '<svg viewBox="0 0 100 100"><g transform="rotate(' + k.tilt + ' 50 50)"><g class="bdg-rays">' +
+      '<path d="' + burstPath(BADGE_R[0]) + '" fill="' + k.kick + '" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>' +
+      '<path d="' + burstPath(BADGE_R[1]) + '" fill="' + k.acc + '"/><path d="' + burstPath(BADGE_R[2]) + '" fill="' + BADGE_SUN + '"/></g></g>' +
+      '<circle cx="50" cy="50" r="' + BADGE_R[3] + '" fill="' + BADGE_PAPER + '"/>' +
+      '<g transform="translate(' + at + ' ' + at + ') scale(' + BADGE_MARK + ')">' + heartParts(dim, k.acc).map(function (q) {
+        return '<path d="' + q.d + '" fill="' + (q.fill || 'none') + '" stroke="' + (q.line || 'none') + '" stroke-width="' + q.w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      }).join('') + '</g></svg>';
+    var say = el('em', 'bdg-say', name);
+    say.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 20 16"><path d="M2.5 0L18 14.5 12.5 0" fill="' + BADGE_PAPER + '" stroke="' + BADGE_INK + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>');
+    w.appendChild(say);
+    return w;
+  }
+  // The person's badge, beside the things to do. The whole of it opens Show your team, with their badge in front.
+  function badgeButton(b) {
+    var B = el('button', 'gr-badge gr-tint ' + badgeLook(b.dim).tone);
+    B.type = 'button';
+    B.setAttribute('aria-label', 'Your badge is ' + b.name + '. ' + b.line + ' Share your badge.');
+    B.appendChild(badgeArt(b.dim, b.name));
+    B.appendChild(el('span', 'gr-badge-n', b.name));
+    B.appendChild(el('span', 'gr-badge-l', b.line));
+    B.appendChild(el('span', 'gr-badge-go', 'Share your badge →'));
+    B.addEventListener('click', function () { badgeAt = ownBadge(); showTab('share'); });
+    return B;
   }
   // How the person stacks up, in plain counts: how many of the five areas are working well, then the one thing to do next.
   // "1 of 5 spot on" left people asking 1 of 5 what, and a verdict read as a grade (Michael, 2026-12-21), so the line names the areas and judges nothing.
@@ -4275,16 +4400,13 @@ self.onmessage = async function (ev) {
     c.appendChild(body);
     return c;
   }
-  // The read's card names a topic only when the person adds it.
-  var shareTopics = [], picked = {}, topicHue = {};
+  var topicHue = {};
   function renderTopics(topics) {
     // A topic's share is of all the conversations mapped, as the story counts it, so the two never disagree.
     var T = $('topicBar'), total = rows.length;
     var top = topics.filter(function (t) { return !isOther(t.label); }).slice(0, 4);
     var most = Math.max.apply(null, top.map(function (t) { return t.rows.length; }).concat([1]));
     T.textContent = '';
-    shareTopics = [];
-    picked = {};
     // The Overview's topics are a small version of Work by topic, in the same colors: a bar of every topic,
     // then one block a topic, which opens its subtopics in place.
     var ST = $('ovStack'), TIP = $('ovTip');
@@ -4335,7 +4457,7 @@ self.onmessage = async function (ev) {
       [].forEach.call(ST.children, function (x, i) { x.classList.toggle('on', x.dataset.label === t.label); });
       drawSubs(t);
     }
-    top.forEach(function (t, i) { if (i < 3) shareTopics.push(t.label); chip(t); });
+    top.forEach(chip);
     function chip(t) {
       var b = el('button', 'ov-t');
       b.dataset.label = t.label;
@@ -5397,7 +5519,7 @@ self.onmessage = async function (ev) {
     byline(c, 44, K.h - 48, K.text, K.accent);
     kfont(c, 500, 24);
     c.fillStyle = K.muted;
-    var tail = C.wayIn(result, card || cardNow()) + ': ';
+    var tail = C.wayIn(result, card) + ': ';
     kfont(c, 800, 30);
     var siteW = c.measureText(SITE).width;
     kfont(c, 500, 28);
@@ -5500,27 +5622,17 @@ self.onmessage = async function (ev) {
     c.fillStyle = tone[2];
     c.fillText(SITE, W - 72 - siteW, Hh - 48);
   }
-  // How you stack up as a picture for LinkedIn: the one line, and the five dimensions as tiles in their state's colour (Michael, 2026-12-18).
-  var ST_COL = { strength: ['#E2F1E7', '#9CCDAF', '#23784A'], change: ['#F9DFDB', '#E6A39A', '#C0392F'], look: ['#F7ECD6', '#E2C48A', '#A86F12'] };
-  function drawBadge(c, x, y, r, kind) {
-    c.fillStyle = (ST_COL[kind] || ST_COL.strength)[2];
-    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#FFFFFF'; c.lineWidth = r * 0.24; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath();
-    if (kind === 'strength') { c.moveTo(x - r * 0.42, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.36); c.lineTo(x + r * 0.45, y - r * 0.32); }
-    else { c.moveTo(x, y - r * 0.45); c.lineTo(x, y + r * 0.1); c.moveTo(x, y + r * 0.42); c.lineTo(x, y + r * 0.44); }
-    c.stroke();
-  }
+  // How you stack up as a picture card, with a tile for each area working well; sharedDims leaves the others out.
   function drawStack(c, card) {
     var dims = card.dims, X = 84, Wd = K.w - 168, gap = 16, tw = (Wd - gap * (dims.length - 1)) / dims.length, ty = 262, th = 214;
     cardFrame(c, (example ? 'Example · ' : '') + 'How I stack up with Claude', card);
     c.fillStyle = K.text;
-    var f = fitText(c, overLine(dims, true), 800, [46, 42, 38, 34], Wd, 2);
+    var f = fitText(c, card.count, 800, [46, 42, 38, 34], Wd, 2);
     f.lines.forEach(function (t, i) { c.fillText(t, X, 172 + i * f.px * 1.15); });
     dims.forEach(function (d, i) {
-      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength', col = ST_COL[kind], x = X + i * (tw + gap);
-      c.fillStyle = col[0]; rrect(c, x, ty, tw, th, 20); c.fill();
-      c.strokeStyle = col[1]; c.lineWidth = 2; c.stroke();
+      var x = X + i * (tw + gap);
+      c.fillStyle = '#E2F1E7'; rrect(c, x, ty, tw, th, 20); c.fill();
+      c.strokeStyle = '#9CCDAF'; c.lineWidth = 2; c.stroke();
       // The dimension's sticker, in the one periwinkle every dimension wears.
       c.fillStyle = '#B7C1EE'; rrect(c, x + 18, ty + 18, 54, 54, 16); c.fill();
       c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.stroke();
@@ -5533,23 +5645,106 @@ self.onmessage = async function (ev) {
       c.fillStyle = K.text;
       var nf = fitText(c, d.name, 800, [26, 23, 20, 18], tw - 36, 1);
       c.fillText(nf.lines[0], x + 18, ty + 112);
-      drawBadge(c, x + 32, ty + 146, 14, kind);
-      if (d.fix || d.look) {
-        c.fillStyle = col[2]; kfont(c, 700, 21);
-        c.fillText(d.fix ? d.fix + ' to fix' : d.look + ' to check', x + 54, ty + 153);
-      }
-      // One bar for each check, in its own state's colour.
+      drawCheck(c, x + 32, ty + 146, 14);
+      // One bar for each check on track.
       var n = d.checks.length, bw = (tw - 36 - 6 * (n - 1)) / Math.max(1, n);
       d.checks.forEach(function (ch, k) {
-        c.fillStyle = ch.kind === 'change' ? '#E07A3A' : ch.kind === 'look' ? '#D9A441' : ch.kind === 'strength' ? '#3E9E66' : '#C9C2B6';
+        c.fillStyle = '#3E9E66';
         rrect(c, x + 18 + k * (bw + 6), ty + th - 30, bw, 8, 4); c.fill();
       });
     });
   }
-  function stackText(card) {
-    return 'How I stack up with Claude: ' + overLine(card.dims, true) + ' ' + card.dims.map(function (d) {
-      return d.name + (d.fix ? ' ' + d.fix + ' to fix' : d.look ? ' ' + d.look + ' to check' : ' ✓');
-    }).join(', ') + '. ' + C.wayIn(result, card) + ': ' + SITE;
+  // A white check on a green dot, at x, y with radius r.
+  function drawCheck(c, x, y, r) {
+    c.fillStyle = '#23784A';
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = r * 0.24; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x - r * 0.42, y + r * 0.02); c.lineTo(x - r * 0.1, y + r * 0.36); c.lineTo(x + r * 0.45, y - r * 0.32); c.stroke();
+  }
+  // ---- The badge as a picture to post: a square, in the badge's own tint ----
+  // It is drawn here, not from the page's styles, so every browser makes the same picture, in light and in dark.
+  function drawBadgeArt(c, dim, cx, cy, size) {
+    var k = badgeLook(dim), out;
+    if (!window.Path2D) return;
+    c.save();
+    c.translate(cx, cy);
+    c.scale(size / 100, size / 100);
+    c.save();
+    c.rotate(k.tilt * Math.PI / 180);
+    c.translate(-50, -50);
+    out = new Path2D(burstPath(BADGE_R[0]));
+    c.shadowColor = 'rgba(43,39,34,.38)'; c.shadowBlur = size * .07; c.shadowOffsetY = size * .045;
+    c.strokeStyle = '#FFFFFF'; c.lineWidth = 3; c.lineJoin = 'round'; c.stroke(out);
+    c.shadowColor = 'transparent';
+    c.fillStyle = k.kick; c.fill(out);
+    c.fillStyle = k.acc; c.fill(new Path2D(burstPath(BADGE_R[1])));
+    c.fillStyle = BADGE_SUN; c.fill(new Path2D(burstPath(BADGE_R[2])));
+    c.restore();
+    c.fillStyle = BADGE_PAPER; c.beginPath(); c.arc(0, 0, BADGE_R[3], 0, Math.PI * 2); c.fill();
+    c.scale(BADGE_MARK, BADGE_MARK);
+    c.translate(-24, -24);
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    heartParts(dim, k.acc).forEach(function (q) {
+      var h = new Path2D(q.d);
+      if (q.fill) { c.fillStyle = q.fill; c.fill(h); }
+      if (q.line) { c.strokeStyle = q.line; c.lineWidth = q.w; c.stroke(h); }
+    });
+    c.restore();
+  }
+  // Confetti round the badge, as x and y from its middle, a width and a turn. Its places are fixed, so the picture is the same each time.
+  var CONFETTI = [[-420, -190, 34, -20], [-352, -262, 24, 35], [-446, -20, 26, 70], [-330, 214, 30, 10], [-430, 128, 22, -40], [352, -250, 32, 25], [440, -150, 24, 60],
+    [408, 16, 28, -15], [446, 150, 34, 40], [330, 232, 24, -30]];
+  function drawBadgePost(cv, a) {
+    var k = a.mine ? 2 : 1, c = cv.getContext('2d'), look = badgeLook(a.dim), W = 1080, cx = 540, cy = 400, i;
+    cv.width = cv.height = W * k;
+    c.scale(k, k);
+    c.fillStyle = look.acc;
+    c.fillRect(0, 0, W, W);
+    // The film's rays, from behind the badge out to the edges.
+    c.fillStyle = 'rgba(255,255,255,.17)';
+    for (i = 0; i < 16; i++) {
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, 1200, (i * 22.5 - 4) * Math.PI / 180, (i * 22.5 + 7.25) * Math.PI / 180); c.fill();
+    }
+    var glow = c.createRadialGradient(cx, cy, 80, cx, cy, 520);
+    glow.addColorStop(0, 'rgba(255,248,236,.85)');
+    glow.addColorStop(1, 'rgba(255,248,236,0)');
+    c.fillStyle = glow;
+    c.fillRect(0, 0, W, W);
+    var cols = ['#FFFFFF', BADGE_SUN, look.kick];
+    CONFETTI.forEach(function (q, n) {
+      c.save();
+      c.translate(cx + q[0], cy + q[1]); c.rotate(q[3] * Math.PI / 180); c.fillStyle = cols[n % 3];
+      if (n % 3 === 1) { c.beginPath(); c.arc(0, 0, q[2] * .36, 0, Math.PI * 2); c.fill(); } else { rrect(c, -q[2] / 2, -q[2] / 4, q[2], q[2] / 2, 5); c.fill(); }
+      c.restore();
+    });
+    drawBadgeArt(c, a.dim, cx, cy, 580);
+    c.textBaseline = 'alphabetic';
+    c.textAlign = 'center';
+    c.fillStyle = BADGE_INK;
+    kfont(c, 800, 34);
+    c.fillText(a.mine ? (example ? 'Example · ' : '') + 'My badge with Claude' : 'One of the five badges', cx, 84);
+    kfont(c, 800, 112);
+    c.fillText(a.name, cx, 800);
+    kfont(c, 600, 39);
+    c.fillText(a.line, cx, 860);
+    // Why it is theirs, from their own counts; on another badge, who it goes to.
+    var why = a.mine ? myBadge.say : 'For people strongest in ' + a.dim;
+    kfont(c, 700, 31);
+    var tick = a.mine ? 48 : 0, pw = c.measureText(why).width + tick + 60;
+    c.fillStyle = BADGE_PAPER;
+    rrect(c, cx - pw / 2, 896, pw, 68, 34); c.fill();
+    if (a.mine) drawCheck(c, cx - pw / 2 + 48, 930, 18);
+    c.fillStyle = BADGE_INK;
+    c.fillText(why, cx + tick / 2, 941);
+    c.textAlign = 'left';
+    byline(c, 56, 1034, BADGE_INK, '#FFFFFF');
+    c.textAlign = 'right';
+    kfont(c, 800, 30);
+    c.fillText(SITE, W - 56, 1034);
+    var sw = c.measureText(SITE).width;
+    kfont(c, 500, 28);
+    c.fillText('Get yours: ', W - 56 - sw, 1034);
+    c.textAlign = 'left';
   }
   function drawCard(c, card) {
     var lead = example ? 'Example · ' : '', r = result;
@@ -5563,177 +5758,258 @@ self.onmessage = async function (ev) {
     } else {
       cardFrame(c, lead + 'My work with AI · ' + shortSpan(), card);
       // The card speaks as the person, as its heading does.
-      var figs = C.figures(r).map(function (f) { return [num(f[0]), f[1].replace('you typed', 'I typed')]; }), mostly = chosen();
-      if (mostly.length) {
-        c.fillStyle = K.muted;
-        kfont(c, 600, 24);
-        c.fillText(wrapLines(c, 'Mostly ' + mostly.join(' · '), K.w - 168, 1)[0], 84, 496);
-      }
+      var figs = C.figures(r).map(function (f) { return [num(f[0]), f[1].replace('you typed', 'I typed')]; });
       if (calWeeks() <= 16) {
         // A short history: larger squares at the left, the figures down the right.
-        drawCal(c, 84, 150, 560, mostly.length ? 296 : 320);
+        drawCal(c, 84, 150, 560, 320);
         figs.forEach(function (f, i) {
           c.fillStyle = K.text;
           kfont(c, 800, 60);
-          c.fillText(f[0], 720, 206 + i * (mostly.length ? 100 : 112));
+          c.fillText(f[0], 720, 206 + i * 112);
           c.fillStyle = K.muted;
           kfont(c, 500, 24);
-          c.fillText(f[1], 720, 240 + i * (mostly.length ? 100 : 112));
+          c.fillText(f[1], 720, 240 + i * 112);
         });
       } else {
-        var calH = drawCal(c, 84, 146, K.w - 168, mostly.length ? 196 : 226);
+        var calH = drawCal(c, 84, 146, K.w - 168, 226);
         drawFigures(c, 84, 146 + calH + 74, K.w - 168, figs);
       }
     }
   }
-  function chosen() { return shareTopics.filter(function (t) { return picked[t]; }); }
-  function forText(card) { return card.kind === 'summary' ? { kind: 'summary', topics: chosen() } : card; }
-
-  var cards = [], cardAt = 'summary', topTopic = null;
-  // A moment keeps its color wherever it is drawn: its screen in the story, its picture, and its card in Share.
+  // ---- Show your team: the badge, a slide, and the full story (Michael, 2026-12-22) ----
+  // Each is drawn in full as it will be sent. What the person should change is on none of them.
+  var myBadge = null, badgeAt = 0, slides = [], slideAt = 0, slideCache = {}, snapBroken = false;
+  // A moment keeps its color wherever it is drawn: its screen in the story and its picture card.
   function toneAt(i) { return [2, 4, 5, 3, 1][i % 5]; }
+  var topTopic = null;
   function momentsNow() { return result ? C.moments(result, answer, { topic: topTopic }) : []; }
+  // Each slide says what of the person's is on it, so they know before they send it.
+  var COUNTS_NOTE = 'It shows counts from your history. Nothing you wrote is on it.';
   var MOMENT_NOTES = {
-    counts: 'This picture shows counts from your history. Nothing you wrote is on it.',
-    topic: 'This picture names the topic Claude gave most of your conversations. Nothing you wrote is on it.',
-    typed: 'This picture quotes the start of a request you typed again and again. Read it before you post it.',
-    claude: 'Claude wrote this from your conversations, with placeholders for names and companies. Read it before you post it.'
+    counts: COUNTS_NOTE,
+    topic: 'It names the topic Claude gave most of your conversations. Nothing you wrote is on it.',
+    typed: 'It quotes the start of a request you typed again and again. Read it before you share it.',
+    claude: 'Claude wrote this from your conversations, with placeholders for names and companies. Read it before you share it.'
   };
-  // Each choice says what of the person's is on it, so they know before they copy.
-  var SENT_NOTE = 'Claude wrote names and companies as placeholders such as [customer]. Check them before you send.';
-  var CARD_NOTES = {
-    phrase: 'This picture quotes a phrase you repeat across conversations. Read it before you post it.',
-    typed: 'This picture quotes the start of a request you typed again and again. Read it before you post it.',
-    skill: SENT_NOTE
-  };
-  var draft = null;
+  function slideNote(s) {
+    var x = s.x || {}, m = s.kind === 'moment' ? s.m : x.card && x.card.kind === 'moment' ? x.card.m : null;
+    if (m) return MOMENT_NOTES[m.from] || COUNTS_NOTE;
+    if (x.id === 'skill') return 'Claude named this skill from your conversations. Read it before you share it.';
+    if (x.id === 'phrases') return 'It quotes words you typed. Read it before you share it.';
+    if (x.list) return 'It shows the titles of some of your conversations. Read it before you share it.';
+    return COUNTS_NOTE;
+  }
+  // The slides are the story's own screens, in its order, and the PDF holds the same ones.
+  // Where a browser cannot draw a screen as a picture, the picture cards stand in: the moments, the days, then the areas working well.
+  function shareSlides() {
+    if (!snapBroken) return sharedStory().map(function (x) { return { id: x.id, name: x.kicker, x: x }; });
+    var out = momentsNow().map(function (m, i) { return { kind: 'moment', id: m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
+    out.push({ kind: 'summary', name: 'Your days with AI' });
+    var dims = C.grade(result, answer).dims, good = workingWell(dims);
+    if (good.length) out.push({ kind: 'stack', name: 'How you stack up', dims: good, count: overLine(dims, true) });
+    return out;
+  }
   function renderShare() {
-    var r = result, sk = skillsOf(answer)[0], ag = sk ? null : agentsOf(answer)[0], d = sk || ag;
-    draft = d ? { d: d, kind: sk ? 'skill' : 'agent' } : null;
-    cards = [];
-    // Share offers the story's own screens, in the story's order, and copies each as it looks there.
-    // Where a browser cannot draw a screen as a picture, the picture cards stand in: the moments, then the days.
+    myBadge = C.grade(result, answer).badge;
+    badgeAt = ownBadge();
+    slides = shareSlides();
     slideCache = {};
-    if (!snapBroken) {
-      (storyOpen ? story : storySlides()).forEach(function (x, i) {
-        if (!x.end && !x.private && !x.stack) cards.push({ kind: 'slide', key: 's:' + i + ':' + (x.id || ''), name: x.kicker, i: i, card: x.card || null, x: x });
-      });
-    } else {
-      cards = momentsNow().map(function (m, i) { return { kind: 'moment', key: 'm:' + m.id, name: m.kicker, m: m, tone: toneAt(i) }; });
-      cards.push({ kind: 'summary', name: 'Your days with AI' });
+    // It opens on the thank-you slide, the one people laughed at (Michael, 2026-12-22).
+    slideAt = 0;
+    slides.forEach(function (s, i) { if (s.id === 'thanks') slideAt = i; });
+    if (!$('pane-share').hidden) drawShare();
+  }
+  function drawShare() {
+    if (!result) return;
+    // The badge and the cards are drawn in the page's own type, so they wait for it.
+    var go = function () { drawBadges(); drawSlides(); };
+    if (document.fonts && document.fonts.load) Promise.all(['800 54px "Plus Jakarta Sans"', '500 24px "Plus Jakarta Sans"'].map(function (f) { return document.fonts.load(f); })).then(go, go);
+    else go();
+  }
+  // A status line under a button: a check when it is done, plain words when it is not.
+  function told(id) { return function (ok, done, otherwise) { $(id).classList.toggle('plain', !ok); say(id, ok ? done : otherwise); }; }
+  function savePicture(cv, what, report) {
+    var name = fileName(what) + '.png';
+    cv.toBlob(function (blob) {
+      if (!blob) { report(false, '', 'Right-click the picture and choose Save image.'); return; }
+      saveFile(blob, name, function (ok, why) { report(ok, 'Saved as ' + name + '.', notSaved(why, 'This page cannot save a file here. Right-click the picture and choose Save image.')); });
+    }, 'image/png');
+  }
+
+  // The five badges: the person's own in front as the picture they post, and any other comes to the front with an arrow, a click or a swipe.
+  // Only their own can be copied or saved, since only that one is counted from their checks.
+  function ownBadge() { var at = 0; if (myBadge) myBadge.all.forEach(function (a, i) { if (a.mine) at = i; }); return at; }
+  function drawBadges() {
+    var T = $('badgeTurn');
+    $('shBadge').hidden = !myBadge;
+    T.textContent = '';
+    if (!myBadge) return;
+    function arrow(cls, text, label, by) {
+      var b = el('button', 'snd-arrow ' + cls, text);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.addEventListener('click', function () { turnBadge(badgeAt + by); });
+      T.appendChild(b);
     }
-    var gd = C.grade(r, answer).dims;
-    if (gd.length) cards.push({ kind: 'stack', key: 'stack', name: 'How you stack up', dims: gd });
-    if (d) cards.push({ kind: 'skill', name: sk ? 'Your skill, for a teammate' : 'Your agent, for a teammate', words: true });
-    drawShare();
+    arrow('prev', '‹', 'Previous badge', -1);
+    myBadge.all.forEach(function (a, i) {
+      var b = el('button', 'snd-b'), cv = el('canvas');
+      b.type = 'button';
+      drawBadgePost(cv, a);
+      b.appendChild(cv);
+      if (a.mine) b.appendChild(el('em', 'snd-yours', 'Yours'));
+      b.addEventListener('click', function () { turnBadge(i); });
+      T.appendChild(b);
+    });
+    arrow('next', '›', 'Next badge', 1);
+    $('badgeWords').textContent = C.shareText(result, { kind: 'badge', badge: myBadge });
+    $('badgeDo').style.minHeight = '';
+    turnBadge(badgeAt);
   }
-  function cardNow() {
-    return cards.filter(function (c) { return (c.key || c.kind) === cardAt; })[0] || cards[0];
+  function turnBadge(i) {
+    var n = myBadge.all.length, own = ownBadge(), D = $('badgeDo'), W = $('badgeWhy');
+    // The band keeps the height it has with the person's own badge, so what is under it does not jump.
+    if (badgeAt === own && !$('badgeOwn').hidden && D.offsetHeight) D.style.minHeight = D.offsetHeight + 'px';
+    badgeAt = (i % n + n) % n;
+    var a = myBadge.all[badgeAt];
+    [].forEach.call($('badgeTurn').querySelectorAll('.snd-b'), function (b, j) {
+      var off = ((j - badgeAt + n + 2) % n) - 2;
+      b.setAttribute('data-off', off);
+      b.setAttribute('aria-label', myBadge.all[j].name + (myBadge.all[j].mine ? ', your badge' : '') + (off ? '' : ', in front'));
+    });
+    $('shBadge').className = 'snd gr-tint ' + badgeLook(a.dim).tone;
+    $('badgeH').textContent = a.mine ? 'Your badge is ' + a.name + '.' : a.name;
+    W.textContent = a.mine ? myBadge.why : 'It goes to people whose strongest area is ' + a.dim + '. No badge ranks above another.';
+    if (a.mine) W.insertBefore(gi('check', 'badge'), W.firstChild);
+    $('badgeOwn').hidden = !a.mine;
+    $('badgeOther').hidden = a.mine;
+    say('badgeStatus', '');
   }
-  // A story screen as a picture, drawn the way Copy draws it in the story, and kept until the read changes.
-  var slideCache = {}, snapBroken = false;
-  function slidePicture(i, done) {
-    var cache = slideCache, key = snapTheme() + ':' + i;
-    if (cache[key]) { done(cache[key]); return; }
-    var open = storyOpen, was = storyAt;
-    if (!open) story = storySlides();
-    var x = story[i];
-    if (!x) { done(null); return; }
-    drawSlide(i);
-    var node = snapNode(x);
-    if (open) drawSlide(was);
-    snapDraw(node, function (cv) { if (cv && cache === slideCache) cache[key] = cv; done(cv); });
-  }
-  function paint() {
-    var card = cardNow(), cv = $('card');
-    if (!card || card.words) return;
-    if (card.kind !== 'slide') { cv.width = 1200; cv.height = 630; drawCard(cv.getContext('2d'), card); return; }
-    // A screen is drawn only while the story is closed, so the story on screen never changes under the person.
-    if (storyOpen) return;
-    $('copyImage').disabled = true;
-    slidePicture(card.i, function (pic) {
-      if (cardNow() !== card) return;
-      $('copyImage').disabled = false;
-      if (pic) { cv.width = pic.width; cv.height = pic.height; cv.getContext('2d').drawImage(pic, 0, 0); return; }
+  $('badgeTurn').addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    turnBadge(badgeAt + (e.key === 'ArrowLeft' ? -1 : 1));
+  });
+  (function () {
+    var from = null;
+    $('badgeTurn').addEventListener('pointerdown', function (e) { from = e.clientX; });
+    $('badgeTurn').addEventListener('pointerup', function (e) {
+      var by = from === null ? 0 : e.clientX - from;
+      from = null;
+      if (Math.abs(by) > 40) turnBadge(badgeAt + (by < 0 ? 1 : -1));
+    });
+  })();
+  function badgePicture() { return $('badgeTurn').querySelectorAll('.snd-b canvas')[ownBadge()]; }
+  $('badgeBack').addEventListener('click', function () { turnBadge(ownBadge()); $('copyBadge').focus(); });
+  $('copyBadge').addEventListener('click', function () { copyImage(badgePicture(), told('badgeStatus'), 'my badge'); });
+  $('saveBadge').addEventListener('click', function () { savePicture(badgePicture(), 'my badge', told('badgeStatus')); });
+  $('copyWords').addEventListener('click', function () {
+    copyOut($('badgeWords').textContent, function (ok) {
+      if (ok) { told('badgeStatus')(true, 'Copied. Paste it with your picture.'); return; }
+      var range = document.createRange(), sel = window.getSelection();
+      range.selectNodeContents($('badgeWords'));
+      sel.removeAllRanges();
+      sel.addRange(range);
+      told('badgeStatus')(false, '', 'Selected below: press Command-C or Ctrl-C.');
+    });
+  });
+
+  // One slide large, and all of them in a row under it. Each is drawn once, the one in front first, and kept until the read changes.
+  function drawSlides() {
+    var R = $('slideStrip'), F = $('fullFan'), n = slides.length, cache = slideCache, own = myBadge ? badgeLook(myBadge.dim).tone : '';
+    // The bands under the badge take two of the story's tints that the badge does not wear.
+    var tones = ['t1', 't4', 't3'].filter(function (t) { return t !== own; });
+    $('shSlides').className = 'snd gr-tint ' + tones[0];
+    $('shFull').className = 'snd gr-tint ' + tones[1];
+    R.textContent = F.textContent = '';
+    R.style.setProperty('--n', Math.min(n, 8));
+    slides.forEach(function (s, i) {
+      var b = el('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', 'Slide ' + (i + 1) + ' of ' + n + ': ' + s.name);
+      b.appendChild(el('canvas'));
+      b.addEventListener('click', function () { slideAt = i; showSlide(); });
+      R.appendChild(b);
+    });
+    // Beside the PDF, the first slide, the one it opens on, and the last.
+    var fan = [0, slideAt || Math.floor(n / 2), n - 1].filter(function (i, k, all) { return all.indexOf(i) === k; });
+    fan.forEach(function (i, k) { var cv = el('canvas'); cv.dataset.i = i; cv.style.setProperty('--i', k - (fan.length - 1) / 2); F.appendChild(cv); });
+    $('pdfSub').textContent = n === 1 ? 'The slide above, as a PDF.' : 'All ' + n + ' slides above, in one PDF.';
+    $('pdfNote').textContent = slides.some(function (s) { return slideNote(s) !== COUNTS_NOTE; }) ? 'Some show words from your conversations. Read them before you share it.' : '';
+    say('pdfStatus', '');
+    showSlide();
+    function small(cv, pic) {
+      if (!cv) return;
+      cv.width = 480;
+      cv.height = Math.round(480 * pic.height / pic.width);
+      var c = cv.getContext('2d');
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(pic, 0, 0, cv.width, cv.height);
+    }
+    var order = [slideAt].concat(slides.map(function (s, i) { return i; }).filter(function (i) { return i !== slideAt; }));
+    slidePictures(order, function (i, pic) {
+      if (cache !== slideCache || !R.children[i]) return;
+      small(R.children[i].firstChild, pic);
+      small(F.querySelector('[data-i="' + i + '"]'), pic);
+      if (i === slideAt) showSlide();
+    }, function (ok) {
+      if (ok || cache !== slideCache) return;
       snapBroken = true;
       renderShare();
     });
   }
-  // A change of light or dark repaints the screen Share shows, in the new theme.
-  function themeChanged() { if (result && !$('pane-share').hidden) paint(); }
-  if (window.matchMedia) {
-    var darkQ = window.matchMedia('(prefers-color-scheme: dark)');
-    if (darkQ.addEventListener) darkQ.addEventListener('change', themeChanged);
+  function showSlide() {
+    var s = slides[slideAt], pic = slideCache[slideAt], cv = $('card');
+    if (!s) return;
+    $('slideName').textContent = s.name + ' · ' + (slideAt + 1) + ' of ' + slides.length;
+    $('slideNote').textContent = slideNote(s);
+    cv.setAttribute('aria-label', s.x ? [s.x.kicker, s.x.hero, s.x.big, s.x.line].filter(Boolean).join('. ') : s.kind === 'stack' ? s.count : C.shareText(result, s));
+    $('slidePrev').disabled = slideAt === 0;
+    $('slideNext').disabled = slideAt === slides.length - 1;
+    [].forEach.call($('slideStrip').children, function (b, i) { b.setAttribute('aria-current', String(i === slideAt)); });
+    say('slideStatus', '');
+    $('copyImage').disabled = $('saveImage').disabled = !pic;
+    if (pic) { cv.width = pic.width; cv.height = pic.height; cv.getContext('2d').drawImage(pic, 0, 0); }
+    else cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
   }
-  if (window.MutationObserver) new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  function drawShare() {
-    var card = cardNow();
-    if (!card || !result) return;
-    var text = card.kind === 'skill' ? teamMessage(draft.d, draft.kind) : card.kind === 'stack' ? stackText(card)
-      : card.kind === 'slide' ? (card.card ? C.shareText(result, forText(card.card)) : [card.x.kicker, card.x.hero, card.x.big, card.x.line].filter(Boolean).join('. '))
-      : C.shareText(result, forText(card));
-    // One card at a time, with arrows, instead of a row of every choice.
-    var at = cards.indexOf(card), P = $('picker');
-    P.textContent = '';
-    var prev = el('button', 'stepbtn', '‹'), next = el('button', 'stepbtn', '›'), lab = el('span', 'steplab');
-    prev.type = next.type = 'button';
-    prev.setAttribute('aria-label', 'Previous');
-    next.setAttribute('aria-label', 'Next');
-    prev.disabled = at <= 0;
-    next.disabled = at >= cards.length - 1;
-    prev.addEventListener('click', function () { var c = cards[at - 1]; cardAt = c.key || c.kind; drawShare(); });
-    next.addEventListener('click', function () { var c = cards[at + 1]; cardAt = c.key || c.kind; drawShare(); });
-    lab.appendChild(el('b', null, card.name));
-    lab.appendChild(el('span', null, ' · ' + (at + 1) + ' of ' + cards.length));
-    P.appendChild(prev);
-    P.appendChild(lab);
-    P.appendChild(next);
-    // A picture is what a person posts; only a skill, which a teammate keeps, goes as text.
-    $('cardWrap').hidden = $('copyImage').hidden = !!card.words;
-    pdfPages();
-    $('copyText').hidden = !card.words;
-    $('shareText').hidden = $('shareTextK').hidden = !card.words;
-    $('card').setAttribute('aria-label', text);
-    $('shareText').textContent = text;
-    $('shareTextK').textContent = card.kind === 'skill' ? 'The message your teammate gets' : 'What it pastes as';
-
-    var sc = card.kind === 'slide' ? card.card : null;
-    $('cardNote').textContent = card.kind === 'slide'
-      ? (sc && sc.kind === 'moment' ? MOMENT_NOTES[sc.m.from]
-        : sc && sc.kind === 'summary' ? 'This picture shows ' + HOLDS() + '. Nothing from your conversations is on it.'
-        : card.x.id === 'skill' ? 'Claude named this skill from your conversations. Read it before you post it.'
-        : card.x.id === 'phrases' ? 'This picture quotes words you typed. Read it before you post it.'
-        : card.x.list ? 'This picture shows the titles of some of your conversations. Read it before you post it.'
-        : MOMENT_NOTES.counts)
-      : card.kind === 'summary' && chosen().length
-      ? 'This card shows ' + HOLDS() + ', with the topics you added. Nothing else from your conversations is on it.'
-      : card.kind === 'summary' ? 'This card shows ' + HOLDS() + '. Nothing from your conversations is on it.'
-      : card.kind === 'moment' ? MOMENT_NOTES[card.m.from]
-      : card.kind === 'stack' ? 'This picture shows how you stack up on five dimensions, from counts in your history. Nothing you wrote is on it.'
-      : CARD_NOTES[card.typed ? 'typed' : card.kind];
-    say('shareStatus', '');
-    var T = $('topicChips');
-    T.textContent = '';
-    T.hidden = true;
-    if (!T.hidden) {
-      T.appendChild(el('span', 'grplabel', 'Add what you use Claude for:'));
-      shareTopics.forEach(function (t) {
-        var b = el('button', 'tchip', t);
-        b.type = 'button';
-        b.setAttribute('aria-pressed', String(!!picked[t]));
-        b.addEventListener('click', function () { picked[t] = !picked[t]; drawShare(); });
-        T.appendChild(b);
-      });
+  $('slidePrev').addEventListener('click', function () { slideAt -= 1; showSlide(); });
+  $('slideNext').addEventListener('click', function () { slideAt += 1; showSlide(); });
+  $('copyImage').addEventListener('click', function () { copyImage($('card'), told('slideStatus')); });
+  $('saveImage').addEventListener('click', function () { savePicture($('card'), 'my story ' + slides[slideAt].name, told('slideStatus')); });
+  // The slides at these places as pictures: each(i, canvas) gets them in that order, then done says whether they could be drawn.
+  // They are always drawn light, so a slide looks the same whoever opens it and matches the badge.
+  function slidePictures(at, each, done) {
+    var cache = slideCache, was = storyAt, open = storyOpen, shown = story, nodes = {};
+    if (snapBroken) {
+      at.forEach(function (i) { each(i, cache[i] || (cache[i] = cardPicture(slides[i]))); });
+      done(true);
+      return;
     }
-    paint();
-    // The card's type is the page's own, so the card is drawn again once the type is ready.
-    if (document.fonts && document.fonts.load) {
-      Promise.all([document.fonts.load('800 54px "Plus Jakarta Sans"'), document.fonts.load('500 24px "Plus Jakarta Sans"')]).then(paint, function () {});
-    }
+    // Every screen is drawn and cloned in one go, so none of them shows on screen.
+    story = slides.map(function (s) { return s.x; });
+    at.forEach(function (i) { if (!cache[i]) { drawSlide(i); nodes[i] = snapNode(story[i]); } });
+    story = shown;
+    if (open) drawSlide(was);
+    (function next(k) {
+      if (k >= at.length) { done(true); return; }
+      var i = at[k];
+      function got(pic) {
+        if (!pic) { done(false); return; }
+        cache[i] = pic;
+        each(i, pic);
+        next(k + 1);
+      }
+      if (cache[i]) got(cache[i]); else snapDraw(nodes[i], got, 'light');
+    })(0);
   }
-  function shared(ok, done, selected) {
-    $('shareStatus').classList.toggle('plain', !ok);
-    say('shareStatus', ok ? done : selected);
+  // A picture card at twice its size, so the type stays sharp when it is zoomed or printed.
+  function cardPicture(card) {
+    var cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = 2 * K.w;
+    cv.height = 2 * K.h;
+    c.scale(2, 2);
+    drawCard(c, card);
+    return cv;
   }
   // The whole story as one PDF, a page a picture, made here from the same pictures Share copies. No library and no network:
   // each picture is a JPEG, and a PDF can hold a JPEG as it is.
@@ -5760,84 +6036,6 @@ self.onmessage = async function (ev) {
     add(t + 'trailer\n<< /Size ' + n + ' /Root 1 0 R >>\nstartxref\n' + start + '\n%%EOF\n');
     return new Blob(parts, { type: 'application/pdf' });
   }
-  // The PDF opens on a title page and closes on what SightLift does for a company.
-  function drawTitle(c) {
-    var W = K.w, Hh = K.h, r = result;
-    c.fillStyle = '#2B2722';
-    c.fillRect(0, 0, W, Hh);
-    c.textBaseline = 'alphabetic';
-    c.textAlign = 'left';
-    c.fillStyle = '#E0892E';
-    kfont(c, 700, 24);
-    c.fillText('SIGHTLIFT FREE FOR CLAUDE', 72, 100);
-    c.fillStyle = '#FBF8F2';
-    kfont(c, 800, 92);
-    c.fillText('My story', 66, 212);
-    c.fillText('with Claude', 66, 306);
-    kfont(c, 500, 30);
-    c.globalAlpha = 0.85;
-    c.fillText(shortSpan() + ' · ' + plural(r.conversations, 'conversation', 'conversations') + ' · ' + plural(r.activeDays, 'day', 'days') + ' with AI', 72, 370);
-    c.globalAlpha = 1;
-    c.save();
-    c.globalAlpha = 0.9;
-    drawCal(c, 72, 404, W - 144, 120);
-    c.restore();
-    byline(c, 72, Hh - 48, '#FBF8F2', '#E0892E');
-  }
-  function drawEnd(c) {
-    var W = K.w, Hh = K.h;
-    c.fillStyle = '#2E6E66';
-    c.fillRect(0, 0, W, Hh);
-    c.save();
-    c.globalAlpha = 0.1;
-    c.fillStyle = '#FFFFFF';
-    c.beginPath();
-    c.arc(W - 90, Hh + 40, 330, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-    c.textBaseline = 'alphabetic';
-    c.textAlign = 'left';
-    c.fillStyle = '#BFE3DA';
-    kfont(c, 700, 24);
-    c.fillText('SIGHTLIFT FOR COMPANIES', 72, 100);
-    c.fillStyle = '#FFFFFF';
-    kfont(c, 800, 52);
-    c.fillText('This was one person.', 66, 172);
-    c.fillText('SightLift does it for your whole team.', 66, 234);
-    var items = ['See how every team really uses AI, task by task.', 'Find what your best people do, and why it works.',
-      'Turn it into skills and agents the whole team uses.', 'Track your agents and measure the outcomes.'];
-    kfont(c, 500, 30);
-    items.forEach(function (t, i) {
-      var yy = 306 + i * 52;
-      c.fillStyle = '#F5B26B';
-      c.beginPath();
-      c.arc(84, yy - 10, 7, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#FFFFFF';
-      c.fillText(t, 108, yy);
-    });
-    byline(c, 72, Hh - 48, '#FFFFFF', '#F5B26B');
-    var go = 'Get a demo: ', site = 'sightlift.ai';
-    kfont(c, 800, 28);
-    var sw = c.measureText(site).width;
-    kfont(c, 500, 26);
-    var gw = c.measureText(go).width;
-    c.fillStyle = '#FFFFFF';
-    c.fillText(go, W - 72 - sw - gw, Hh - 48);
-    kfont(c, 800, 28);
-    c.fillStyle = '#F5B26B';
-    c.fillText(site, W - 72 - sw, Hh - 48);
-  }
-  $('deckPdf').addEventListener('click', function () {
-    var b = $('deckPdf');
-    b.disabled = true;
-    say('pdfStatus', '');
-    storyPdf(function (ok, done, otherwise) {
-      $('pdfStatus').classList.toggle('plain', !ok);
-      say('pdfStatus', ok ? done : otherwise);
-      b.disabled = false;
-    });
-  });
   // A screen of the story as a picture, drawn from the page's own styles, so what is copied looks as the screen does.
   // The buttons stay behind; the address to get one's own takes their place.
   var SNAP = { w: 1280, h: 720, k: 2 };
@@ -5869,12 +6067,13 @@ self.onmessage = async function (ev) {
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   // Draws the cloned screen into a canvas through an SVG image; done(canvas) gets null where the browser will not allow it.
-  function snapDraw(node, done) {
+  // look is light or dark; without it, the picture has the screen's own.
+  function snapDraw(node, done, look) {
     var NS = 'http://www.w3.org/2000/svg', XH = 'http://www.w3.org/1999/xhtml';
     var svg = document.createElementNS(NS, 'svg'), fo = document.createElementNS(NS, 'foreignObject'), st = document.createElementNS(NS, 'style');
     svg.setAttribute('width', SNAP.w);
     svg.setAttribute('height', SNAP.h);
-    svg.setAttribute('data-theme', snapTheme());
+    svg.setAttribute('data-theme', look || snapTheme());
     st.textContent = [].map.call(document.querySelectorAll('style'), function (q) { return q.textContent; }).join('\n') +
       '.snap-root { position: relative; width: ' + SNAP.w + 'px; height: ' + SNAP.h + 'px; overflow: hidden; font: 14px/1.5 var(--sans); color: var(--text); }' +
       '.snap-root .story { position: absolute; }' +
@@ -5912,103 +6111,61 @@ self.onmessage = async function (ev) {
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
     } catch (err) { done(null); }
   }
-  // Each screen of the story, as a picture, but a last screen that only leads to the report; done(canvases) gets null where the screens cannot be drawn.
-  function storyPictures(done) {
-    var was = storyAt, open = storyOpen;
-    if (!open || !story.length) story = storySlides();
-    var nodes = [];
-    // Every screen is drawn and cloned in one go, so none of them shows on screen.
-    story.forEach(function (x, i) { if (x.end && !x.stack) return; drawSlide(i); nodes.push(snapNode(x)); });
-    if (open) drawSlide(was);
-    var out = [];
-    (function next(i) {
-      if (i >= nodes.length) { done(out); return; }
-      snapDraw(nodes[i], function (cv) { if (!cv) { done(null); return; } out.push(cv); next(i + 1); });
-    })(0);
-  }
-  // Beside the PDF button, three pages of the person's own story, fanned like printed slides.
-  function pdfPages() {
-    var P = $('pdfPages'), r = result, total = rows.length || 1;
-    var tp = countBy(rows.filter(function (x) { return x.topic && !isOther(x.topic); }), 'topic')[0];
-    var pages = [['Your work with AI', num(r.conversations), 'conversations', 't3'],
-      tp ? ['Your top topic', pct(tp[1], total) + '%', lowerLabel(tp[0]), 't2'] : null,
-      ['Your days with AI', num(r.activeDays), r.activeDays === 1 ? 'day with Claude' : 'days with Claude', 't1']].filter(Boolean);
-    P.textContent = '';
-    pages.forEach(function (pg, i) {
-      var d = el('div', 'pdf-pg ' + pg[3]);
-      d.style.setProperty('--i', i - (pages.length - 1) / 2);
-      d.appendChild(el('span', 'pdf-k', pg[0]));
-      d.appendChild(el('b', null, pg[1]));
-      d.appendChild(el('span', 'pdf-l', pg[2]));
-      var bl = el('span', 'pdf-by');
-      bl.textContent = 'by SightLift';
-      d.appendChild(bl);
-      P.appendChild(d);
+  // The areas working well, with nothing on them to fix or to check.
+  function workingWell(dims) {
+    return dims.filter(function (d) { return !d.fix; }).map(function (d) {
+      return Object.assign({}, d, { look: 0, checks: d.checks.filter(function (c) { return c.kind === 'strength'; }) });
     });
   }
-  // The story as one PDF: each screen as it looks, one to a page.
-  // Where a browser will not draw the screens, the picture cards stand in, with a title page and a closing page.
+  // The story as other people get it, in Show your team and the PDF. What the person should change is theirs to act on, so its screen stays behind,
+  // and How you stack up shows only the areas working well, or stays behind too when none is. The skill's screen drops the line that points to the report.
+  function sharedStory() {
+    return storySlides().map(function (x) {
+      if (x.private || (x.end && !x.stack)) return null;
+      if (x.id === 'skill') return Object.assign({}, x, { line: '' });
+      if (!x.stack) return x;
+      var good = workingWell(x.dims);
+      return good.length ? Object.assign({}, x, { line: '', next: '', dims: good }) : null;
+    }).filter(Boolean);
+  }
+  // The full story as one PDF: the slides Show your team shows, one to a page.
   // report(ok, done, otherwise) says what happened.
-  function storyPdf(told) {
-    var pdfName = fileName('my story with claude') + '.pdf';
-    function saved(imgs, W, H) {
-      saveFile(pdfOf(imgs, W, H), pdfName, function (ok, why) {
-        told(ok, 'Saved as ' + pdfName + ', ' + plural(imgs.length, 'page', 'pages') + '.', notSaved(why, 'This page cannot save a file here. Open it in your browser to save the PDF.'));
-      });
-    }
-    function jpeg(cv) {
-      return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .9); })
-        .then(function (bl) { return bl.arrayBuffer(); })
-        .then(function (ab) { return { bytes: new Uint8Array(ab), w: cv.width, h: cv.height }; });
-    }
-    storyPictures(function (cvs) {
-      if (!cvs) { snapBroken = true; renderShare(); cardPdf(told, saved); return; }
-      Promise.all(cvs.map(jpeg)).then(function (imgs) { saved(imgs, 720, 405); },
-        function () { told(false, '', 'The PDF could not be made here. Copy the pictures one at a time instead.'); });
+  function storyPdf(report) {
+    var name = fileName('my story with claude') + '.pdf', pics = [];
+    slidePictures(slides.map(function (s, i) { return i; }), function (i, pic) { pics.push(pic); }, function (ok) {
+      if (!ok) { snapBroken = true; renderShare(); storyPdf(report); return; }
+      Promise.all(pics.map(function (cv) {
+        return new Promise(function (got) { cv.toBlob(got, 'image/jpeg', .9); })
+          .then(function (bl) { return bl.arrayBuffer(); })
+          .then(function (ab) { return { bytes: new Uint8Array(ab), w: cv.width, h: cv.height }; });
+      })).then(function (imgs) {
+        saveFile(pdfOf(imgs, 720, 720 * imgs[0].h / imgs[0].w), name, function (saved, why) {
+          report(saved, 'Saved as ' + name + ', ' + plural(imgs.length, 'page', 'pages') + '.', notSaved(why, 'This page cannot save a file here. Open it in your browser to save the PDF.'));
+        });
+      }, function () { report(false, '', 'The PDF could not be made here. Copy the slides one at a time instead.'); });
     });
   }
-  function cardPdf(told, saved) {
-    var pics = cards.filter(function (c) { return !c.words; });
-    // Each page is drawn at twice the card's size, so the type stays sharp when the PDF is zoomed or printed.
-    var pages = [drawTitle].concat(pics.map(function (c) { return function (ctx) { drawCard(ctx, c); }; })).concat([drawEnd]);
-    Promise.all(pages.map(function (draw) {
-      var cv = document.createElement('canvas'), ctx = cv.getContext('2d');
-      cv.width = 2400; cv.height = 1260;
-      ctx.scale(2, 2);
-      draw(ctx);
-      return new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .9); })
-        .then(function (bl) { return bl.arrayBuffer(); })
-        .then(function (ab) { return { bytes: new Uint8Array(ab), w: 2400, h: 1260 }; });
-    })).then(function (imgs) { saved(imgs, 720, 378); },
-      function () { told(false, '', 'The PDF could not be made here. Copy the pictures one at a time instead.'); });
-  }
-  $('copyText').addEventListener('click', function () {
-    var kind = cardNow().kind, where = kind === 'skill' ? 'a message to a teammate' : 'your team channel';
-    copyOut($('shareText').textContent, function (ok) {
-      if (ok) { shared(true, 'Copied. Paste it in ' + where + '.'); return; }
-      var range = document.createRange(), sel = window.getSelection();
-      range.selectNodeContents($('shareText'));
-      sel.removeAllRanges();
-      sel.addRange(range);
-      shared(false, '', 'Selected below: press Command-C or Ctrl-C, then paste it in ' + where + '.');
-    });
+  $('deckPdf').addEventListener('click', function () {
+    var b = $('deckPdf');
+    b.disabled = true;
+    say('pdfStatus', '');
+    storyPdf(function (ok, done, otherwise) { told('pdfStatus')(ok, done, otherwise); b.disabled = false; });
   });
-  $('copyImage').addEventListener('click', function () { copyImage($('card'), shared); });
-  // Copies a card's picture, or saves it where a page may not copy an image. report(ok, done, otherwise) says what happened.
-  function copyImage(cv, report) {
-    var shared = report;
+  // Copies a picture, or saves it where a page may not copy an image. report(ok, done, otherwise) says what happened.
+  function copyImage(cv, report, what) {
     function save(blob) {
       // A page that may not copy an image saves it instead: through Claude's save in its viewer, else as a download.
-      saveFile(blob, 'my-work-with-ai.png', function (ok, why) {
-        if (ok) shared(true, 'Saved as my-work-with-ai.png. Post it with ' + SITE + ', so people can click through. If no file appeared, right-click the card and choose Copy image.');
-        else shared(false, '', notSaved(why, 'This page cannot copy the picture here. Right-click the card and choose Copy image.'));
+      var name = (what ? fileName(what) : 'my-work-with-ai') + '.png';
+      saveFile(blob, name, function (ok, why) {
+        report(ok, 'Saved as ' + name + '. Post it with ' + SITE + ', so people can click through. If no file appeared, right-click the picture and choose Copy image.',
+          notSaved(why, 'This page cannot copy the picture here. Right-click the picture and choose Copy image.'));
       });
     }
     cv.toBlob(function (blob) {
-      if (!blob) { shared(false, '', 'Right-click the card and choose Copy image.'); return; }
+      if (!blob) { report(false, '', 'Right-click the picture and choose Copy image.'); return; }
       if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
         navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () {
-          shared(true, 'Copied. Paste it in Slack or Teams.');
+          report(true, what ? 'Copied. Paste it into your post.' : 'Copied. Paste it in Slack or Teams.');
         }, function () { save(blob); });
       } else save(blob);
     }, 'image/png');
@@ -6236,6 +6393,8 @@ self.onmessage = async function (ev) {
     // The five tiles from How you stack up. A click on one opens the report on How you stack up, where each area says how to do more (Michael, 2026-12-21).
     if (x.dims) {
       var SD = el('div', 'st-dims'), OV = dimOverview(x.dims);
+      // As many columns as tiles, so a read with fewer areas leaves no empty space.
+      SD.style.setProperty('--n', x.dims.length);
       [].forEach.call(OV.querySelectorAll('.gr-over-t'), function (b, q) {
         if (x.dims[q]) b.setAttribute('aria-label', 'See how to do more in ' + x.dims[q].name + ', in your report');
       });
@@ -7075,10 +7234,6 @@ self.onmessage = async function (ev) {
         steps: list(ag.steps).map(function (x) { return str(x, 160); }).filter(Boolean).slice(0, 6),
         success: list(ag.success).map(function (x) { return str(x, 120); }).filter(Boolean).slice(0, 3) };
     }).filter(Boolean);
-  }
-  // The same skill, as a message a teammate can use without running anything.
-  function teamMessage(d, kind) {
-    return C.teammateMessage({ name: d.name, say: d.say, desc: d.desc, body: d.body, tools: d.tools, retyped: d.re ? d.re.conversations : 0, from: d.from.length }, kind);
   }
   // A skill's or an agent's copy carries everything a Claude needs to build it with the person, in any conversation:
   // what it takes over, the conversations it came from, its steps, its checks, its risks, then the file itself,

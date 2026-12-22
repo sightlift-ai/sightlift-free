@@ -476,28 +476,6 @@ test('a card leaves as text that ends with the way in, and squares that show day
   assert.equal(C.shareText(r, { kind: 'summary', topics: ['Sales calls', 'Company docs'] }).split('\n')[9], 'Mostly: Sales calls · Company docs');
 });
 
-test('a skill goes to a teammate as a note, with the steps first and the way in last', () => {
-  const msg = C.teammateMessage({ name: 'weekly-update', say: 'weekly update', retyped: 6, desc: 'Use when the person asks for the weekly update.',
-    body: '1. Write the update.\n2. Keep it short.\n' }, 'skill');
-  assert.deepEqual(msg.split('\n'), [
-    'A Claude skill for you: “weekly update.”',
-    'To keep it, paste this whole message into Claude and say “save this skill.”',
-    'My own Claude found it in a request I typed 6 times.',
-    '',
-    '1. Write the update.',
-    '2. Keep it short.',
-    '',
-    'Name it weekly-update. Use when the person asks for the weekly update.',
-    '',
-    'Find what you retype: sightlift.ai/free']);
-  const agent = C.teammateMessage({ name: 'bug-fix-pr', from: 3, tools: ['Read', 'Bash'], body: 'Fix it.' }, 'agent').split('\n');
-  assert.equal(agent[0], 'A Claude agent for you: bug-fix-pr.');
-  assert.equal(agent[1], 'To build it, paste this whole message into Claude and say “build this agent.” Claude Code saves it as an agent; elsewhere, Claude saves it as a skill.');
-  assert.equal(agent[2], 'My own Claude drafted it from 3 conversations of mine.');
-  assert.deepEqual(agent.slice(3), ['', 'Fix it.', '', 'Name it bug-fix-pr.', 'Tools: Read, Bash', '', 'See what your Claude drafts for you: sightlift.ai/free']);
-});
-
-
 test('the story counts how a person writes to Claude, never the words, and leaves out a moment with a label', () => {
   // Local times, so the hour is the person's own.
   const at = (d, h, m) => new Date(2026, 10, d, h, m).toISOString();
@@ -1210,4 +1188,128 @@ test('each automation says what to check: a stop, a folder the person left, or i
   assert.match(by['Inventory check'][1].say, /\d+% of what your automations spent, on Opus 5\.5/);
   assert.deepEqual(by['Old digest'].map((c) => c.kind), ['stopped']);
   assert.deepEqual(by['Inbox sort'], [], 'a cheap automation where the person still works has nothing to check, Opus or not');
+});
+
+// The badge: one of five, one for each dimension, counted from How you stack up (2026-12-21).
+const example = createRequire(import.meta.url)('./sample.json');
+// A person starts at a different minute each day; the same minute every day is a clock.
+const ownTime = (n) => new Date(NOW - n * 864e5 - ((n * 37) % 11) * 6 * 60e3).toISOString();
+const ASKS = ['draft the board memo', 'fix the export bug', 'plan the launch week', 'write to the customer about the delay',
+  'tidy the hiring plan', 'review the pricing page', 'sum up the standup'];
+// A dozen quick asks in one week, each answered by one model, with whatever else each conversation did.
+const dozen = (model, usage, more = () => []) => C.finish(storeOf(Array.from({ length: 12 }, (_, i) => session('k' + i,
+  [human(ASKS[i % ASKS.length] + ' for item ' + i, ownTime(i % 3))].concat(more(i), [reply('msg_k' + i, model, usage, ownTime(i % 3))])))), NOW);
+// Made-up checks, for the rule alone.
+const chk = (id, kind, o = {}) => ({ id, kind, coverage: 'measured', title: id, hero: { value: '1', label: 'of one' }, ...o });
+const LEVEL = /\b(level|tier|rank|stage|step|beginner|novice|starter|junior|senior|advanced|expert|master|pro|elite|top|bronze|silver|gold|platinum)\b|\d/i;
+
+test('the example history shows a badge: a name, one line, and why it is the person\'s, from their own checks', () => {
+  const g = C.grade(example.read, example.claude), b = g.badge;
+  assert.equal(b.name, 'The Strategist');
+  assert.equal(b.line, 'Sets Claude up well, then checks the work.');
+  assert.equal(b.why, 'All 3 of your Sophistication checks are on track.');
+  assert.equal(b.say, 'All 3 of my Sophistication checks are on track.');
+  // The why is a count of the dimension's own checks, and the proof names them.
+  const on = g.dims.find((d) => d.name === 'Sophistication').checks.filter((c) => c.kind === 'strength');
+  assert.equal(on.length, 3);
+  assert.deepEqual(b.proof, on.map((c) => ({ title: c.title, value: c.hero.value, label: c.hero.label })));
+  assert.deepEqual(b.proof.map((p) => p.value + ' ' + p.label), ['6 of 8 coding sessions ran a test', '4 of 5 big tasks started with a clear ask', '14% one-shot orders, against 32% on Claude.ai']);
+  // All five sit side by side in the dimensions' order, and one of them is the person's.
+  assert.deepEqual(b.all.map((x) => x.dim), C.DIMENSIONS);
+  assert.deepEqual(b.all.filter((x) => x.mine).map((x) => x.name), ['The Strategist']);
+  // The same read gets the same badge every run, and Claude's answer is not needed for one.
+  assert.deepEqual(C.grade(example.read, example.claude).badge, b);
+  assert.equal(C.grade(example.read, null).badge.name, 'The Daily Driver');
+  assert.equal(C.grade(null, null).badge, null);
+});
+
+test('the five badges each have a name and one line, and none is a level above another', () => {
+  assert.deepEqual(Object.keys(C.BADGES).sort(), C.DIMENSIONS.slice().sort());
+  const names = C.DIMENSIONS.map((d) => C.BADGES[d][0]), said = C.DIMENSIONS.map((d) => C.BADGES[d][1]);
+  assert.deepEqual(names, ['The Optimizer', 'The Strategist', 'The Automator', 'The Daily Driver', 'The Guardian']);
+  assert.equal(new Set(said).size, 5);
+  names.concat(said).forEach((t) => assert.doesNotMatch(t, LEVEL, t));
+  // One line each: a sentence about what the person does well, short enough for a tile.
+  said.forEach((t) => { assert.match(t, /^[A-Z][^.!?]+\.$/, t); assert.ok(t.length <= 48, t); });
+});
+
+test('each of the five badges is reached from a history that earns it, and a history with nothing on track gets none', () => {
+  const badge = (r, answer) => { const b = C.grade(r, answer).badge; return b && [b.name, b.why]; };
+  // Quick asks on a small model: every Efficiency check is on track.
+  const lean = dozen('claude-sonnet-5-5', { input_tokens: 2000, output_tokens: 300 });
+  assert.deepEqual(badge(lean, { tags: [] }), ['The Optimizer', 'All 3 of your Efficiency checks are on track.']);
+  // Big tasks, each worked through with Claude step by step.
+  const g = gradeRead();
+  assert.deepEqual(badge(g, { tags: g.titles.map((t, i) => ({ n: i + 1, complexity: 'Complex', output: 'Code', pattern: 'Task iteration' })) }),
+    ['The Strategist', 'Both of your Sophistication checks are on track.']);
+  // A skill does part of the work: Reuse is on track with something in use, and stands first among the dimensions level with it.
+  const skilled = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'Skill', { skill: 'weekly-report' }, ownTime(i % 3))]);
+  assert.deepEqual(badge(skilled, { tags: [] }), ['The Automator', 'Both of your Reuse checks are on track.']);
+  // A connector in use counts for Reuse too. Where it only reads, Governance has a third check on track and stands higher.
+  const wired = dozen('claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, (i) => [call('t' + i, 'mcp__claude_ai_Gmail__search_threads', {}, ownTime(i % 3))]);
+  assert.equal(C.grade(wired, { tags: [] }).dims.find((d) => d.name === 'Reuse').checks[0].used, 1);
+  assert.deepEqual(badge(wired, { tags: [] }), ['The Guardian', 'All 3 of your Governance checks are on track.']);
+  // A conversation every workday for two months, and four kinds of work made.
+  const workdays = Array.from({ length: 60 }, (_, i) => i).filter((i) => ![0, 6].includes(new Date(NOW - i * 864e5).getDay()));
+  const daily = C.finish(storeOf(workdays.map((i) => session('w' + i, [human(ASKS[i % ASKS.length] + ' for item ' + i, ownTime(i)),
+    reply('msg_w' + i, 'claude-opus-5-5', { input_tokens: 200000, output_tokens: 10 }, ownTime(i))]))), NOW);
+  const kinds = { tags: daily.titles.map((t, i) => ({ n: i + 1, complexity: 'Simple', output: ['Email', 'Memo / report', 'Plan / strategy', 'Code'][i % 4], pattern: 'Directive' })) };
+  assert.deepEqual(badge(daily, kinds), ['The Daily Driver', 'All 3 of your Adoption checks are on track.']);
+  // No key sent and no risky action, and nothing else that stands higher.
+  assert.deepEqual(badge(g, { tags: [] }), ['The Guardian', 'Both of your Governance checks are on track.']);
+  // Reuse was on track there too, with nothing in use: nothing found to repeat is no Automator.
+  const reuse = C.grade(g, { tags: [] }).dims.find((d) => d.name === 'Reuse');
+  assert.deepEqual(reuse.checks.map((c) => [c.id, c.kind]), [['features', 'strength'], ['retyped', 'strength']]);
+  assert.equal(reuse.checks[0].used, 0);
+  // Two old conversations: the one check on track is Reuse with nothing in use, so there is no badge to wear.
+  const few = C.grade(C.finish(storeOf([session('f1', [human('an ask', OLD)]), session('f2', [human('another ask', OLD)])]), NOW), { tags: [] });
+  assert.deepEqual(few.cards.filter((c) => c.kind === 'strength').map((c) => [c.id, c.used]), [['features', 0]]);
+  assert.equal(few.badge, null);
+});
+
+test('a badge goes to the dimension with the most checks on track less the checks to fix, and level dimensions go in one fixed order', () => {
+  const name = (dims) => { const b = C.badgeOf(dims); return b && b.name; };
+  const on = (id, o) => chk(id, 'strength', o), fix = (id, o) => chk(id, 'change', o);
+  // Two on track and none to fix stands above two on track and one to fix.
+  assert.equal(name([{ name: 'Efficiency', checks: [on('model'), on('efficiency'), fix('current')] }, { name: 'Adoption', checks: [on('adoption'), on('trend')] }]), 'The Daily Driver');
+  // Level on that count, the one with more checks on track stands first, wherever it sits in the order.
+  const twoOfThree = C.badgeOf([{ name: 'Governance', checks: [on('sensitive')] }, { name: 'Adoption', checks: [on('adoption'), on('trend'), fix('range')] }]);
+  assert.equal(twoOfThree.name, 'The Daily Driver');
+  assert.equal(twoOfThree.why, '2 of your 3 Adoption checks are on track.');
+  assert.equal(C.badgeOf([{ name: 'Governance', checks: [on('sensitive'), fix('risky'), fix('governance')] }]).why, '1 of your 3 Governance checks is on track.');
+  // A check with nothing to judge, or one to look at, is neither on track nor to fix.
+  assert.equal(C.badgeOf([{ name: 'Efficiency', checks: [on('model'), chk('current', 'look'), chk('efficiency', 'none')] }]).why, 'Your Efficiency check is on track.');
+  // All level: the order is Reuse, Sophistication, Governance, Efficiency, Adoption, whatever order the dimensions come in.
+  const level = [{ name: 'Adoption', checks: [on('adoption')] }, { name: 'Efficiency', checks: [on('model')] }, { name: 'Governance', checks: [on('sensitive')] },
+    { name: 'Sophistication', checks: [on('habits')] }, { name: 'Reuse', checks: [on('features', { used: 1 })] }];
+  const order = [];
+  for (let left = level; left.length; left = left.filter((d) => C.BADGES[d.name][0] !== order[order.length - 1])) order.push(name(left));
+  assert.deepEqual(order, ['The Automator', 'The Strategist', 'The Guardian', 'The Optimizer', 'The Daily Driver']);
+  assert.equal(name(level.slice().reverse()), 'The Automator');
+  // The Automator needs a skill, a task or a connector in use, not only nothing to fix.
+  const idle = [{ name: 'Reuse', checks: [on('features', { used: 0 }), on('retyped')] }];
+  assert.equal(C.badgeOf(idle), null);
+  assert.equal(name(idle.concat([{ name: 'Adoption', checks: [on('adoption'), fix('trend')] }])), 'The Daily Driver');
+  assert.equal(name([{ name: 'Reuse', checks: [on('retyped')] }]), null);
+  // Nothing on track anywhere: no badge, never a consolation one.
+  assert.equal(C.badgeOf([{ name: 'Efficiency', checks: [fix('model'), fix('current')] }, { name: 'Adoption', checks: [chk('adoption', 'none')] }]), null);
+  assert.equal(C.badgeOf([]), null);
+});
+
+test('a badge leaves as its name, its line and its count, and Claude\'s own words still cannot label the person', () => {
+  const b = C.grade(example.read, example.claude).badge;
+  assert.deepEqual(C.shareText(example.read, { kind: 'badge', badge: b }).split('\n'), [
+    'My badge with Claude: The Strategist. Sets Claude up well, then checks the work. All 3 of my Sophistication checks are on track.',
+    'Get yours: sightlift.ai/free', 'Paste one sentence into Claude. Your data never leaves Claude.']);
+  assert.equal(C.wayIn({ retyped: [{ shown: 'x', conversations: 6 }] }, { kind: 'badge', badge: b }), 'Get yours');
+  // The badge is counted. A moment Claude wrote that hands out a badge, a type or a rank is still left out.
+  const kept = { kicker: 'A moment', big: 'Twelve drafts of one memo', line: 'Then it went out.', say: 'Twelve drafts of one memo.' };
+  ['You earned the Strategist badge', 'Your archetype is the planner', 'You are a power user', 'A new title for you: the closer', 'You rank high for planning'].forEach((big) => {
+    const told = { kicker: 'A moment', big, line: 'From your history.', say: 'From my history.' };
+    const m = C.moments(example.read, { moments: [told, kept] }, null).filter((x) => x.from === 'claude');
+    assert.deepEqual(m.map((x) => x.big), ['Twelve drafts of one memo'], big);
+  });
+  // Said in the person's voice it is left out too.
+  const mine = { kicker: 'A moment', big: 'Twelve drafts', line: '', say: 'Claude gave me the Strategist badge.' };
+  assert.deepEqual(C.moments(example.read, { moments: [mine] }, null).filter((x) => x.from === 'claude'), []);
 });
