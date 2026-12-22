@@ -303,3 +303,24 @@ Every row to make is tagged Skill or Agent, and a count is said in words, "You t
 It is one closed row with the skills that ran, the scheduled tasks, the saved skills with no runs, and the requests the person still types though a skill does them.
 It opens by itself when there is no skill to make, under a line that says what makes one appear.
 The tab has no sales pitch among the skills (Michael, 2026-12-18) and no link for a teammate (Michael, 2026-12-17).
+The strip for SightLift comes after the last of them (Michael, 2026-12-22).
+
+## The strips for SightLift
+
+Each of the four tabs has one strip that says what SightLift does with that tab's idea for a whole team (Michael, 2026-12-22).
+This takes the place of the rule of 2026-12-18, which kept the pitch to four places in the report.
+The story and the start have no strip, and asking for a call stays with Talk to SightLift.
+
+| Tab | The strip comes after | What it builds on |
+|---|---|---|
+| How you stack up | the Reuse band, or the last band when there is no Reuse band | work the person repeats |
+| What you work on | the topics | the person's biggest topic |
+| Skills to make | the skills to make, or the skills they have when there is none to make | skills that run in one person's Claude |
+| Show your team | the full story | the person's badge |
+
+- The first sentence is the person's own, from their read (`teamCta` in page.html). It says less when the read holds less, and it never says something is wrong that the read does not show.
+- The second says what SightLift does for a team. The site's product pages must already say it, so a change to those pages is a reason to read these again. No numbers and no customers.
+- Each links to sightlift.ai/for-companies with `src=work-with-ai` and nothing else. The link never carries a topic, a count or a badge.
+- A strip sits outside every panel, share band and slide, so nothing a person copies or saves from Show your team has it.
+- Its picture is an `img` in the page, never a background in the styles: each slide is drawn with a copy of the styles, so a background would go into every one.
+- The headline is two lines at most, down to a 360px phone.
