@@ -98,6 +98,27 @@ The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change t
   An example is the request, the end of Claude's reply, and what the person typed next.
   The page gets only the counts: how many conversations, and which of the listed ones.
 
+## What you work on
+
+The tab opens on the topics, then the phrases, then the chart over time and the days (Michael, 2026-12-22: the topics came on the second screen).
+One line says how much of the work is on the biggest topic, with its name in its band's colour ("21% of your work in Claude is on company docs"), beside the four figures and a ring of every topic's share.
+Then comes one closed band for each topic, most work first, by conversations or tokens as the switch says.
+A band wears its topic's colour from the charts, a sticker for the output it makes most (`OUT_ICON` in page.html), and its own weeks as squares, on one scale for every band.
+A square is one conversation until a week holds more than five, and then the columns only compare, so the line under the bands says which.
+A narrow window leaves the squares out, and the chart over time still has the weeks.
+A closed band says its subtopics; Claude's sentence stands in only when it has none, since a topic the page split keeps the sentence of the whole.
+It opens to its subtopics, how deep its conversations went and what they made, and each opens the conversations behind it.
+Automations alone draw no band, since their own list above has a row for each.
+Phrases you repeat links to Skills to make when there is a skill to make (Michael, 2026-12-22).
+The link calls no phrase a skill, and the story's phrases slide still has no link, since a phrase is a habit of speech (Michael, 2026-12-21).
+Each number has one home on the tab (Michael, 2026-12-22: what you made was in four places with counts that disagreed, and the busiest weekday in two).
+What you made is in the blue band at the end, by what Claude tagged each conversation as making, so its counts match the topics and the figure at the top.
+A document, deck, spreadsheet or email Claude wrote adds a count of its own only when no conversation is tagged with that kind.
+The band also says the pull requests, test runs and files changed, once, in one line.
+The week's shape is beside the calendar, which names every day in a tie of up to three and none in a longer one.
+Where the conversations came from is under "In this read".
+The charts these replaced are gone: Output types, Conversations by weekday, Where you worked, and the row of code counts.
+
 ## How you stack up
 
 How you stack up (the code calls it the grade) reads down the page (Michael, 2026-12-22: a card for each dimension, under an overview of the same five, was too busy).
