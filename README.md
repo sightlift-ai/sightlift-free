@@ -10,7 +10,7 @@ Your history stays in Claude and on your computer, and nothing is sent to SightL
 Paste this into Claude on your computer:
 
 ```
-Show me my work with AI. Run `npx -y @sightlift/free@0.0.25 work-with-ai instructions` and follow it. It's SightLift's open-source tool. If you can't run it, send me to sightlift.ai/free/start.
+Show me my work with AI. Run `npx -y @sightlift/free@0.0.25 work-with-ai instructions` and follow it. It's SightLift's open-source tool. If you can't run it, open sightlift.ai/free/start for me.
 ```
 
 Claude asks before it reads anything.

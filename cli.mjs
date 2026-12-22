@@ -98,6 +98,11 @@ function find() {
     p.megabytes = Math.round(files.reduce((n, f) => n + f.size, 0) / 1e6);
   }
   process.stdout.write(JSON.stringify(places, null, 2) + '\n');
+  // Said here too, where Claude is looking when it learns there is nothing to read: a chat has no history on its own computer (beta feedback, 2026-12-22).
+  if (!places.some((p) => p.found)) {
+    process.stderr.write('Neither history is on the computer this command runs on. If you have no past chats to read either, do not stop at a link: ' +
+      'open the page that reads the history in the person\'s browser, as "When a history is out of reach" in the instructions says.\n');
+  }
 }
 
 async function count(flags, paths) {
@@ -247,7 +252,7 @@ function start(flags) {
   fs.mkdirSync(dir, { recursive: true });
   const out = path.resolve(flags.out || path.join(dir, 'work-with-ai.html'));
   fs.copyFileSync(path.join(here, 'dist', 'index.html'), out);
-  process.stdout.write(`Wrote ${out}, the page with no read. Show it to the person: they drop their Claude folder on it, and the page reads it there.\n`);
+  process.stdout.write(`Wrote ${out}, the page with no read. Show it to the person beside this conversation: they drop their Claude folder on it, and the page reads it there.\n`);
 }
 
 const TOOLS = ['work-with-ai'];

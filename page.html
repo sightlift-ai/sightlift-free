@@ -121,7 +121,6 @@ code { font: 12.5px var(--mono); background: var(--panel-2); border-radius: 4px;
 .sh-vt { position: relative; z-index: 1; display: inline-flex; gap: 10px; align-items: baseline; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
 .sh-vt span { font-size: 14px; font-weight: 700; color: #6B6357; font-variant-numeric: tabular-nums; }
 .sh-vid.playing .sh-vplay { display: none; }
-.sh-vid.soon .sh-vplay { cursor: default; } .sh-vid.soon .sh-vbtn { opacity: .55; }
 @media (max-width: 560px) { .sh-vbtn { width: 64px; height: 64px; } .sh-vbtn::before { inset: -6px; } .sh-vbtn svg { width: 24px; height: 24px; margin-left: 4px; }
   .sh-vplay { gap: 10px; } .sh-vt { font-size: 14.5px; } }
 /* The start's ground: soft blobs in the homepage's Map, Lift, and Outcomes colors, behind everything. */
@@ -238,6 +237,10 @@ html:has(#start:not([hidden])) { overflow-x: clip; }
 .choice:hover, .choice:focus-visible { border-color: var(--accent); transform: translateY(-3px) rotate(-.5deg); box-shadow: var(--shadow); outline: none; }
 .choice b { font-size: 16px; font-weight: 800; margin-top: 10px; white-space: nowrap; }
 .choice .ch-sub { white-space: nowrap; }
+/* Claude's side panel is about this wide, and at full size "I mostly use Claude Code" ran past its card there.
+   Letters run a little wider on some computers, so a name that still does not fit takes a second line. */
+@media (min-width: 701px) and (max-width: 840px) { .choices { gap: 10px; } .choices .choice { padding-inline: 12px; } .choices .choice b { font-size: 14px; white-space: normal; } }
+#elsewhere a { color: var(--accent); }
 .choice .ch-go { margin-top: auto; } .choice .ch-sub { margin-bottom: 14px; }
 .choice:nth-child(1) .ch-ico { background: #FDEEDF; } .choice:nth-child(2) .ch-ico { background: #E7F4EC; } .choice:nth-child(3) .ch-ico { background: #EEF0FA; }
 .choice:nth-child(2) .ch-ico svg { stroke: #23784A; } .choice:nth-child(3) .ch-ico svg { stroke: #4A5BB0; }
@@ -2430,19 +2433,11 @@ self.onmessage = async function (ev) {
     });
   }
 
-  // The start's video, when the build put one in this page: it waits for a click, then plays with its controls and sound.
+  // The start's video, where the build names one, which is on sightlift.ai: it waits for a click, then plays with its controls and sound.
   // A video the viewer cannot play hides the frame, so the start never shows a broken box.
   (function () {
     var V = @VIDEO@, box = $('shVid');
-    if (!box) return;
-    // Until the film is built in, its frame holds the place, so the start is laid out as it will be.
-    if (!V || !V.src) {
-      box.hidden = false;
-      box.classList.add('soon');
-      $('shVplay').disabled = true;
-      $('shVplay').querySelector('.sh-vt b').textContent = 'The video is coming soon';
-      return;
-    }
+    if (!box || !V) return;
     var v = $('shVideo'), b = $('shVplay');
     v.src = V.src;
     box.hidden = false;
