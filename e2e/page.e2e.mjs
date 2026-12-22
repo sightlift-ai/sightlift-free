@@ -693,6 +693,18 @@ test('each tab has one strip for SightLift, in its own words, with a link that c
   await o.close();
 });
 
+test('a topic named for a product or a company keeps its capital inside a sentence, and any other loses it', async () => {
+  for (const [label, said] of [['SightLift Free', 'SightLift Free'], ['LinkedIn posts', 'LinkedIn posts'], ['Slack updates', 'Slack updates'], ['Claude setup', 'Claude setup'],
+    ['CRM notes', 'CRM notes'], ['Sales emails', 'sales emails']]) {
+    const o = await open(dist('web.html').replaceAll('"label":"Company docs"', JSON.stringify({ label }).slice(1, -1)));
+    await o.f.click('#example');
+    await reportOpens(o.f);
+    assert.match(await o.f.textContent('#ctaWork p'), new RegExp('^Your biggest topic is ' + said + '\\.'));
+    clean(o);
+    await o.close();
+  }
+});
+
 test('the strips for SightLift say only what the read backs, on one with nothing to fix and one with little history', async () => {
   // Nothing to fix, then no Reuse band and no badge.
   for (const [drop, grade, share] of [[false, 'Claude already does some of your repeat work.', 'You earned The Strategist badge.'],
