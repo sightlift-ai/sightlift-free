@@ -82,6 +82,8 @@ It holds the conversations behind the work the person repeats in full, and a lin
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
 Do not show the person the JSON.
 Read nothing of the history beyond what `ask-claude.txt` holds, and the conversations it asks you to read with your tool for past chats.
+For its `"connect"` part, you may look a tool up in Claude's own directory of connectors, by the tool's name alone, with nothing from the history in the search.
+Connect nothing yourself, and show no card that offers to: the page names the tool and links its page in Claude, and the person decides there.
 
 ## 5. Show the page
 

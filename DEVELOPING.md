@@ -10,6 +10,8 @@ It needs Node 18 or later and no packages.
 | File | What it is |
 |---|---|
 | `count.js` | The reading and counting, run by the command line under Node and by the page in a Web Worker |
+| `connectors.js` | The connectors a read can suggest, one row each, built from Claude's directory. Never edited by hand |
+| `connectors.mjs` | Builds `connectors.js` again. Every npm release runs it (see "The connector list") |
 | `cli.mjs` | The command line |
 | `page.html` | The page, with `@COUNT@`, `@JAKARTA@`, `@SAMPLE@`, and `@READ@` where the build and the command line fill it in |
 | `sample.json` | A read of a made-up history, which the page with no read in it shows as an example |
@@ -36,6 +38,20 @@ npm run e2e
 
 A change to the page's flows gets a browser test that drives the flow the way a person does.
 The site's `/free/start` policy is copied into `e2e/page.e2e.mjs`, so a change to it in sightlift-ai/sightlift-site changes it there too.
+
+## The connector list
+
+Every npm release builds `connectors.js` again from Claude's own directory, before the package is built (Michael, 2026-12-22).
+`publish.yml` runs `node connectors.mjs` and then `node build.mjs`, and a test checks that order, so no release ships an old list.
+The script makes one request, to `claude.com/marketplace/plugins`, whose page holds every entry as data.
+It stops the release, and writes nothing, when the page cannot be read or changes shape, when under 400 connectors come back or under 80% of the last list, or when more than 3 of the products in `OWN_SIGNS` are gone.
+`npm run connectors` does the same by hand. A local build and the pull request tests use the committed list and stay offline.
+The published list is newer than the tagged commit's, so commit a fresh one now and then, or the 80% check compares against an old count.
+
+Each row is a connector's name, its maker's website, and its id in the directory.
+The 33 products people use most have a sign of their own in `OWN_SIGNS` (`count.js`): the address of a signed-in page, and for Shopify and Mailchimp the columns of an export.
+Every other connector goes by its maker's website and one general rule (`ownPage`).
+A retired connector, one whose maker's website many makers share, and a maker with several and none named for the site are left out.
 
 ## What it counts
 
@@ -130,16 +146,22 @@ The things to do are `grade`'s `todos`: the changes, then the things to check, e
 A change in Governance comes first, since a pasted key or lost work can't wait, then the rest in the order below.
 The story's last screen names the same first thing.
 A step done on another tab links there: `next.go` names the tab, and saving a skill opens Skills to make (Michael, 2026-12-22).
-A band names its dimension, says in a line what it asks, and says how many of its checks to fix or to check, or "On track".
+A band names its dimension, says in a line what it asks, and says how many next steps or things to check it has, or "On track".
+The page says "2 next steps", never "2 to fix" (Michael, 2026-12-22): it reads as help, and it still fits a serious one, such as a pasted key.
+On the story's last screen and in the picture people share, a next step is a soft orange with an arrow.
+Red with a "!" is kept for the two that can't wait: a secret or an ID sent to Claude, and a risky action in Claude Code (`dimKind` in `page.html`).
 It opens to what good looks like in that area (`DIM_GOALS`) beside what the person does well already, then its checks, three at most, each a title and its number as a phrase (`say`): "6 of 8 coding sessions ran a test".
 One check in an area opens at a time, and everything starts closed.
-An open check has one big number and what it counts, a plain-English line on what the check counts and why it matters (`WHAT`), one simple chart, how the number compares (`why`, headed "Benchmark"), a plain "Do this" step when something should change, and the page it is judged by, which opens in a new tab (count.js, `grade` and `GRADE_SOURCES`).
+An open check has one big number and what it counts, a plain-English line on what the check counts and why it matters (`WHAT`), one simple chart, how the number compares (`why`, headed "Benchmark"), a plain "Do this" step when something should change, and one link, which opens in a new tab (count.js, `grade` and `GRADE_SOURCES`).
+A check that asks for something links the place to do it, such as Claude's connectors page, or the help page that says how; any other check links the page it is judged by.
+Never link a launch announcement: it goes out of date and does not help anyone do the step (Michael, 2026-12-22).
+The addresses inside Claude are the ones its help center names, so check them against it when Claude's menus change.
 It cites a published figure where one exists, and says so where none does, then gives the person's own counts:
 - one-shot orders: 32% of Claude.ai conversations (Anthropic Economic Index, January 2026) and 44% of Claude Code ones (Anthropic, April 2025), and long-tenure users delegate less and succeed slightly more (March 2026 report);
 - workdays: Gallup, August 2026, 16% of US employees use AI daily and 32% a few times a week or more;
 - tool calls turned down: people approve 97% of Claude Code's permission prompts (Anthropic, August 2026);
 - the rest cite what Claude Code's cost, best-practices and security guides or Anthropic's model guide say, with no typical share.
-Gallup is the one source that is not an Anthropic page, and `build.mjs` allows it by name.
+Gallup and Harmonic Security are the two sources that are not Anthropic pages, and `build.mjs` allows them by name.
 The five dimensions are also tiles, on the story's last screen, where the tile's colour says how the area stands and every sticker is one periwinkle.
 Behind it is a grade the page never shows: each check gets a score from 0 to 100, and the scores only order the checks, the biggest change first.
 A check with no score comes after the others.
@@ -193,8 +215,18 @@ Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a 
 - **Keeping current** shows the last 30 days' replies by model, against Anthropic's deprecations page (read 2026-12-17), and counts the conversations with prompting habits Claude Code's best practices say are no longer needed: rules in capitals, "think hard", and "keep going until done".
   Only which conversations hold a habit is kept, never the words.
 - **Working habits** compares the person's share of one-shot orders, Claude's "Directive" pattern tag, with the 32% across Claude.ai (Anthropic Economic Index, January 2026 report, November 2025 data), or with the 44% on Claude Code (Anthropic, April 2025) when the read is mostly Claude Code, counts coding sessions that never ran a test, and long sessions that opened with under 8 words.
-- **Repeat work** (Reuse) shows the skills, scheduled tasks and connectors the history used, and the kinds of connector (email, calendar, meetings, chat, CRM, docs, from the tool names).
+- **Repeat work** (Reuse) shows the skills, scheduled tasks and connectors the history used, and the kinds of connector (email, calendar, meetings, chat, CRM, store, docs, from the tool names).
   It names the one that would take over work done by hand, in this order: a request typed on the same weekday 3 times or more, emails written with no email connector, meeting notes with no meeting-notes connector, or no skills in use.
+  A connector that is connected and never called is no gap.
+- **Tools to connect** (Reuse) names the tool the person brings to Claude by hand most, with up to three more in its chart, and links its page in Claude, where they add it themselves (Michael, 2026-12-22).
+  A tool counts from the person's own account: a link to a signed-in page of it, typed, pasted or opened by Claude in a browser, or an export of its records pasted in.
+  A mention never counts, nor a link anyone can be sent, such as a Zoom link to join: people often mention a tool they do not use, or open a link someone else sent.
+  It needs 3 conversations on 2 days, one of them in the last 60, and only the tool's name and which conversations are kept, never the link or the export.
+  A tool that is connected, waiting for a sign-in, or already called is never suggested: the app records each session's connectors (`mcp_instructions_delta` and `deferred_tools_delta`).
+  Those names go to Claude in `ask-claude.txt`, and the `page` step takes them out of the page.
+  Claude then says whether each tool is the person's (`connect` in its answer), what it could do in it, and whether the directory still lists it, and may add up to two it finds there itself.
+  With no answer from Claude, as on a page that reads a dropped folder, the count stands.
+  It is never the story's change and Share never names it, and it says nothing about what a connector can change, since the person decides that in Claude.
 - **Setup for big work** (Sophistication), in Claude Code with 5 big coding tasks or 5 web changes, counts big coding tasks started in plan mode and web page changes Claude opened in a browser.
   It is a change when 4 in 5 big coding tasks had no plan, or most web changes went unchecked.
   Plan mode is Claude's plan-mode exit tool, or `"permissionMode":"plan"` when it is in a line's first 1,024 bytes, which it is in about two lines of three.
@@ -215,13 +247,13 @@ Where a browser will not draw a screen (`snapBroken`), picture cards drawn on a 
   It is a change at one secret file, or two sessions with a command that can lose work; the step for a secret file is a `Read(./.env)` deny rule (Claude Code, settings).
 - **Sensitive work** (Governance) counts the conversations Claude tagged Legal, HR, Finance, Health or Customer data, the high-risk areas of Anthropic's Usage Policy, once 10 carry the tag.
   It is something to check, never a change or the story's: the step is to check the company's AI policy covers the work, and that a qualified person reviews advice before it reaches anyone, as the Usage Policy asks.
-- **Governance** lists the connectors Claude used, up to 20, each with its conversations and a bar of its reads and the calls that changed something (a tool whose name starts with send, create, update, delete and the like).
-  The person marks nothing (Michael, 2026-12-21): the card counts the changes, and when some landed where other people see them, in email, chat, the calendar or the CRM, it is something to check, with the step to set those connectors to ask first.
+- **Governance** lists the connectors Claude used, up to 20, each with its conversations and a bar of its reads and the calls that changed something (the first word in a tool's name that says so, whether it is written create-product, notion-create-pages or createJiraIssue).
+  The person marks nothing (Michael, 2026-12-21): the card counts the changes, and when some landed where other people see them, in email, chat, the calendar, the CRM or a store, it is something to check, with the step to set those connectors to ask first.
   A connector is named by its own name, or by the product its tools match when the app names it by an id; two installs of one product are one connector, and the app's own servers (the browser, the workspace, dispatch and the like) are none.
   With no change where others see it, it is a strength; it is never the story's change.
 Hooks are not counted: the hook records in a history are mostly the desktop app's own, not ones the person set up.
 
-The build lets the page link those Anthropic pages, and only those, each opened by a click and carrying nothing from the read.
+The build lets the page link those pages (`GRADE_SOURCES`) and a connector's page in Claude, and only those, each opened by a click and carrying nothing from the read.
 
 ## Skills to make
 

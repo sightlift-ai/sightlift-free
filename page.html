@@ -1589,13 +1589,16 @@ em.free { font-style: normal; }
   background: color-mix(in srgb, var(--tint) 55%, var(--panel)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 25%, transparent); transition: transform .15s, box-shadow .15s; }
 .gr-over-t:hover, .gr-over-t:focus-visible { transform: translateY(-2px); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--acc) 55%, transparent); outline: none; }
 .gr-over-t.t1, .gr-over-t.t2, .gr-over-t.t3, .gr-over-t.t4, .gr-over-t.t5 { --acc: #8195DE; --tint: #E6EAF9; }
-/* The tile wears its state, not its dimension's tint: green when nailing it, redder the more there is to fix. */
+/* The tile wears its state, not its dimension's tint: green when nailing it, a soft orange with next steps, and red only for one that can't wait (urgent below; Michael, 2026-12-22). */
 .gr-over-t { --st: #2F9A5C; background: color-mix(in srgb, var(--st) calc(12% + var(--heat, 0) * 5%), var(--panel)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--st) 40%, transparent); }
-.gr-over-t.change { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
+.gr-over-t.change { --st: #E58A3C; } .gr-over-t.urgent { --st: #D8463B; } .gr-over-t.look { --st: #C98A1B; }
 .gr-over-t:hover, .gr-over-t:focus-visible { box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--st) 70%, transparent); }
-.gr-over-t.change .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
+.gr-over-t.change .gr-pill { color: #97500F; } .gr-over-t.urgent .gr-pill { color: #C0392F; } .gr-over-t.strength .gr-pill { color: #23784A; }
 :root[data-theme="dark"] .gr-over-t { background: color-mix(in srgb, var(--st) calc(20% + var(--heat, 0) * 6%), var(--panel)); }
-:root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
+:root[data-theme="dark"] .gr-over-t.change .gr-pill { color: #F2B27A; } :root[data-theme="dark"] .gr-over-t.urgent .gr-pill { color: #F08A80; } :root[data-theme="dark"] .gr-over-t.strength .gr-pill { color: #7BD3A0; }
+/* The story keeps its tiles on a white tray in either theme, so their words stay dark. */
+.st-dims .gr-over-t { color: #2B2722; }
+.st-dims .gr-over-row .gr-over-t.change .gr-pill { color: #97500F; } .st-dims .gr-over-row .gr-over-t.urgent .gr-pill { color: #C0392F; } .st-dims .gr-over-row .gr-over-t.strength .gr-pill { color: #23784A; }
 .gr-stk.sm { width: 36px; height: 36px; } .gr-stk.sm i, .gr-stk.md i { border-width: 3px; }
 .gr-stk.md { width: 44px; height: 44px; }
 .gr-over-x { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
@@ -1609,7 +1612,7 @@ em.free { font-style: normal; }
 .gr-pill { display: inline-flex; align-items: center; gap: 6px; }
 .gr-pill .gi.badge { width: 16px; height: 16px; background: var(--gr-base); } .gr-pill .gi.badge svg { width: 11px; height: 11px; stroke: #FFFFFF; }
 .gr-pill.change .gi.badge { background: var(--gr-cost); } .gr-pill.look .gi.badge { background: var(--gr-look); } .gr-pill.strength .gi.badge { background: var(--gr-benefit); }
-.gr-over-t.change .gr-pill .gi.badge { background: #C0392F; } .gr-over-t.strength .gr-pill .gi.badge { background: #23784A; }
+.gr-over-t.change .gr-pill .gi.badge { background: #C2661A; } .gr-over-t.urgent .gr-pill .gi.badge { background: #C0392F; } .gr-over-t.strength .gr-pill .gi.badge { background: #23784A; }
 .gr-pill.ok { padding: 3px; } .gr-pill.ok .gi.badge { width: 20px; height: 20px; } .gr-pill.ok .gi.badge svg { width: 13px; height: 13px; }
 .gr-tip { background: var(--panel); border-left: 4px solid var(--gr-look); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; line-height: 1.45; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 8px; }
 .gr-tip b.gr-lab { color: var(--gr-look); }
@@ -1925,10 +1928,18 @@ em.free { font-style: normal; }
   :root:not([data-theme="light"]) .trust b, :root:not([data-theme="light"]) .ov2 .ov-h3, :root:not([data-theme="light"]) .ov2 .ov-ready b { color: var(--g-hi); } :root:not([data-theme="light"]) .trust svg { stroke: var(--g-hi); } :root:not([data-theme="light"]) .ov1 .ov-h3 { color: var(--o-hi); }
   :root:not([data-theme="light"]) .pathbtn, :root:not([data-theme="light"]) .fchip { background: var(--panel); } :root:not([data-theme="light"]) .pathbtn .float { color: var(--g-hi); } :root:not([data-theme="light"]) { --key-down: #4A3420; } :root:not([data-theme="light"]) .tk-by .mk, :root:not([data-theme="light"]) .tk-by b { color: var(--text); }
 }
+/* Shown only where a preview turns the page's scripts off (see the noscript at the top of the body). */
+.nojs { max-width: 560px; margin: 18vh auto 0; padding: 32px 34px; border-radius: 22px; background: var(--panel); box-shadow: 0 14px 40px rgba(60, 40, 20, .12); }
+.nojs h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.2; letter-spacing: -.02em; }
+.nojs p { margin: 0; font-size: 17px; line-height: 1.5; }
 </style>
+<noscript><style>#start { display: none !important; }</style></noscript>
 </head>
 <body>
 <main>
+  <!-- Claude's file preview turns a page's scripts off, and a finished page then showed the start screen, whose buttons did nothing (Michael, 2026-12-22).
+       build.mjs leaves this out of the page sightlift.ai serves, which is no file. -->
+  <noscript><div class="nojs"><h1>This preview can't run the page.</h1><p>Open the file in your browser to see your report.</p></div></noscript>
   <p class="brand"><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift</p>
 
   <section id="start">
@@ -3593,7 +3604,9 @@ self.onmessage = async function (ev) {
   // What is open on How you stack up: areas by name, one check in each, and one thing to do. All of it starts closed (Michael, 2026-12-22).
   var areaOpen = {}, gradeOpen = {}, todoOpen = '';
   // How a check stands, said only where there is something to say: a check on track has no mark.
-  var GR_KIND = { change: 'To fix', look: 'To check', none: 'Not in this read' };
+  // What is worth changing is a next step, never something to fix: it reads as help, and it still fits a pasted key (Michael, 2026-12-22).
+  function nextSteps(n) { return n + (n === 1 ? ' next step' : ' next steps'); }
+  var GR_KIND = { change: 'Next step', look: 'To check', none: 'Not in this read' };
   // Small line icons that stand in for labels (Michael, 2026-12-18: icons instead of text where they read as well).
   var GI = {
     check: 'M5 12.5l4.5 4.5L19 7.5',
@@ -3609,11 +3622,17 @@ self.onmessage = async function (ev) {
     w.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + GI[name] + '"/></svg>';
     return w;
   }
+  // A next step points on with an arrow. The two that can't wait, a secret sent to Claude and a command that can lose work, keep the red and the mark.
+  var URGENT = ['sensitive', 'risky'];
+  function dimKind(d) {
+    if (!d.fix) return d.look ? 'look' : 'strength';
+    return d.checks.some(function (c) { return c.kind === 'change' && URGENT.indexOf(c.id) >= 0; }) ? 'urgent' : 'change';
+  }
   // A dimension's state as a pill: a check badge alone when all is well, else the badge and what is left to do (Michael, 2026-12-18: icons, no words).
   function dimPill(d, kind) {
-    var P = el('span', 'gr-pill ' + kind + (d.fix || d.look ? '' : ' ok'));
-    P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'look' ? 'look' : 'alert', 'badge'));
-    if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look + ' to check'));
+    var P = el('span', 'gr-pill ' + (kind === 'urgent' ? 'change' : kind) + (d.fix || d.look ? '' : ' ok'));
+    P.appendChild(gi(kind === 'strength' ? 'check' : kind === 'look' ? 'look' : kind === 'urgent' ? 'alert' : 'arrow', 'badge'));
+    if (d.fix || d.look) P.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look + ' to check'));
     else { P.setAttribute('role', 'img'); P.setAttribute('aria-label', 'All good'); P.title = 'All good'; }
     return P;
   }
@@ -3830,11 +3849,11 @@ self.onmessage = async function (ev) {
     var O = el('section', 'gr-over'), RW = el('div', 'gr-over-row');
     O.setAttribute('aria-label', 'Your five dimensions');
     dims.forEach(function (d) {
-      var kind = d.fix ? 'change' : d.look ? 'look' : 'strength';
-      var T = el('button', 'gr-over-t ' + dimLook(d.name)[0] + ' ' + kind);
+      var kind = dimKind(d);
+      var T = el('button', 'gr-over-t ' + dimLook(d.name)[0] + ' ' + (kind === 'urgent' ? 'change urgent' : kind));
       T.type = 'button';
-      // Greener when nailing it, redder the more there is to fix.
-      T.style.setProperty('--heat', String(Math.min(3, d.fix)));
+      // Only the red deepens with the count: two next steps are no worse news than one.
+      T.style.setProperty('--heat', String(kind === 'urgent' ? Math.min(3, d.fix) : 0));
       T.appendChild(dimStk(d.name, 'sm'));
       var TX = el('span', 'gr-over-x');
       TX.appendChild(el('b', null, d.name));
@@ -3884,7 +3903,7 @@ self.onmessage = async function (ev) {
       var R = el('section', 'gr-area gr-tint ' + dimLook(d.name)[0] + (open ? ' open' : '')), H = el('h3'), ST = el('span', 'gr-state ' + kind);
       R.setAttribute('data-dim', d.name);
       if (kind === 'strength') ST.appendChild(gi('check', 'badge'));
-      ST.appendChild(el('span', null, d.fix ? d.fix + ' to fix' : d.look ? d.look + ' to check' : 'On track'));
+      ST.appendChild(el('span', null, d.fix ? nextSteps(d.fix) : d.look ? d.look + ' to check' : 'On track'));
       H.appendChild(rowTop('area|' + d.name, open, [dimStk(d.name, 'md'), el('span', 'gr-dname', d.name), el('span', 'gr-dline', d.line), ST], function () { areaOpen[d.name] = !open; }));
       R.appendChild(H);
       if (open) {
@@ -5471,7 +5490,8 @@ self.onmessage = async function (ev) {
     for (var i = 0; i < sizes.length; i++) {
       kfont(c, weight, sizes[i]);
       var lines = wrapLines(c, text, maxW, maxLines + 1);
-      if (lines.length <= maxLines) return { px: sizes[i], lines: lines };
+      // A single long word cannot wrap, so a line that is still too wide takes the next size down ("Sophistication" ran past its tile).
+      if (lines.length <= maxLines && lines.every(function (l) { return c.measureText(l).width <= maxW; })) return { px: sizes[i], lines: lines };
     }
     kfont(c, weight, sizes[sizes.length - 1]);
     return { px: sizes[sizes.length - 1], lines: wrapLines(c, text, maxW, maxLines) };

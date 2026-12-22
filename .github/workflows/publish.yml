@@ -21,6 +21,10 @@ jobs:
           registry-url: https://registry.npmjs.org
       # The tag must name the version in package.json, so a tag cannot publish code under another version.
       - run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Every release builds the connector list again from Claude's directory, before the package is built (Michael, 2026-12-22).
+      # It stops the release when the directory cannot be read, so a version never ships an old or a short list.
+      # So the published connectors.js is newer than the tagged commit's; the scripts that made it are the commit's own.
+      - run: node connectors.mjs
       - run: node build.mjs
       - run: node --test
       - run: npm stage publish --provenance --access public --ignore-scripts

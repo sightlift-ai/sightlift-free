@@ -315,7 +315,7 @@ test('the report has no Ask tab, and every tab opens', async () => {
   // The person has a skill for their other retyped request, so the order counts the one left to save (Michael, 2026-12-22).
   assert.equal(await G.locator('.gr-todo .gr-say').nth(2).textContent(), '1 request you typed from scratch in 7 conversations');
   assert.equal(await G.locator('.gr-todo .gr-say').nth(1).textContent(), '9 Mondays you asked for “the weekly exec AI update” by hand');
-  assert.match(await area('Reuse').locator('.gr-state').textContent(), /^2 to fix$/);
+  assert.match(await area('Reuse').locator('.gr-state').textContent(), /^2 next steps$/);
   assert.match(await area('Adoption').locator('.gr-state').textContent(), /^On track$/);
   // An order opens to how to do it, and the keyboard stays on its row.
   await G.locator('.gr-todo .gr-top').first().click();
@@ -490,6 +490,16 @@ test('the story plays every screen, and its one thing to change names its source
   assert.ok(!seen.some((s) => /AI-native|Book a call|spot on|grade/i.test(s)), 'no pitch box, no bare count, and no grading');
   assert.ok(!seen.some((s) => /worth of tokens/.test(s)), 'the spend screen stays out');
   assert.equal(await o.f.locator('#stBody .st-dims .gr-over-t').count(), 5, 'the five tiles are on it');
+  // A next step is a soft orange; red is kept for what can't wait, such as the keys this person pasted (Michael, 2026-12-22).
+  const tiles = await o.f.$$eval('#stBody .st-dims .gr-over-t', (xs) => xs.map((x) => ({ name: x.querySelector('b').textContent, says: x.querySelector('.gr-pill').textContent,
+    urgent: x.classList.contains('urgent'), tint: getComputedStyle(x).getPropertyValue('--st').trim() })));
+  assert.deepEqual(tiles.filter((x) => x.urgent).map((x) => x.name), ['Governance']);
+  const steps = tiles.filter((x) => /next step/.test(x.says) && !x.urgent);
+  assert.ok(steps.length > 0 && steps.every((x) => x.tint === '#E58A3C'), JSON.stringify(tiles));
+  // The tray stays white on a computer set to dark, so the words on it stay dark.
+  await o.page.emulateMedia({ colorScheme: 'dark' });
+  assert.deepEqual(await o.f.$$eval('#stBody .st-dims .gr-over-t b', (xs) => [...new Set(xs.map((x) => getComputedStyle(x).color))]), ['rgb(43, 39, 34)'], 'the area names can be read in dark mode');
+  await o.page.emulateMedia({ colorScheme: 'light' });
   assert.ok(await o.f.locator('#stBody .gr-over-t.start .gr-over-tag').count() <= 1, 'one tile at most says Start here');
   // Its card opens the report on How you stack up.
   await o.f.click('#stBody .st-next');
@@ -518,7 +528,8 @@ test('the story plays every screen, and its one thing to change names its source
 // The PDF goes to other people, so what the person should change stays out of it, as it stays out of Share.
 // Its pages are pictures, so the test reads what is drawn into them: each screen, or each card where a browser cannot draw the screens.
 test('the badge, the slides and the PDF of the story hold nothing the person should change', async () => {
-  const FIX = /One thing to change|Next up|Start here|to fix|to check|pasted|Reuse|Governance/;
+  // A count of next steps, not the words alone: the example's own phrases have "next steps" in them.
+  const FIX = /One thing to change|Next up|Start here|\d next steps?|to fix|to check|pasted|Reuse|Governance|Connect /;
   const read = async (how, noScreens) => {
     const o = await example({ downloads: 'accept' });
     await o.f.evaluate((off) => {
@@ -947,6 +958,78 @@ test('a read in Claude Code that keeps the chats a read in chat saved shows both
   assert.match(await o.f.textContent('#reachHas'), /8 Claude Code conversations from this computer/);
   assert.match(await o.f.textContent('#reachHas'), /2 chats from your last read in a Claude chat: 1 counted, 1 by title alone/);
   assert.match(await o.f.textContent('#reachAdd'), /For newer chats, paste the line from sightlift\.ai\/free into a Claude chat, then into Claude Code\./);
+  clean(o);
+  await o.close();
+});
+
+// Michael, 2026-12-22: a tool the person brings to Claude by hand shows in How you stack up, with its page in Claude one click away.
+function shopHistory(dir) {
+  for (let d = 1; d <= 5; d++) {
+    write(path.join(dir, 'projects', '-Users-me-shop', uuid(50 + d) + '.jsonl'),
+      session(d, ['why is this order late', 'it is this one https://admin.shopify.com/store/secret-store/orders/98765']));
+  }
+  return dir;
+}
+async function seesConnect(o, job) {
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  const row = o.f.locator('#pane-grade .gr-check', { hasText: /Tools to connect|Connect Shopify/ }).first();
+  await row.locator('button').first().click();
+  const text = await row.textContent();
+  assert.match(text, /conversations where you brought Shopify to Claude by hand/);
+  assert.ok(text.includes(job), text);
+  const link = row.locator('a[href^="https://claude.ai/directory/80917cb7-"]');
+  assert.equal(await link.isVisible(), true);
+  assert.equal(await link.textContent(), 'Add Shopify in Claude');
+  assert.equal(await link.getAttribute('target'), '_blank');
+  assert.doesNotMatch(await o.f.content(), /secret-store|98765/, 'the link the person pasted is nowhere on the page');
+  // "2 next steps", never "2 to fix" (Michael, 2026-12-22), in the report, the story and what the person shares.
+  assert.match(await o.f.textContent('#pane-grade'), /\d next steps?(?!\w)/);
+  assert.doesNotMatch(await o.f.evaluate(() => document.body.textContent.replace(/<script[\s\S]*/, '')), /\d+ to fix|To fix/);
+  assert.doesNotMatch(await o.f.textContent('#pane-share'), /Shopify/, 'what the person shares never names the tool');
+}
+
+test('a tool the person brings to Claude by hand is suggested on the page Claude makes, with what Claude could do in it', async () => {
+  const dir = shopHistory(path.join(root, 'shop')), out = path.join(root, 'shop-out'), cli = path.join(here, 'cli.mjs');
+  assert.equal(spawnSync(process.execPath, [cli, 'work-with-ai', 'count', '--dir', out, path.join(dir, 'projects')]).status, 0);
+  write(path.join(out, 'claude.json'), JSON.stringify({ topics: [{ label: 'Store orders', sentence: 'You chased late orders.', titles: [1, 2, 3, 4, 5] }],
+    connect: [{ tool: 'Shopify', theirs: true, conversations: [1, 2, 3, 4, 5], job: 'read your orders and products from Shopify', listed: true, connected: false }] }));
+  const p = spawnSync(process.execPath, [cli, 'work-with-ai', 'page', '--dir', out], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  const o = await open(fs.readFileSync(path.join(out, 'work-with-ai.html'), 'utf8'), { where: 'claude', picker: 'native' });
+  await reportOpens(o.f);
+  await seesConnect(o, 'Claude can read your orders and products from Shopify. Add it from Claude\'s plugins menu.');
+  if (process.env.SHOT) await o.page.screenshot({ path: process.env.SHOT, fullPage: true });
+  clean(o);
+  await o.close();
+});
+
+test('the page that reads a dropped folder itself makes the same suggestion, in its worker, with no request', async () => {
+  const o = await open(dist('web.html'), { picker: 'select', pick: tree(shopHistory(path.join(root, 'shop-drop', '.claude'))) });
+  await choose(o.f, 'code');
+  await o.f.click('#steps .appbtn');
+  await reportOpens(o.f);
+  await seesConnect(o, 'Claude can open Shopify itself once it is connected.');
+  clean(o);
+  await o.close();
+});
+
+// Michael, 2026-12-22: Claude's file preview turns scripts off, and the finished page showed a start screen whose buttons did nothing.
+test('with scripts off the page says to open it in a browser, and shows no start screen; with them on it says nothing', async () => {
+  const said = 'This preview can\'t run the page.';
+  for (const name of ['page.html', 'index.html']) {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 375, height: 700 } }), p = await context.newPage();
+    await p.setContent(dist(name));
+    assert.equal(await p.locator('.nojs h1').textContent(), said, name);
+    assert.equal(await p.locator('.nojs').isVisible(), true, name);
+    assert.match(await p.locator('.nojs p').textContent(), /Open the file in your browser to see your report\./);
+    assert.equal(await p.locator('#start').isVisible(), false, name + ' shows no dead start');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth).catch(() => true), true, 'it fits a phone');
+    await context.close();
+  }
+  assert.doesNotMatch(dist('web.html'), /<noscript/, 'sightlift.ai serves a page, not a file');
+  const o = await open(dist('index.html'), { where: 'claude', picker: 'native' });
+  assert.equal(await o.f.locator('.nojs').count(), 0);
+  assert.equal(await o.f.isVisible('#example'), true);
   clean(o);
   await o.close();
 });
