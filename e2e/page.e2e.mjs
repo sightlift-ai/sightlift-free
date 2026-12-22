@@ -1103,19 +1103,22 @@ test('a request retyped with no draft from Claude still gets a skill to make', a
   await o.close();
 });
 
-test('on sightlift.ai mail links become addresses to copy; in Claude they stay links', async () => {
+test('the support address is a mail link on every page, on sightlift.ai and in Claude', async () => {
+  const mail = 'mailto:support@sightlift.ai?subject=SightLift%20Free';
+  for (const o of [await open(dist('web.html')), await open(dist('index.html'), { where: 'claude', picker: 'native' })]) {
+    const foot = o.f.locator('#start .site-foot a[href^="mailto:"]').first();
+    assert.equal(await foot.isVisible(), true);
+    assert.equal((await foot.innerText()).trim(), 'support@sightlift.ai');
+    assert.deepEqual([...new Set(await o.f.locator('a[href^="mailto:"]').evaluateAll((all) => all.map((a) => a.getAttribute('href'))))], [mail]);
+    clean(o);
+    await o.close();
+  }
   const site = await example();
-  assert.equal(await site.f.locator('a[href^="mail"]').count(), 0);
   assert.equal(await site.f.locator('.rail .nav[data-tab="talk"]').count(), 0, 'Talk to SightLift is not in the rail');
   await site.f.click('#talkPill');
-  await site.f.click('#pane-talk .mailcopy');
-  assert.equal(await site.page.evaluate(() => navigator.clipboard.readText()), 'support@sightlift.ai');
+  assert.deepEqual(await site.f.locator('#pane-talk a[href^="mailto:"]').allInnerTexts(), ['Tell us what you think', 'Get help']);
   clean(site);
   await site.close();
-  const framed = await open(dist('index.html'), { where: 'claude', picker: 'native' });
-  assert.ok(await framed.f.locator('a[href^="mail"]').count() >= 1);
-  clean(framed);
-  await framed.close();
 });
 
 // The bar of tabs ran off the right edge from 768 to 850px and from 1100 to 1230px (Michael, 2026-12-22), and on GitHub's Linux at 1280px too.
