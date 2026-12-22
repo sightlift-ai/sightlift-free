@@ -1034,6 +1034,98 @@ test('on a phone the start and the report fit the screen', async () => {
   await o.close();
 });
 
+test('on a phone the chart over time says its headline in two lines, and "Partial" is whole and uncovered', async () => {
+  for (const width of [390, 360]) {
+    const o = await open(dist('web.html'), { viewport: { width, height: 844 } });
+    await o.f.click('#example');
+    await reportOpens(o.f);
+    let marked = 0;
+    const press = (mode, v) => o.f.$eval(`.toggle[data-mode="${mode}"] [data-v="${v}"]`, (b) => b.click());
+    for (const view of ['own', 'auto', 'both']) for (const metric of ['conversations', 'tokens']) for (const by of ['topics', 'outputs']) {
+      await press('view', view); await press('metric', metric); await press('timeby', by);
+      const s = await o.f.evaluate(() => {
+        const P = document.getElementById('timePanel'), f = P.querySelector('.find'), svg = P.querySelector('#topicChart:not([hidden]) svg, #outputChart:not([hidden]) svg');
+        if (!P.offsetParent || !svg) return null;
+        const box = (e) => e.getBoundingClientRect(), edge = box(svg), plot = Math.min(...[...svg.querySelectorAll('.grid')].map((g) => box(g).top));
+        return { says: f.textContent, lines: Math.round(box(f).height / parseFloat(getComputedStyle(f).lineHeight)),
+          parts: [...svg.querySelectorAll('text.part')].map(box).map((r) => r.left >= edge.left && r.right <= edge.right && r.top >= edge.top && r.bottom <= plot + 1) };
+      });
+      if (!s) continue;
+      const at = [width, view, metric, by].join(' ') + ': ' + JSON.stringify(s);
+      assert.ok(s.lines <= 2, at);
+      assert.ok(s.parts.every(Boolean), at);
+      marked += s.parts.length;
+    }
+    assert.ok(marked > 0, 'the example has a partial week to mark');
+    clean(o);
+    await o.close();
+  }
+});
+
+test('a picture of a slide has no box shadow, which Safari draws as a dark slab beside the shape', async () => {
+  const o = await open(dist('web.html'));
+  await o.page.evaluate(() => {
+    window.__pics = [];
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+    Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { if (/^data:image\/svg\+xml;charset/.test(v)) window.__pics.push(decodeURIComponent(v.slice(v.indexOf(',') + 1))); src.set.call(this, v); } });
+  });
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  await o.f.$eval('.rail .nav[data-tab="share"]', (b) => b.click());
+  await slidesDrawn(o.f);
+  const pics = (await o.page.evaluate(() => window.__pics)).filter((x) => x.includes('snap-root'));
+  assert.ok(pics.length >= 5, pics.length + ' slides drawn');
+  const p = await browser.newPage();
+  for (const pic of pics) {
+    await p.setContent('<!DOCTYPE html>' + pic);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.snap-root *')].flatMap((e) => ['', '::before', '::after'].filter((q) => getComputedStyle(e, q || null).boxShadow !== 'none').map((q) => e.className + q))), []);
+  }
+  await p.close();
+  clean(o);
+  await o.close();
+});
+
+test('a read with nothing tagged says so, fits a phone with a long address for a title, and names every day', async () => {
+  const dir = path.join(root, 'untagged', '.claude');
+  for (let i = 0; i < 12; i++) write(path.join(dir, 'projects', '-Users-me-app', uuid(i) + '.jsonl'), session(i * 2, ['https://example.com/' + 'a'.repeat(120) + i, 'このレポートを要約してください ' + i]));
+  const o = await open(dist('web.html'), { picker: 'none', viewport: { width: 375, height: 844 } });
+  await choose(o.f, 'code');
+  await o.f.setInputFiles('#folderPicker', dir);
+  await reportOpens(o.f);
+  const says = await o.f.innerText('#pane-explore');
+  assert.match(says, /has not tagged your conversations yet/);
+  assert.match(says, /None tagged yet/);
+  assert.doesNotMatch(says, /held 0|Claude tagged/, 'it holds twelve conversations');
+  assert.ok(await o.f.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'the page fits');
+  assert.equal(await o.f.$$eval('#cal button', (bs) => bs.filter((b) => !/\w{3}, \w{3} \d+: /.test(b.getAttribute('aria-label') || '')).length), 0, 'every day says its date and count');
+  clean(o);
+  await o.close();
+});
+
+test('dark mode looks the same from the computer\'s setting as from the page\'s own', async () => {
+  const [sys, own] = await Promise.all(['dark', 'light'].map(async (colorScheme) => {
+    const o = await open(dist('web.html'));
+    await o.page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    if (colorScheme === 'light') await o.f.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    await o.f.click('#example');
+    await reportOpens(o.f);
+    return o;
+  }));
+  const paint = (o) => o.f.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.offsetParent).map((e) => {
+    const c = getComputedStyle(e);
+    return [e.tagName + (e.id && '#' + e.id) + '.' + e.className, c.color, c.backgroundColor, c.borderTopColor].join(' ');
+  }));
+  for (const tab of ['grade', 'explore', 'skills', 'share']) {
+    for (const o of [sys, own]) await o.f.$eval(`.rail .nav[data-tab="${tab}"]`, (b) => b.click());
+    if (tab === 'share') await Promise.all([slidesDrawn(sys.f), slidesDrawn(own.f)]);
+    const [a, b] = [await paint(sys), await paint(own)];
+    assert.ok(a.length > 50, tab + ' is drawn');
+    assert.deepEqual(a.filter((x) => !b.includes(x)), [], tab + ': a dark rule is missing its other half');
+    assert.deepEqual(b.filter((x) => !a.includes(x)), [], tab + ': a dark rule is missing its other half');
+  }
+  for (const o of [sys, own]) { clean(o); await o.close(); }
+});
+
 test('on a phone each story screen fits, with its words inside their shapes and the badge at full size', async () => {
   const o = await open(dist('web.html'), { viewport: { width: 390, height: 844 } });
   await o.f.click('#example');

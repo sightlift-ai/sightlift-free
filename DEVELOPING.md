@@ -122,6 +122,9 @@ Then comes one closed band for each topic, most work first, by conversations or 
 A band wears its topic's colour from the charts, a sticker for the output it makes most (`OUT_ICON` in page.html), and its own weeks as squares, on one scale for every band.
 A square is one conversation until a week holds more than five, and then the columns only compare, so the line under the bands says which.
 A narrow window leaves the squares out, and the chart over time still has the weeks.
+The headline over that chart stays within two lines on a phone, so it leaves out a topic name that would not fit, and the panel's tip says what the change compares.
+"Partial" stands above the plot, because inside it the areas covered the word, and on a phone the edge cut it off.
+With nothing sorted into topics yet, the chart has no headline, because it cannot see the conversations it leaves out.
 A closed band says its subtopics; Claude's sentence stands in only when it has none, since a topic the page split keeps the sentence of the whole.
 It opens to its subtopics, how deep its conversations went and what they made, and each opens the conversations behind it.
 Automations alone draw no band, since their own list above has a row for each.
