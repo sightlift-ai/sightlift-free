@@ -2532,6 +2532,8 @@ self.onmessage = async function (ev) {
       : '<li>Open <span class="appbtn appchip">' + ICON + '<span><b class="appname"></b></span></span> from your ' + (WIN ? 'taskbar' : 'Dock') + '.</li>') +
       (WIN ? '<li>Click the address bar, paste <span class="pathslot"></span> and press Enter.</li>'
         : '<li>Press <span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd></span> to open the Go to Folder box, paste <span class="pathslot"></span> and press Return.</li>') +
+      // Claude Code's folder moves when CLAUDE_CONFIG_DIR is set, as for people who keep work apart in ~/.claude-work.
+      (x.all ? '<li>If you set <code>CLAUDE_CONFIG_DIR</code> to keep Claude Code somewhere else, paste that folder instead.</li>' : '') +
       // The folder to drag shows as the folder itself, drawn as the window beside the page draws it.
       // The Select window takes one folder, so there the person selects the .claude folder they are in, not everything inside it.
       (x.all && VIEW_PICKER ? '<li>Click Select, with nothing selected, to choose the whole <b>' + x.win + '</b> folder. Your conversations, scheduled tasks, and skills come with it. The page reads only that folder.</li>' : '') +
@@ -7384,9 +7386,9 @@ self.onmessage = async function (ev) {
     if (d.success && d.success.length) { L.push('', 'It worked when:'); d.success.forEach(function (x) { L.push('- ' + x); }); }
     if (d.risks) L.push('', 'Watch for: ' + d.risks);
     var save = kind === 'agent'
-      ? ['   In Claude Code, save it as ~/.claude/agents/' + d.name + '.md, after checking ~/.claude/agents for one that already does this work.',
+      ? ['   In Claude Code, save it as agents/' + d.name + '.md in Claude Code\'s folder (the one CLAUDE_CONFIG_DIR names, or ~/.claude), after checking its agents folder for one that already does this work.',
         '   Anywhere else, save it as a skill named ' + d.name + ' if you can save skills, or give it to me as a ' + d.name + '.md file if you cannot.']
-      : ['   In Claude Code, save it as ~/.claude/skills/' + d.name + '/SKILL.md, after checking ~/.claude/skills for one that already does this work.',
+      : ['   In Claude Code, save it as skills/' + d.name + '/SKILL.md in Claude Code\'s folder (the one CLAUDE_CONFIG_DIR names, or ~/.claude), after checking its skills folder for one that already does this work.',
         '   Anywhere else, propose it as a skill if you have a tool for that, or give it to me as a SKILL.md file to add in Customize, then Skills.'];
     return L.concat(['',
       'Please work like this:',

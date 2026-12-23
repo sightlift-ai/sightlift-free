@@ -105,7 +105,8 @@ test('with no history reached, start gives the page with no read, which opens on
 
 test('with no history on this computer, find says to open the page that reads it, and the instructions open it beside the conversation before giving a link', () => {
   const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
-  const find = (home) => spawnSync(process.execPath, [cli, 'work-with-ai', 'find'], { encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming') } });
+  const { CLAUDE_CONFIG_DIR, ...env } = process.env;
+  const find = (home) => spawnSync(process.execPath, [cli, 'work-with-ai', 'find'], { encoding: 'utf8', env: { ...env, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming') } });
   let r = find(empty);
   assert.equal(r.status, 0);
   assert.ok(JSON.parse(r.stdout).every((p) => !p.found), 'the list stays plain JSON');
@@ -122,6 +123,34 @@ test('with no history on this computer, find says to open the page that reads it
   const at = ['open https://sightlift.ai/free/start in it', 'work-with-ai start --dir work-with-ai', 'give them https://sightlift.ai/free/start'].map((words) => part.indexOf(words));
   assert.ok(at.every((i) => i > 0), 'all three ways are there');
   assert.deepEqual(at, [...at].sort((a, b) => a - b), 'the link comes last');
+});
+
+test('find lists every Claude Code folder once, with the one CLAUDE_CONFIG_DIR names in use, and the instructions ask before reading the others', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'wwai-'));
+  const session = (dir) => {
+    fs.mkdirSync(path.join(home, dir, 'projects', 'p'), { recursive: true });
+    fs.writeFileSync(path.join(home, dir, 'projects', 'p', 'a.jsonl'), '{}\n');
+  };
+  session('.claude');
+  session('.claude-work');
+  fs.mkdirSync(path.join(home, '.claude-empty'));
+  fs.symlinkSync(path.join(home, '.claude-work'), path.join(home, '.claude.link'));
+  const { CLAUDE_CONFIG_DIR, ...env } = process.env;
+  const find = (extra) => {
+    const r = spawnSync(process.execPath, [cli, 'work-with-ai', 'find'], { encoding: 'utf8',
+      env: { ...env, ...extra, HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming') } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout).filter((p) => p.history === 'Claude Code').map((p) => [path.basename(p.path), p.use, p.found]);
+  };
+  assert.deepEqual(find({}), [['.claude', 'in use now', true], ['.claude-work', 'other', true]],
+    'with no CLAUDE_CONFIG_DIR, ~/.claude is in use; a folder with no projects is left out, and a link to a folder already listed is listed once');
+  assert.deepEqual(find({ CLAUDE_CONFIG_DIR: path.join(home, '.claude-work') }), [['.claude-work', 'in use now', true], ['.claude', 'other', true]],
+    'the folder CLAUDE_CONFIG_DIR names comes first, in use, and is not listed again');
+
+  const told = run(['instructions'], here).stdout;
+  assert.match(told, /ask before you read it/);
+  assert.match(told, /CLAUDE_CONFIG_DIR/);
+  assert.ok(!/save each one they chose as `~\/\.claude/i.test(told), 'skills and agents are saved to the folder in use, not always ~/.claude');
 });
 
 test('the page sightlift.ai/free/start serves is the drop page, small, with the film the site serves and a way out of a pane that refuses a drop', () => {
