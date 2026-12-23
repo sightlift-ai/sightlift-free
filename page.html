@@ -2487,8 +2487,11 @@ self.onmessage = async function (ev) {
   // The start asks one question, which Claude the person uses, then shows one folder to drag a page,
   // in the steps for their own computer, so they never choose between instructions (D28).
   var WIN = /Win/i.test(navigator.platform || navigator.userAgent || '');
+  // Chrome and Edge refuse the Cowork folder in their Select window, with "can't open this folder because it contains system files":
+  // they keep every page out of ~/Library on a Mac and AppData on Windows (Paul's read, 2026-12-23). A folder dragged from Finder is let in.
+  // So only a source marked `select` offers that window, and Cowork's folder is always dragged.
   var SRC = {
-    code: { name: 'Claude Code', win: '.claude', folder: 'projects', others: ['scheduled-tasks', 'skills'], all: true,
+    code: { name: 'Claude Code', win: '.claude', folder: 'projects', others: ['scheduled-tasks', 'skills'], all: true, select: true,
       path: WIN ? '%USERPROFILE%\\.claude' : '~/.claude' },
     cowork: { name: 'Cowork', win: 'Claude', folder: 'local-agent-mode-sessions', others: ['Cache', 'logs'],
       path: WIN ? '%APPDATA%\\Claude' : '~/Library/Application Support/Claude' }
@@ -2502,7 +2505,8 @@ self.onmessage = async function (ev) {
     window.scrollTo(0, 0);
   }
   function showAdd(done) {
-    var k = plan[planAt], x = SRC[k];
+    var k = plan[planAt], x = SRC[k], sel = VIEW_PICKER && !!x.select;
+    takesClick(sel);
     var card = document.querySelector('.choice[data-use="' + k + '"] .ch-ico svg');
     $('addStep').innerHTML = (card ? card.outerHTML : '') + '<span></span>';
     $('addStep').lastChild.textContent = (plan.length > 1 ? 'Step ' + (planAt + 1) + ' of ' + plan.length + ' · ' : '') + x.name;
@@ -2528,15 +2532,15 @@ self.onmessage = async function (ev) {
     // A page cannot open Finder at a folder. Where the browser offers its Select window (Chrome or Edge, this page on its own),
     // the button opens it. Elsewhere, the artifact viewer included, the only window a page can open says "Upload,"
     // so the first step names Finder in the Dock instead, and the person drags the folder in.
-    S.innerHTML = (VIEW_PICKER ? '<li><button type="button" class="appbtn" data-act="pick-folder">' + ICON + '<span>Open <b class="appname"></b></span></button></li>'
+    S.innerHTML = (sel ? '<li><button type="button" class="appbtn" data-act="pick-folder">' + ICON + '<span>Open <b class="appname"></b></span></button></li>'
       : '<li>Open <span class="appbtn appchip">' + ICON + '<span><b class="appname"></b></span></span> from your ' + (WIN ? 'taskbar' : 'Dock') + '.</li>') +
       (WIN ? '<li>Click the address bar, paste <span class="pathslot"></span> and press Enter.</li>'
         : '<li>Press <span class="keys"><kbd>⇧</kbd><kbd>⌘</kbd><kbd>G</kbd></span> to open the Go to Folder box, paste <span class="pathslot"></span> and press Return.</li>') +
       // The folder to drag shows as the folder itself, drawn as the window beside the page draws it.
       // The Select window takes one folder, so there the person selects the .claude folder they are in, not everything inside it.
-      (x.all && VIEW_PICKER ? '<li>Click Select, with nothing selected, to choose the whole <b>' + x.win + '</b> folder. Your conversations, scheduled tasks, and skills come with it. The page reads only that folder.</li>' : '') +
-      (x.all && !VIEW_PICKER ? '<li>Press <span class="keys"><kbd>' + (WIN ? 'Ctrl' : '⌘') + '</kbd><kbd>A</kbd></span> to select everything in it, then drag it anywhere on this page. Your conversations, scheduled tasks, and skills come with it. The page reads only what you drag in.</li>' : '') +
-      (x.all ? '' : '<li>Drag the <span class="fchip"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h5.5l2 2H21a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#6FA8DC"/><path d="M1 7a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8EBDE6"/></svg><b class="fn"></b></span> folder anywhere on this page' + (VIEW_PICKER ? ', or select it and click Select' : '') + '. The page reads only this folder.</li>');
+      (x.all && sel ? '<li>Click Select, with nothing selected, to choose the whole <b>' + x.win + '</b> folder. Your conversations, scheduled tasks, and skills come with it. The page reads only that folder.</li>' : '') +
+      (x.all && !sel ? '<li>Press <span class="keys"><kbd>' + (WIN ? 'Ctrl' : '⌘') + '</kbd><kbd>A</kbd></span> to select everything in it, then drag it anywhere on this page. Your conversations, scheduled tasks, and skills come with it. The page reads only what you drag in.</li>' : '') +
+      (x.all ? '' : '<li>Drag the <span class="fchip"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h5.5l2 2H21a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#6FA8DC"/><path d="M1 7a2 2 0 0 1 2-2h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#8EBDE6"/></svg><b class="fn"></b></span> folder anywhere on this page. The page reads only this folder.</li>');
     S.querySelector('.appname').textContent = APP;
     if (!x.all) S.querySelector('.fn').textContent = x.folder;
     var btn = el('button', 'pathbtn'), code = el('code', null, x.path), tag = el('span', 'copied', 'Copy');
@@ -2673,14 +2677,18 @@ self.onmessage = async function (ev) {
 
   var VIEW_PICKER = !!window.showDirectoryPicker && window.self === window.top;
   // Without the Select window, dragging is the way in: the circle and the folder drawing take a drop, not a click,
-  // and the person drags it in.
-  if (!VIEW_PICKER) {
-    [].forEach.call(document.querySelectorAll('#drop [data-act]'), function (n) { n.removeAttribute('data-act'); n.removeAttribute('title'); });
+  // and the person drags it in. Each step sets this for its own folder.
+  function takesClick(on) {
     var W0 = document.querySelector('#drop .well');
-    W0.setAttribute('aria-disabled', 'true');
-    W0.setAttribute('aria-label', 'Drop the folder here');
-    W0.tabIndex = -1;
-    W0.querySelector('.well-s').hidden = true;
+    [W0, document.querySelector('#drop .fold.chosen')].forEach(function (n) {
+      if (on) n.setAttribute('data-act', 'pick-folder'); else n.removeAttribute('data-act');
+    });
+    var F0 = document.querySelector('#drop .fold.chosen');
+    if (on) F0.title = 'Click to choose it'; else F0.removeAttribute('title');
+    if (on) W0.removeAttribute('aria-disabled'); else W0.setAttribute('aria-disabled', 'true');
+    W0.setAttribute('aria-label', on ? 'Drop the folder here, or click to choose it' : 'Drop the folder here');
+    W0.tabIndex = on ? 0 : -1;
+    W0.querySelector('.well-s').hidden = !on;
   }
   function walkHandle(h, path, out) {
     if (h.kind === 'file') {

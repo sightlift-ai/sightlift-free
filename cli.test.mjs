@@ -151,6 +151,17 @@ test('the instructions name the version Claude is running', () => {
   assert.ok(!r.stdout.includes('@VERSION@'));
 });
 
+test('the instructions say what is read and saved before the first command, and stop at a block', () => {
+  const told = run(['instructions'], here).stdout;
+  const start = told.split('\n## 1.')[0];
+  for (const words of ['downloaded from npm', 'What you will read', 'What you will save, and where', 'SightLift receives none of it']) assert.ok(start.includes(words), words);
+  const blocked = told.split('## When a step is blocked')[1].split('\n## ')[0];
+  assert.match(blocked, /ask whether they want to go ahead/);
+  assert.match(blocked, /Do not retry the step reworded/);
+  // Lines that kept something from the person, or had Claude get around a block (Paul's read, 2026-12-23).
+  assert.doesNotMatch(told, /need not read the command|do not tell the person|Do not show the person|work around it yourself|Do not list each history/i);
+});
+
 test('a tool the package does not have stops with the list of tools it has', () => {
   const r = spawnSync(process.execPath, [cli, 'instructions'], { cwd: here, encoding: 'utf8' });
   assert.equal(r.status, 1);

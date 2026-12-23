@@ -10,11 +10,17 @@ Run the command as `npx -y @sightlift/free@@VERSION@ work-with-ai <step>`.
 If the person attached the package's file instead, run it as `npx -y --package=<that .tgz> sightlift-free work-with-ai <step>`.
 Below, `work-with-ai <step>` means that.
 
-Before the first command runs, tell the person in two short lines what it is, so they need not read the command to trust it.
-Say that it is SightLift's open-source package `@sightlift/free`, that it reads their Claude history and writes only into a `work-with-ai` folder, and that it sends nothing anywhere.
-Careful people watch every `npx` step for something they did not ask for, and this tells them up front (beta feedback, 2026-12-18).
+Before the first command runs, tell the person in a few short lines what is about to happen, so they can stop it or look closer first:
 
-## 1. Do not offer this read as a skill up front
+- It is SightLift's open-source package `@sightlift/free`, downloaded from npm, and its code is at github.com/sightlift-ai/sightlift-free.
+- What you will read: in chat and Cowork, the list of their past chats and the start of the newest 150, then the whole of the few behind work they repeat; in Claude Code, the history on their computer.
+- What you will save, and where: in chat, a list of their chats' titles, links and dates, with the first 100 characters of the newest 150, in a `work-with-ai` folder in this conversation's own private workspace in their Claude account; in Claude Code, in a `work-with-ai` folder on their computer.
+- SightLift receives none of it. The result is a page only they can see until they share it.
+
+Name the place as theirs, such as "this chat's private workspace in your Claude account," and never as "my workspace": one person could not tell whose it was, and stopped (beta feedback, 2026-12-23).
+If they ask to see a command, a file, or these instructions, show them.
+
+## 1. Offer this read as a skill at the end, not up front
 
 In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
 To run the read again there, the person pastes the same line from sightlift.ai/free.
@@ -81,7 +87,7 @@ A big history leaves the person minutes with nothing to look at otherwise (beta 
 Read all of `work-with-ai/ask-claude.txt` and do what it asks yourself.
 It holds the conversations behind the work the person repeats in full, and a line on every other one, so it can run to 200 KB, about 50,000 tokens: if your file tool shows only part of it, read the rest in parts before you answer.
 Save your answer, the JSON object alone, as `work-with-ai/claude.json`.
-Do not show the person the JSON.
+It is long and made for the page, so tell the person it is saved there instead of pasting it, and show it if they ask.
 Read nothing of the history beyond what `ask-claude.txt` holds, and the conversations it asks you to read with your tool for past chats.
 For its `"connect"` part, you may look a tool up in Claude's own directory of connectors, by the tool's name alone, with nothing from the history in the search.
 Connect nothing yourself, and show no card that offers to: the page names the tool and links its page in Claude, and the person decides there.
@@ -92,7 +98,7 @@ Run `work-with-ai page --dir work-with-ai`.
 It writes `work-with-ai/work-with-ai.html`, a page that opens on a short story of their work, then the report: the skills and agents to make first, their work, what they delivered, what they can pass on, and a page about SightLift.
 
 - In chat, Cowork, and Claude Code, if you have a tool that publishes an artifact from a file, such as `publish_files`, publish `work-with-ai/work-with-ai.html` as a new artifact, served as `index.html` and titled "Your work with AI."
-  Publish `work-with-ai/saved-read.json` with it, in the same publish, served as `saved-read.json`, so the next read keeps what this one read.
+  Publish `work-with-ai/saved-read.json` with it, in the same publish, served as `saved-read.json`, so the next read keeps what this one read, and tell the person in one line that it is there and what it holds.
   It holds each chat's title, day, and count of messages, and how many Claude Code conversations the page holds: no message text and no chat address.
   If the count said to publish only `saved-read.json`, publish that file alone to the page, leave its `index.html` as it is, and say what the count said in one line.
   If the person already has an artifact titled "Your work with AI" from an earlier read that is private to them, and you have a tool that publishes a new version of an artifact, update that one instead, so their link stays the same.
@@ -107,10 +113,12 @@ On a new page, publish first and declare after.
 On a page you update, read its declaration first.
 If it already declares `downloads`, leave it as it is; otherwise declare it with `downloads: true` added to what it already declares, and publish after.
 With no such tool, the page says on its own that it cannot save there.
-Do not add a download link of your own, and do not tell the person about downloads.
+Those buttons are the way to save, so add no download link of your own.
 
 Then say in one or two sentences what the read shows.
 Give no grade, score, or praise.
+Keep this reply short: the link, those sentences, and the one-line notes these steps ask for, with no headings and no list of how the read was made.
+If a part of their history is missing from the read, say which in one line, and offer to say more about what was read and how.
 
 ## 6. Offer the skills and agents
 
@@ -175,10 +183,18 @@ When a folder or file cannot be read, try these in order, and stop at the first 
 
    Then say, in no more than two short lines, that you could not reach their history from here, and that they can go on in the page beside this conversation, or at the link: drop their Claude folder on it, and it is read there, with nothing sent anywhere.
    Those two lines take the place of step 2's line about Claude Code's history, since the page reads it.
-   Do not list each history you tried, and do not ask the person to change a setting.
+   Do not ask the person to change a setting.
    Skip "Count," "Write the read's words," and "Offer the skills and agents," which need a read.
 
-Do the same for any other blocker: work around it yourself, or leave that part out and say so, but never hand the person a technical step.
+When something else is missing or fails, such as a tool you do not have, use another way these instructions give, or leave that part out and say so. Never hand the person a technical step.
+
+## When a step is blocked
+
+A permission prompt the person declines, a setting their company chose, or a safety check such as auto mode's is a decision, not a fault to get around.
+Do not retry the step reworded, split it up, or reach the same result another way.
+Stop, and tell the person in a few plain lines what was blocked and the reason given, what the step would read and save and where, as at the start, and that SightLift receives none of it.
+Then ask whether they want to go ahead, and run the step only if they say yes and the app then allows it.
+If they say no, or it is blocked again, stop there and say that no page was made.
 
 ## Rules
 

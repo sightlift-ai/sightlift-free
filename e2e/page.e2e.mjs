@@ -162,21 +162,56 @@ test('in Claude the start offers the same page in the browser, for a frame that 
   await o.close();
 });
 
-// The Select window takes one folder. Each step it shows must name one folder to choose, and choosing it reads the history.
-for (const [use, dir] of [['code', () => claudeDir], ['cowork', () => coworkDir]]) {
-  test(`with the Select window, the ${use} steps name one folder, and choosing it makes a report`, async () => {
-    const o = await open(dist('web.html'), { picker: 'select', pick: tree(dir()) });
-    await choose(o.f, use);
-    const steps = (await o.f.locator('#steps li').allTextContents()).join(' ');
-    assert.doesNotMatch(steps, /select everything|⌘A|Ctrl A/i, 'the Select window cannot take several items');
-    assert.match(steps, new RegExp(path.basename(dir()).replace('.', '\\.')), 'the steps name the folder to choose');
-    await o.f.click('#steps .appbtn');
-    assert.match(await reportOpens(o.f), /conversation/);
-    assert.equal(await o.f.evaluate(() => window.__picked), 1);
-    clean(o);
-    await o.close();
-  });
+// Drops a real folder on the page by its path, as a drag from Finder does. It goes through the browser, so the browser's own rules apply.
+async function dropFolder(page, dir) {
+  const cdp = await page.context().newCDPSession(page);
+  const data = { items: [], files: [dir], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, x: 600, y: 400, data });
 }
+
+// The Select window takes one folder. The step it shows must name one folder to choose, and choosing it reads the history.
+test('with the Select window, the code steps name one folder, and choosing it makes a report', async () => {
+  const o = await open(dist('web.html'), { picker: 'select', pick: tree(claudeDir) });
+  await choose(o.f, 'code');
+  const steps = (await o.f.locator('#steps li').allTextContents()).join(' ');
+  assert.doesNotMatch(steps, /select everything|⌘A|Ctrl A/i, 'the Select window cannot take several items');
+  assert.match(steps, /\.claude/, 'the steps name the folder to choose');
+  await o.f.click('#steps .appbtn');
+  assert.match(await reportOpens(o.f), /conversation/);
+  assert.equal(await o.f.evaluate(() => window.__picked), 1);
+  clean(o);
+  await o.close();
+});
+
+// Chrome's Select window refuses every folder in ~/Library and AppData, where Cowork's is (Paul's read, 2026-12-23).
+test('Cowork\'s folder is never asked for through the Select window, and dragging it in makes a report', async () => {
+  const o = await open(dist('web.html'), { picker: 'select', pick: tree(claudeDir) });
+  await choose(o.f, 'cowork');
+  const steps = (await o.f.locator('#steps li').allTextContents()).join(' ');
+  assert.match(steps, /Drag the .*local-agent-mode-sessions/);
+  assert.doesNotMatch(steps, /click Select/);
+  assert.equal(await o.f.locator('#spAdd [data-act="pick-folder"]').count(), 0, 'nothing on the step opens the Select window');
+  assert.equal(await o.f.isVisible('#drop .well-s'), false, 'the circle does not say to click');
+  await o.f.locator('#drop .well').click({ force: true });
+  assert.equal(await o.f.evaluate(() => window.__picked || 0), 0);
+  await dropFolder(o.page, coworkDir);
+  assert.match(await reportOpens(o.f), /conversation/);
+  clean(o);
+  await o.close();
+});
+
+test('a person who uses both drags in Cowork\'s folder, then chooses Claude Code\'s', async () => {
+  const o = await open(dist('web.html'), { picker: 'select', pick: tree(claudeDir) });
+  await choose(o.f, 'both');
+  assert.equal(await o.f.locator('#spAdd [data-act="pick-folder"]').count(), 0);
+  await dropFolder(o.page, coworkDir);
+  await o.f.waitForSelector('#start[data-src="code"] #steps .appbtn[data-act="pick-folder"]');
+  assert.equal(await o.f.isVisible('#drop .well-s'), true, 'the circle takes a click again');
+  await o.f.click('#drop .well');
+  assert.match(await reportOpens(o.f), /9 conversations/);
+  clean(o);
+  await o.close();
+});
 
 test('without the Select window, a picked .claude folder makes a report', async () => {
   const o = await open(dist('web.html'), { picker: 'none' });
