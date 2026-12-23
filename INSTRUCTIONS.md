@@ -117,6 +117,8 @@ Those buttons are the way to save, so add no download link of your own.
 
 Then say in one or two sentences what the read shows.
 Give no grade, score, or praise.
+Keep this reply short: the link, those sentences, and the one-line notes these steps ask for, with no headings and no list of how the read was made.
+If a part of their history is missing from the read, say which in one line, and offer to say more about what was read and how.
 
 ## 6. Offer the skills and agents
 
