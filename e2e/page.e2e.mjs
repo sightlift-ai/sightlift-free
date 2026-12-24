@@ -87,7 +87,7 @@ async function open(html, { where = 'site', picker = 'none', pick = null, viewpo
     if (url === HOST) return route.fulfill({ contentType: 'text/html', body: `<!DOCTYPE html><iframe src="${FRAME}" allow="clipboard-write" style="width:100vw;height:100vh;border:0"></iframe>` });
     if (url === FRAME) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
     // The film the site serves by path, on the site only.
-    if (where === 'site' && url === 'https://sightlift.ai/assets/film/sightlift-free-start-film-v2.mp4') return route.fulfill({ contentType: 'video/mp4', body: FILM });
+    if (where === 'site' && url === 'https://sightlift.ai/assets/film/sightlift-free-start-film-v4.mp4') return route.fulfill({ contentType: 'video/mp4', body: FILM });
     problems.push('asked for ' + url);
     return route.abort();
   });
@@ -148,7 +148,7 @@ async function choose(f, use) { await f.click(`.choice[data-use="${use}"]`); awa
 
 test('on sightlift.ai the start loads under the site policy, with its film and no way out to itself', async () => {
   const o = await open(dist('web.html'));
-  assert.equal(await o.f.getAttribute('#shVideo', 'src'), '/assets/film/sightlift-free-start-film-v2.mp4');
+  assert.equal(await o.f.getAttribute('#shVideo', 'src'), '/assets/film/sightlift-free-start-film-v4.mp4');
   assert.equal(await o.f.isHidden('#elsewhere'), true);
   clean(o);
   await o.close();
