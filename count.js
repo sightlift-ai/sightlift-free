@@ -2825,7 +2825,7 @@
   }
   function grade(result, answer) {
     var g = result && result.grade;
-    if (!g) return { cards: [], dims: [], todos: [], top: null, best: null, badge: null };
+    if (!g) return { cards: [], dims: [], todos: [], top: null, habit: null, best: null, badge: null };
     answer = answer || {};
     var tags = Array.isArray(answer.tags) ? answer.tags : [], session = answer.session && typeof answer.session === 'object' ? answer.session : null;
     var tokens = g.efficiency.usd > 0 && g.model.measured >= 10;
@@ -3325,11 +3325,14 @@
     // What to do next, three at most: a change in Governance first, since a pasted key or lost work can't wait, then the other changes,
     // then the things to try, each group in the order above (Michael, 2026-12-22).
     var turn = function (c) { return c.kind === 'look' ? 2 : c.dim === 'Governance' ? 0 : 1; };
-    var todos = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
-      .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }).slice(0, 3);
+    var ordered = cards.filter(function (c) { return c.kind === 'change' || c.kind === 'look'; })
+      .sort(function (a, b) { return turn(a) - turn(b) || rank(a) - rank(b); }), todos = ordered.slice(0, 3);
     // The story's one thing to change is the first thing to do, so the story and the report never name two. A first step the story may not show, such as a tool to connect, leaves it with none.
     var top = todos[0] && todos[0].kind === 'change' && todos[0].story ? todos[0] : null;
-    return { cards: cards, dims: dims, todos: todos, top: top, best: best, badge: badgeOf(dims) };
+    // The story that ends on the person's skills is about working better, so a pasted password would not fit in it and stays the report's first thing to do (Michael, 2026-12-24).
+    // Its change is the first outside Governance, and not the request typed again and again, which its next screen shows.
+    var habit = ordered.filter(function (c) { return c.kind === 'change' && c.story && c.dim !== 'Governance' && c.id !== 'retyped'; })[0] || null;
+    return { cards: cards, dims: dims, todos: todos, top: top, habit: habit, best: best, badge: badgeOf(dims) };
   }
 
   // A task or skill's folder name as words: weekly-digest reads "Weekly digest".

@@ -1055,6 +1055,14 @@ tr.pick td { background: var(--track); }
 /* Beside the topics the sticker sits at the foot, clear of the label and the circles. */
 .st-body.wide > .st-stk { left: auto; right: 0; top: auto; bottom: -8px; }
 @media (prefers-reduced-motion: reduce) { .st-stk i { animation: none; } }
+/* A short phone screen has room for the words alone: the sticker goes, and the badge and the topics get smaller, so nothing meets the top bar or the button. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .st-stk { display: none; } .st-kick { margin-bottom: 10px; }
+  .st-body > .st-bdg { --s: 104px; margin-bottom: 10px; }
+  .st-body > .st-map { width: min(86%, calc(27vh * var(--ar)), var(--mw)); margin-top: 12px; }
+  .st-facts { margin-top: 12px; gap: 6px; } .st-facts span { font-size: 13.5px; padding: 5px 10px; }
+  .st-body .st-proof { gap: 6px; margin-top: 12px; } .st-body .st-proof li { font-size: 14px; padding: 5px 12px 5px 8px; }
+}
 /* The band along the bottom: SightLift's blocks rising in ink, a few lit in the accent, and the ring mark cropped at the right. */
 .st-band { position: absolute; left: 0; right: 0; bottom: 0; height: var(--band); display: block; color: #2B2722; opacity: .13; }
 .st-deco.shape.in > .st-band { opacity: .13; }
@@ -2010,8 +2018,8 @@ em.free { font-style: normal; }
         <div class="sh-top">
           <div class="sh-k"><svg class="sh-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#F3C9A0" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#F3C9A0"/></g></svg>Welcome to SightLift Free for Claude</div>
         </div>
-        <h1 class="sh-h">Learn how you <span class="rb">really</span> work with Claude.</h1>
-        <p class="sh-p">Drop in your Claude history. Get back a story, a report on your work, and the skills worth making for what you keep retyping.</p>
+        <h1 class="sh-h">Learn how you really use Claude and get <span class="rb">skills</span> to use it better.</h1>
+        <p class="sh-p">Drop in your Claude history. See how you work, what to change, and the work worth turning into skills.</p>
         <div class="sh-vid" id="shVid" hidden>
           <video id="shVideo" playsinline preload="auto"></video>
           <button type="button" class="sh-vplay" id="shVplay"><span class="sh-vbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="sh-vt"><b>See how it works</b><span id="shVdur"></span></span></button>
@@ -6392,18 +6400,25 @@ self.onmessage = async function (ev) {
         card: { kind: 'moment', m: m, tone: toneAt(at) } });
       at += 1;
     }
+    // With a skill drafted, the story keeps the order sightlift.ai/free promises: how the person really uses Claude, then skills to use it better (Michael, 2026-12-24).
+    // So it is the topics, the badge and the one thing to change, then the request typed most, the skill that takes it over, and every draft.
+    // With no badge and nothing to change, the thank-you moment keeps the first half from being the topics alone.
+    if (lead) {
+      var lb = badgeSlide(), lg = gradeSlide(!!lb, true);
+      if (lb) out.push(lb);
+      if (lg) out.push(lg);
+      if (!lb && !lg) moment('thanks');
+      out.push(againSlide(lead), skillSlide(lead), librarySlide());
+      return out;
+    }
     // The phrases the person keeps typing, which a beta reader (2026-12-18) called the best part of the report: true, and theirs.
-    // With a skill drafted, the request it takes over and the skill itself stand here instead: the part people wanted most (feedback, 2026-12-23).
-    var ph = lead ? null : phraseSlide();
-    if (lead) out.push(againSlide(lead), skillSlide(lead));
+    var ph = phraseSlide();
     if (ph) out.push(ph);
     // One moment, the one that made people laugh; commits and the other counts stay in the report (beta feedback, 2026-12-17).
     moment('thanks');
     // The badge names what the person does well before the story names what to change. Beta readers asked for a type of their own (2026-12-18).
     var bs = badgeSlide();
     if (bs) out.push(bs);
-    // What to change and How you stack up stay in the report when the story ends on the person's skills.
-    if (lead) { out.push(librarySlide()); return out; }
     // The first thing to do on How you stack up. With nothing to change the badge has said what goes well, so only a read with no badge shows
     // where the person is ahead, or the old spend screen when the grade has neither.
     var gs = gradeSlide(!!bs) || (bs ? null : costSlide());
@@ -6477,8 +6492,9 @@ self.onmessage = async function (ev) {
     return W;
   }
   // A change is the person's to act on, not to post: its screen stays out of Share and the story's text. A strength can go in both.
-  function gradeSlide(badged) {
-    var g = C.grade(result, answer), change = !!g.top, c = g.top || (badged ? null : g.best);
+  // `lead` asks for the change that leads to the person's skills, which is never one in Governance.
+  function gradeSlide(badged, lead) {
+    var g = C.grade(result, answer), first = lead ? g.habit : g.top, change = !!first, c = first || (badged ? null : g.best);
     if (!c) return null;
     return { kicker: change ? 'One thing to change' : 'Where you are ahead', hero: c.story.hero, big: c.story.big, line: c.story.line,
       art: c.story.art, dim: c.dim, tone: change ? 2 : 5, id: 'grade', private: change };

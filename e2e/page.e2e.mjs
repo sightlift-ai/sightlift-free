@@ -128,16 +128,17 @@ async function open(html, { where = 'site', picker = 'none', pick = null, viewpo
 }
 const clean = (o) => assert.deepEqual(o.problems, []);
 // A read opens on its story (Michael, 2026-12-14); Skip closes it onto the report, whose span this returns.
-async function reportOpens(f) {
+async function reportOpens(f, drafted) {
   await f.waitForSelector('#read:not([hidden])', { timeout: 20000 });
   await f.waitForSelector('#story:not([hidden])', { timeout: 5000 });
   assert.match(await f.textContent('#stBody'), /conversation/, 'the story opens on the read');
   await f.click('#stSkip');
   await f.waitForSelector('#story', { state: 'hidden' });
-  // The report opens on How you stack up when it has findings, else on What you work on (beta feedback, 2026-12-17; At a glance is out for now, Michael, 2026-12-21).
+  // The report opens on Skills to make when Claude drafted a skill, as in the example (Michael, 2026-12-24), then on How you stack up when it has findings,
+  // else on What you work on (beta feedback, 2026-12-17; At a glance is out for now, Michael, 2026-12-21).
   const graded = await f.$eval('.rail [data-tab="grade"]', (b) => !b.hidden);
-  assert.equal(await f.isVisible(graded ? '#pane-grade' : '#pane-explore'), true, 'Skip lands on the first tab');
-  if (graded) await f.$eval('.rail [data-tab="explore"]', (b) => b.click());
+  assert.equal(await f.isVisible(drafted ? '#pane-skills' : graded ? '#pane-grade' : '#pane-explore'), true, 'Skip lands on the first tab');
+  if (graded || drafted) await f.$eval('.rail [data-tab="explore"]', (b) => b.click());
   return f.textContent('#span');
 }
 // Show your team draws its slides one after another; the last thumbnail in place means all of them are.
@@ -252,7 +253,7 @@ test('a folder with no conversations says what to drop instead of failing quietl
 async function example(opts) {
   const o = await open(dist('web.html'), opts);
   await o.f.click('#example');
-  await reportOpens(o.f);
+  await reportOpens(o.f, true);
   return o;
 }
 
@@ -484,7 +485,7 @@ test('with nothing to change, the grade\'s tab says to keep going, not to fix', 
     };
   });
   await o.f.click('#example');
-  await reportOpens(o.f);
+  await reportOpens(o.f, true);
   assert.equal((await o.f.textContent('.rail .nav[data-tab="grade"]')).trim(), 'How you stack up');
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await o.f.textContent('#ptitle'), 'How you stack up');
@@ -496,8 +497,65 @@ test('with nothing to change, the grade\'s tab says to keep going, not to fix', 
   await o.close();
 });
 
-test('the story plays every screen, and its one thing to change is the report\'s first and stays out of Share', async () => {
+// The example with Claude's drafts taken out of it, as for a person who repeats too little to have one.
+const noDrafts = (f) => f.evaluate(() => {
+  const at = document.getElementById('sl-sample'), made = JSON.parse(at.textContent);
+  delete made.claude.skills; delete made.claude.skill;
+  at.textContent = JSON.stringify(made);
+});
+async function undrafted(opts) {
+  const o = await open(dist('web.html'), opts);
+  await noDrafts(o.f);
+  await o.f.click('#example');
+  await reportOpens(o.f);
+  return o;
+}
+
+// sightlift.ai/free promises how you really use Claude, then skills to use it better, and the story keeps that order (Michael, 2026-12-24).
+test('with a skill drafted, the story goes from how the person works to their skills, and opens the report on them', async () => {
   const o = await example();
+  await o.f.click('#railStory');
+  await o.f.waitForSelector('#story:not([hidden])');
+  const n = await o.f.locator('#stProg i').count(), seen = [];
+  for (let i = 0; i < n; i++) { seen.push(await o.f.textContent('#stBody')); if (i < n - 1) await o.f.press('#story', 'ArrowRight'); }
+  assert.deepEqual(seen.map((t) => (/^(An example|Your badge|One thing to change|You keep asking for this|Claude drafted a skill for it|Your skill library)/.exec(t) || [t])[0]),
+    ['An example', 'Your badge', 'One thing to change', 'You keep asking for this', 'Claude drafted a skill for it', 'Your skill library']);
+  assert.match(seen[2], /9.*Mondays you asked for “the weekly exec AI update” by hand/, 'the change is about how they work');
+  assert.doesNotMatch(seen.join(' '), /password|pasted/, 'a pasted password is not in a story about working better (Michael, 2026-12-24)');
+  assert.match(seen[3], /You typed this 7 times/);
+  assert.match(seen[4], /Next time, say “turn this call into CRM notes”/);
+  assert.match(seen[4], /What the skill does/);
+  assert.match(seen[5], /2 skills and 1 agent, drafted from your work/);
+  assert.match(seen[5], /Nothing is saved until you say so\./);
+  await o.f.click('#stBody .st-next');
+  await o.f.waitForSelector('#story', { state: 'hidden' });
+  assert.equal(await o.f.textContent('#ptitle'), 'Skills to make', 'its card opens the report on the skills');
+  await o.f.click('.rail .nav[data-tab="grade"]');
+  assert.match(await o.f.textContent('#pane-grade'), /Change the keys and passwords you pasted/, 'and it stays the report\'s to say');
+  // What other people get is the story without a skill or a change in it.
+  await o.f.click('.rail .nav[data-tab="share"]');
+  const names = (await o.f.locator('#slideStrip button').evaluateAll((a) => a.map((b) => b.getAttribute('aria-label')))).join(', ');
+  assert.doesNotMatch(names, /One thing to change|keep asking|drafted|library/i);
+  clean(o);
+  await o.close();
+});
+
+test('with nothing to change and no badge, the skills still come after more than the topics', async () => {
+  const o = await open(dist('web.html'));
+  await o.f.evaluate(() => { const real = SLCount.grade; SLCount.grade = (r, a) => Object.assign(real(r, a), { badge: null, top: null, habit: null, best: null }); });
+  await o.f.click('#example');
+  await o.f.waitForSelector('#story:not([hidden])');
+  assert.equal(await o.f.locator('#stProg i').count(), 5);
+  await o.f.press('#story', 'ArrowRight');
+  assert.match(await o.f.textContent('#stBody'), /thank/i);
+  await o.f.press('#story', 'ArrowRight');
+  assert.match(await o.f.textContent('#stBody'), /^You keep asking for this/);
+  clean(o);
+  await o.close();
+});
+
+test('with no skill drafted, the story plays every screen, and its one thing to change is the report\'s first and stays out of Share', async () => {
+  const o = await undrafted();
   await o.f.click('#railStory');
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count();
@@ -590,7 +648,7 @@ test('the shared How you stack up slide shows every area it counts, side by side
       SLCount.grade = (r, a) => { const g = all(r, a); g.dims.forEach((d) => { if (!names.includes(d.name)) d.fix = d.fix || 1; }); return g; };
     }, well);
     await o.f.click('#example');
-    await reportOpens(o.f);
+    await reportOpens(o.f, true);
     await o.f.click('.rail .nav[data-tab="share"]');
     await slidesDrawn(o.f);
     const pics = (await o.f.evaluate(() => window.__pics)).filter((x) => /class="[^"]*gr-over-t /.test(x));
@@ -674,7 +732,7 @@ test('the badge, the slides and the PDF of the story hold nothing the person sho
   const said = [];
   const n = Number(/\/ (\d+)/.exec(await o.f.textContent('#stCount'))[1]);
   for (let i = 0; i < n; i++) { said.push(await o.f.textContent('#stBody')); if (i < n - 1) await o.f.press('#story', 'ArrowRight'); }
-  assert.ok(said.some((x) => /One thing to change/.test(x)) && /Start here/.test(said[n - 1]), 'the story keeps both');
+  assert.ok(said.some((x) => /One thing to change/.test(x)) && /Your skill library/.test(said[n - 1]), 'the story keeps the change, and ends on the skills');
   clean(o);
   await o.close();
 });
@@ -733,7 +791,7 @@ test('a topic named for a product or a company keeps its capital inside a senten
     ['CRM notes', 'CRM notes'], ['Sales emails', 'sales emails']]) {
     const o = await open(dist('web.html').replaceAll('"label":"Company docs"', JSON.stringify({ label }).slice(1, -1)));
     await o.f.click('#example');
-    await reportOpens(o.f);
+    await reportOpens(o.f, true);
     assert.match(await o.f.textContent('#ctaWork p'), new RegExp('^Your biggest topic is ' + said + '\\.'));
     clean(o);
     await o.close();
@@ -755,7 +813,7 @@ test('the strips for SightLift say only what the read backs, on one with nothing
       };
     }, drop);
     await o.f.click('#example');
-    await reportOpens(o.f);
+    await reportOpens(o.f, true);
     const said = await ctaLines(o.f);
     assert.ok(said.ctaGrade.startsWith(grade + ' SightLift '), said.ctaGrade);
     assert.ok(said.ctaShare.startsWith(share + ' SightLift '), said.ctaShare);
@@ -846,7 +904,7 @@ test('a read with no badge shares its slides and its story, with no empty place 
   const o = await open(dist('web.html'));
   await o.f.evaluate(() => { const real = SLCount.grade; SLCount.grade = (r, a) => Object.assign(real(r, a), { badge: null }); });
   await o.f.click('#example');
-  await reportOpens(o.f);
+  await reportOpens(o.f, true);
   await o.f.click('.rail .nav[data-tab="grade"]');
   assert.equal(await o.f.locator('.gr-badge').count(), 0);
   assert.equal(await o.f.locator('.gr-top3').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length), 1);
@@ -866,6 +924,7 @@ test('Reuse with nothing in use is never said to work well: not in the story, th
     ['idle', 'None found yet', 'No skills, scheduled tasks or connectors in use, and no request you type over and over.'],
     ['chat', 'Not in this read', 'Chat history does not show whether you use skills, scheduled tasks or connectors.']]) {
     const o = await open(dist('web.html'));
+    await noDrafts(o.f);
     await o.f.evaluate((kind) => {
       const real = SLCount.grade;
       SLCount.grade = (r, a) => {
@@ -1205,7 +1264,7 @@ test('on a phone the start and the report fit the screen', async () => {
   const wide = () => o.f.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(await wide() <= 0, 'the start fits');
   await o.f.click('#example');
-  await reportOpens(o.f);
+  await reportOpens(o.f, true);
   assert.ok(await wide() <= 0, 'the report fits');
   await o.f.evaluate(() => document.querySelector('.rail [data-tab="explore"]').click());
   await o.f.locator('#work .wk-head').first().click();
@@ -1223,7 +1282,7 @@ test('on a phone the chart over time says its headline in two lines, and "Partia
   for (const width of [390, 360]) {
     const o = await open(dist('web.html'), { viewport: { width, height: 844 } });
     await o.f.click('#example');
-    await reportOpens(o.f);
+    await reportOpens(o.f, true);
     let marked = 0;
     const press = (mode, v) => o.f.$eval(`.toggle[data-mode="${mode}"] [data-v="${v}"]`, (b) => b.click());
     for (const view of ['own', 'auto', 'both']) for (const metric of ['conversations', 'tokens']) for (const by of ['topics', 'outputs']) {
@@ -1255,7 +1314,7 @@ test('a picture of a slide has no box shadow, which Safari draws as a dark slab 
     Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { if (/^data:image\/svg\+xml;charset/.test(v)) window.__pics.push(decodeURIComponent(v.slice(v.indexOf(',') + 1))); src.set.call(this, v); } });
   });
   await o.f.click('#example');
-  await reportOpens(o.f);
+  await reportOpens(o.f, true);
   await o.f.$eval('.rail .nav[data-tab="share"]', (b) => b.click());
   await slidesDrawn(o.f);
   const pics = (await o.page.evaluate(() => window.__pics)).filter((x) => x.includes('snap-root'));
@@ -1320,7 +1379,7 @@ test('dark mode looks the same from the computer\'s setting as from the page\'s 
     await o.page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     if (colorScheme === 'light') await o.f.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await o.f.click('#example');
-    await reportOpens(o.f);
+    await reportOpens(o.f, true);
     return o;
   }));
   const paint = (o) => o.f.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.offsetParent).map((e) => {
