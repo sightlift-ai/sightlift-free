@@ -81,7 +81,7 @@ fs.writeFileSync(new URL('dist/index.html', here), html.replace('@SAMPLE@', () =
 for (const tag of ['<body>', '</body>']) if (html.split(tag).length !== 2) throw new Error('the page must hold ' + tag + ' once');
 // The notice for a file preview with scripts off speaks of a file, which this page is not, so it is left out here.
 fs.writeFileSync(new URL('dist/web.html', here), html.replace(/<noscript>[\s\S]*?<\/noscript>\n?/g, '').replace('@SAMPLE@', () => sample).replace('@READ@', 'null')
-  .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v2.mp4' }))
+  .replace('@VIDEO@', () => JSON.stringify({ src: '/assets/film/sightlift-free-start-film-v4.mp4' }))
   .replace('<body>', '<body>\n<!--email_off-->').replace('</body>', '<!--/email_off-->\n</body>'));
 // A comment that survives, in any of the three, fails the build.
 for (const name of ['page.html', 'index.html', 'web.html']) {

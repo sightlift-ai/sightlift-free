@@ -140,7 +140,21 @@ The charts these replaced are gone: Output types, Conversations by weekday, Wher
 
 ## The story
 
-The read opens on a short story, one point a screen, in this order (`storySlides` in page.html; Michael, 2026-12-22: seven screens became six):
+The read opens on a short story, one point a screen (`storySlides` in page.html).
+sightlift.ai/free promises "Learn how you really use Claude and get skills to use it better", so when Claude drafted a skill the story keeps that order (Michael, 2026-12-24):
+
+1. **The opening**, **the badge** and **one thing to change**, each as below: how the person works. With neither a badge nor a change, the thank-yous stand in.
+   The change here is `grade`'s `habit`, the first one outside Governance: a pasted password does not fit a story about working better, so it stays the first thing to do in the report.
+   It is never the retyped request either, which is the next screen.
+2. **You keep asking for this**: the request the first draft takes over, as one message with its repeats stacked behind it (`againSlide`).
+3. **Claude drafted a skill for it**: the short phrase to say instead, and the first five steps the skill follows (`skillSlide`).
+4. **Your skill library**: every skill and agent Claude drafted, and one way on, into Skills to make (`librarySlide`).
+
+The report then opens on Skills to make (`firstTab`).
+Only what Claude drafted counts (`draftedPlan`): a skill the page wrote itself, or work it found by topic, is in the report and never in the story.
+Skills stay out of what people share: Show your team and the PDF draw the story below, whoever has a draft (`storySlides(true)`).
+
+With no skill drafted, and in everything shared, the story is six screens in this order (Michael, 2026-12-22: seven screens became six):
 
 1. **The opening**: how many conversations since when, with the topics as circles, each as big as its share (`topicMap`). It took the place of two screens that both gave the topics' shares. The circles are placed and sized as shares of the map, and their words from its width, so a phone, a laptop and the PDF get one picture.
 2. **Phrases you keep typing**, drawn as messages, when at least two phrases were typed in three conversations each.
@@ -149,7 +163,7 @@ The read opens on a short story, one point a screen, in this order (`storySlides
 5. **One thing to change**, the first of `grade`'s `todos`, in the words the report uses for it (`top`).
 6. **How you stack up**, where the tile of that same area says "Start here". No line under it repeats the step.
 
-The skill to make is not in the story: its screen only said to keep going, and it went into what people share. Skills to make leads with it.
+This story names no skill to make: its screen only said to keep going, and it went into what people share. Skills to make leads with it.
 Where the first thing to do is one the story may not show, such as a tool to connect, the story has no change at all, so it never names a different first step from the report.
 
 ## How you stack up

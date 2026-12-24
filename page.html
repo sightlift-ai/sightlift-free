@@ -995,6 +995,20 @@ tr.pick td { background: var(--track); }
 .st-msg:nth-child(2) { background: #B4C1F1; margin-left: 9%; border-radius: 26px 26px 7px 26px; } .st-msg:nth-child(3) { background: #97DDD2; margin-left: 3%; }
 .st-msg b { font-size: clamp(19px, 2.4vw, 30px); line-height: 1.18; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; } .st-msg em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .82; white-space: nowrap; }
 /* The badge, beside what the person already does well. */
+/* The request typed again and again: one message, the others stacked behind it. */
+.st-again { position: relative; max-width: 640px; margin: 28px 0 calc(var(--many, 0) * 11px + 6px); }
+.st-again b { position: relative; display: block; padding: 24px 28px; border-radius: 26px 26px 26px 7px; background: #F7A48F; font-size: clamp(20px, 2.5vw, 30px); line-height: 1.25; font-weight: 800; letter-spacing: -.015em; overflow-wrap: anywhere; box-shadow: 0 16px 26px -20px rgba(43,39,34,.6); }
+.st-again i { position: absolute; inset: 0; border-radius: 26px 26px 26px 7px; background: #FCD9CF; box-shadow: inset 0 0 0 1.5px #F7B9A8; translate: calc(var(--q) * 9px) calc(var(--q) * 11px); }
+.st-skill { max-width: 700px; margin-top: 26px; padding: 20px 26px 22px; border-radius: 20px; background: #FFFFFF; box-shadow: 0 0 0 2px #BFE6CD, 0 18px 34px -26px rgba(43,39,34,.5); }
+.st-skill > span { font-size: 14px; font-weight: 800; color: var(--kick); }
+.st-skill ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 7px; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.35; font-weight: 600; } .st-skill li::marker { color: var(--kick); font-weight: 800; }
+.st-lib { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; max-width: 700px; }
+.st-lib li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; border-radius: 16px; background: #FFFFFF; box-shadow: 0 0 0 1.5px #E8E0D2, 0 14px 26px -24px rgba(43,39,34,.6); }
+.st-lib em { font-style: normal; font-size: 13px; font-weight: 800; text-align: center; padding: 4px 0; border-radius: 999px; background: #D5F2E0; color: #23784A; } .st-lib .agent em { background: #DFE5F8; color: #4A5BB0; }
+.st-lib b { font-size: clamp(16px, 1.8vw, 20px); line-height: 1.25; overflow-wrap: anywhere; } .st-lib span { font-size: 14px; opacity: .75; white-space: nowrap; }
+@media (max-width: 640px) { .st-lib { gap: 7px; margin-top: 16px; } .st-lib li { grid-template-columns: 56px minmax(0, 1fr); gap: 10px; padding: 9px 12px 9px 10px; } .st-lib b { font-size: 15px; } .st-lib span { display: none; }
+  .st-lib + .st-next { margin-top: 16px; padding: 14px 16px; gap: 10px 12px; } .st-lib + .st-next .st-next-ico { display: none; }
+  .st-again b { padding: 18px 20px; } .st-again i { translate: calc(var(--q) * 4px) calc(var(--q) * 9px); } .st-skill { padding: 14px 16px; margin-top: 18px; } .st-skill ol { gap: 5px; font-size: 14.5px; } }
 .st-proof { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; justify-items: start; }
 .st-proof li { text-wrap: balance; display: flex; align-items: center; gap: 10px; padding: 9px 16px 9px 11px; border-radius: 999px; background: var(--tint); font-size: 16px; font-weight: 700; }
 .st-proof li::before { content: "✓"; flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2F9A5C; color: #FFFFFF; font-size: 13px; font-weight: 800; }
@@ -1041,6 +1055,14 @@ tr.pick td { background: var(--track); }
 /* Beside the topics the sticker sits at the foot, clear of the label and the circles. */
 .st-body.wide > .st-stk { left: auto; right: 0; top: auto; bottom: -8px; }
 @media (prefers-reduced-motion: reduce) { .st-stk i { animation: none; } }
+/* A short phone screen has room for the words alone: the sticker goes, and the badge and the topics get smaller, so nothing meets the top bar or the button. */
+@media (max-width: 640px) and (max-height: 700px) {
+  .st-stk { display: none; } .st-kick { margin-bottom: 10px; }
+  .st-body > .st-bdg { --s: 104px; margin-bottom: 10px; }
+  .st-body > .st-map { width: min(86%, calc(27vh * var(--ar)), var(--mw)); margin-top: 12px; }
+  .st-facts { margin-top: 12px; gap: 6px; } .st-facts span { font-size: 13.5px; padding: 5px 10px; }
+  .st-body .st-proof { gap: 6px; margin-top: 12px; } .st-body .st-proof li { font-size: 14px; padding: 5px 12px 5px 8px; }
+}
 /* The band along the bottom: SightLift's blocks rising in ink, a few lit in the accent, and the ring mark cropped at the right. */
 .st-band { position: absolute; left: 0; right: 0; bottom: 0; height: var(--band); display: block; color: #2B2722; opacity: .13; }
 .st-deco.shape.in > .st-band { opacity: .13; }
@@ -1996,8 +2018,8 @@ em.free { font-style: normal; }
         <div class="sh-top">
           <div class="sh-k"><svg class="sh-mark" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#F3C9A0" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#F3C9A0"/></g></svg>Welcome to SightLift Free for Claude</div>
         </div>
-        <h1 class="sh-h">Learn how you <span class="rb">really</span> work with Claude.</h1>
-        <p class="sh-p">Drop in your Claude history. Get back a story, a report on your work, and the skills worth making for what you keep retyping.</p>
+        <h1 class="sh-h">Learn how you really use Claude and get <span class="rb">skills</span> to use it better.</h1>
+        <p class="sh-p">Drop in your Claude history. See how you work, what to change, and the work worth turning into skills.</p>
         <div class="sh-vid" id="shVid" hidden>
           <video id="shVideo" playsinline preload="auto"></video>
           <button type="button" class="sh-vplay" id="shVplay"><span class="sh-vbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span><span class="sh-vt"><b>See how it works</b><span id="shVdur"></span></span></button>
@@ -2111,10 +2133,10 @@ em.free { font-style: normal; }
     <div class="railcol">
     <nav class="rail" id="rail" aria-label="Your work with AI">
       <div class="rail-head"><b><svg class="mk" viewBox="0 0 48 48" aria-hidden="true"><g fill="none"><circle cx="24" cy="24" r="18" stroke="currentColor" stroke-width="3.4"/><path d="M24 6 A18 18 0 0 1 42 24" stroke="#E39A4F" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="24" r="8.2" stroke="currentColor" stroke-width="2.7"/><circle cx="24" cy="24" r="3.2" fill="#E39A4F"/></g></svg>SightLift <em class="free">Free</em></b><span>Your work with AI</span></div>
+      <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills to make</span></button>
       <button type="button" class="nav" data-tab="grade" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg><span>How you stack up</span></button>
       <button type="button" class="nav" data-tab="overview" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>At a glance</span></button>
       <button type="button" class="nav" data-tab="explore" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>What you work on</span></button>
-      <button type="button" class="nav" data-tab="skills" aria-current="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z"/></svg><span>Skills to make</span></button>
       <button type="button" class="nav" data-tab="share" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg><span>Show your team</span></button>
       <div class="rail-foot">
         <button type="button" class="nav small" id="railStory" title="Replay your story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Replay your story</span></button>
@@ -3228,7 +3250,8 @@ self.onmessage = async function (ev) {
   };
   // The report opens on its findings, How you stack up, and on What you work on only when there are none (beta feedback, 2026-12-17).
   // At a glance is out of the rail for now (Michael, 2026-12-21); its pane and code stay, so it can come back by dropping the rail button's hidden.
-  function firstTab() { return document.querySelector('.rail [data-tab="grade"]').hidden ? 'explore' : 'grade'; }
+  // With a skill drafted it opens on Skills to make (feedback, 2026-12-23).
+  function firstTab() { return leadSkill() ? 'skills' : document.querySelector('.rail [data-tab="grade"]').hidden ? 'explore' : 'grade'; }
   // The bar of tabs measures itself: it gives up one step after another until its places and its buttons have room between them.
   // Widths set in advance held on a Mac and ran over on GitHub's Linux (2026-12-22).
   var BAR_STEPS = ['fit1', 'fit2', 'fit3', 'fit4'], BAR_ROOM = 12;
@@ -6257,7 +6280,7 @@ self.onmessage = async function (ev) {
   // The story as other people get it, in Show your team and the PDF. What the person should change is theirs to act on, so its screen stays behind,
   // and How you stack up says nothing of what is left to do in an area, or stays behind too when no area is working well.
   function sharedStory() {
-    return storySlides().map(function (x) {
+    return storySlides(true).map(function (x) {
       if (x.private || (x.end && !x.stack)) return null;
       if (!x.stack) return x;
       var dims = sharedDims(x.dims);
@@ -6331,7 +6354,29 @@ self.onmessage = async function (ev) {
       .map(function (c) { return c.good.split(/(?<=\.) /)[0].replace(/\.$/, ''); });
     return { kicker: 'Your badge', big: b.name, line: b.line, badge: b, does: does, tone: Number(badgeLook(b.dim).tone.slice(1)), id: 'badge', card: { kind: 'badge' } };
   }
-  function storySlides() {
+  // The skills and agents Claude drafted, in the order Skills to make shows them. Work the page only found by topic has no draft, so it is not here.
+  function draftedPlan() { return result ? skillPlan(answer).make.filter(function (x) { return x.d && x.say && !x.d.byPage; }) : []; }
+  // The skill the story is about: the first one drafted. Agents wait for the last screen, since they run in Claude Code alone.
+  function leadSkill() { return draftedPlan().filter(function (x) { return x.kind !== 'agent' && x.d.steps.length; })[0] || null; }
+  function shortStep(t) { return t.length > 96 ? t.slice(0, 94).replace(/\s+\S*$/, '') + '\u2026' : t; }
+  // What the person keeps asking for, then the skill that takes it over: two screens, one before and one after.
+  function againSlide(it) {
+    var typed = it.kind === 'typed';
+    return { kicker: 'You keep asking for this', id: 'typed', tone: 2, big: typed ? 'You typed this ' + plural(it.n, 'time', 'times') : 'You asked for this in ' + plural(it.n, 'conversation', 'conversations'),
+      again: { text: typed ? '\u201c' + it.quote + '\u201d' : it.name, n: it.n }, line: typed && it.days ? cap(daysSpan(it.days)) + '.' : '' };
+  }
+  function skillSlide(it) {
+    return { kicker: 'Claude drafted a skill for it', id: 'skill', tone: 5, big: 'Next time, say \u201c' + it.say + '\u201d', steps: it.d.steps.slice(0, 5).map(shortStep) };
+  }
+  // The last screen: every draft, and one way on, into Skills to make.
+  function librarySlide() {
+    var all = draftedPlan(), nS = all.filter(function (x) { return x.kind !== 'agent'; }).length, nA = all.length - nS;
+    return { kicker: 'Your skill library', id: 'library', tone: 5, end: true, library: all.slice(0, 4),
+      big: plural(nS, 'skill', 'skills') + (nA ? ' and ' + plural(nA, 'agent', 'agents') : '') + ', drafted from your work' };
+  }
+  // `shared` asks for the story other people get, in Show your team and the PDF, which holds no skill.
+  function storySlides(shared) {
+    var lead = shared ? null : leadSkill();
     var r = result, out = [], s = r.span, years = s.from.slice(0, 4) !== s.to.slice(0, 4);
     var tps = namedTopics();
     // A chat Claude read whole adds the messages it counted; a read with no messages counted says nothing about them.
@@ -6354,6 +6399,17 @@ self.onmessage = async function (ev) {
         week: m.week, weekTop: m.weekTop, facts: m.facts,
         card: { kind: 'moment', m: m, tone: toneAt(at) } });
       at += 1;
+    }
+    // With a skill drafted, the story keeps the order sightlift.ai/free promises: how the person really uses Claude, then skills to use it better (Michael, 2026-12-24).
+    // So it is the topics, the badge and the one thing to change, then the request typed most, the skill that takes it over, and every draft.
+    // With no badge and nothing to change, the thank-you moment keeps the first half from being the topics alone.
+    if (lead) {
+      var lb = badgeSlide(), lg = gradeSlide(!!lb, true);
+      if (lb) out.push(lb);
+      if (lg) out.push(lg);
+      if (!lb && !lg) moment('thanks');
+      out.push(againSlide(lead), skillSlide(lead), librarySlide());
+      return out;
     }
     // The phrases the person keeps typing, which a beta reader (2026-12-18) called the best part of the report: true, and theirs.
     var ph = phraseSlide();
@@ -6393,7 +6449,7 @@ self.onmessage = async function (ev) {
   }
   // The story as text to send: each screen's kicker and figure, in order, then the line that says where it came from.
   function storyText() {
-    var L = storySlides().filter(function (x) { return (!x.end || x.stack) && !x.private; }).map(function (x) {
+    var L = storySlides(true).filter(function (x) { return (!x.end || x.stack) && !x.private; }).map(function (x) {
       var t = (x.hero ? x.hero + ' ' : '') + (x.stack ? overLine(x.dims, true) : x.big).replace(/[.]$/, '');
       // A period goes inside a closing quotation mark.
       t = /”$/.test(t) ? t.slice(0, -1) + '.”' : t + '.';
@@ -6436,8 +6492,9 @@ self.onmessage = async function (ev) {
     return W;
   }
   // A change is the person's to act on, not to post: its screen stays out of Share and the story's text. A strength can go in both.
-  function gradeSlide(badged) {
-    var g = C.grade(result, answer), change = !!g.top, c = g.top || (badged ? null : g.best);
+  // `lead` asks for the change that leads to the person's skills, which is never one in Governance.
+  function gradeSlide(badged, lead) {
+    var g = C.grade(result, answer), first = lead ? g.habit : g.top, change = !!first, c = first || (badged ? null : g.best);
     if (!c) return null;
     return { kicker: change ? 'One thing to change' : 'Where you are ahead', hero: c.story.hero, big: c.story.big, line: c.story.line,
       art: c.story.art, dim: c.dim, tone: change ? 2 : 5, id: 'grade', private: change };
@@ -6525,7 +6582,7 @@ self.onmessage = async function (ev) {
     deco(storyAt, x.id);
     B.appendChild(el('div', 'st-kick', x.kicker));
     // The badge is its own sticker.
-    if (x.id !== 'about' && !x.badge) B.appendChild(sticker(x.id || 'intro', x.dim));
+    if (x.id !== 'about' && !x.badge && !x.library) B.appendChild(sticker(x.id || 'intro', x.dim));
     if (x.hero) {
       var H = el('div', 'st-hero' + (/^(~?\$)?[\d,.%×:]+(\s?[ap]\.m\.)?$/.test(x.hero) ? '' : ' word'), x.hero);
       B.appendChild(H);
@@ -6586,6 +6643,32 @@ self.onmessage = async function (ev) {
         Sd.appendChild(m);
       });
       B.appendChild(Sd);
+    }
+    // The request as one message, with the times it was typed stacked behind it.
+    if (x.again) {
+      var Ag = el('div', 'st-again'), many2 = Math.min(5, x.again.n - 1);
+      for (var g2 = many2; g2 > 0; g2--) { var gh = el('i'); gh.style.setProperty('--q', g2); Ag.appendChild(gh); }
+      Ag.appendChild(el('b', null, x.again.text));
+      Ag.style.setProperty('--many', many2);
+      B.appendChild(Ag);
+    }
+    if (x.steps) {
+      var Sk = el('div', 'st-skill'), Ol = el('ol');
+      Sk.appendChild(el('span', null, 'What the skill does'));
+      x.steps.forEach(function (t) { Ol.appendChild(el('li', null, t)); });
+      Sk.appendChild(Ol);
+      B.appendChild(Sk);
+    }
+    if (x.library) {
+      var Lb = el('ul', 'st-lib');
+      x.library.forEach(function (it) {
+        var li = el('li', it.kind === 'agent' ? 'agent' : null);
+        li.appendChild(el('em', null, it.kind === 'agent' ? 'Agent' : 'Skill'));
+        li.appendChild(el('b', null, '\u201c' + it.say + '\u201d'));
+        li.appendChild(el('span', null, 'From ' + plural(it.n, 'conversation', 'conversations')));
+        Lb.appendChild(li);
+      });
+      B.appendChild(Lb);
     }
     if (x.map) B.appendChild(topicMap(x.map));
     if (x.badge) {
@@ -6671,19 +6754,20 @@ self.onmessage = async function (ev) {
       var cd = el('button', 'st-next');
       cd.type = 'button';
       var toGrade = !!x.stack && !document.querySelector('.rail [data-tab="grade"]').hidden;
-      cd.innerHTML = toGrade ? '<span class="st-next-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg></span>'
+      cd.innerHTML = x.library ? '<span class="st-next-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="' + STICK.skill + '"/></svg></span>' : toGrade ? '<span class="st-next-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l5-5"/></svg></span>'
         : '<span class="st-next-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>';
       var tx = el('span', 'st-next-t');
-      tx.appendChild(el('b', null, toGrade ? 'See how to do more' : 'Your report, just for you'));
+      tx.appendChild(el('b', null, x.library ? 'Read each one, then save it' : toGrade ? 'See how to do more' : 'Your report, just for you'));
+      if (x.library) tx.appendChild(el('span', null, 'Nothing is saved until you say so.'));
       // When the read drafted skills or agents, the card says the report has them to make. Beside the five tiles it needs no line of its own.
       var nS = skillsOf(answer).length, nA = agentsOf(answer).length;
       var made = nS && nA ? 'the skills and agents' : nS ? (nS === 1 ? 'the skill' : 'the skills') : nA ? (nA === 1 ? 'the agent' : 'the agents') : '';
-      if (!toGrade) tx.appendChild(el('span', null, made ? 'Every topic, task, and conversation, plus ' + made + ' to make next.' : 'Every topic, task, and conversation from your story, to explore and sort.'));
+      if (!toGrade && !x.library) tx.appendChild(el('span', null, made ? 'Every topic, task, and conversation, plus ' + made + ' to make next.' : 'Every topic, task, and conversation from your story, to explore and sort.'));
       cd.appendChild(tx);
-      cd.appendChild(el('span', 'st-next-go', 'Open your report →'));
+      cd.appendChild(el('span', 'st-next-go', x.library ? 'Open your skills →' : 'Open your report →'));
       cd.addEventListener('pointerup', function (e) { e.stopPropagation(); });
       // It opens the report on How you stack up, where the screen left off.
-      cd.addEventListener('click', function () { if (toGrade) storyBack = 'grade'; closeStory(); });
+      cd.addEventListener('click', function () { if (toGrade) storyBack = 'grade'; if (x.library) storyBack = 'skills'; closeStory(); });
       B.appendChild(cd);
       var again = el('button', 'st-link', 'Play it again');
       again.type = 'button';
@@ -6737,6 +6821,7 @@ self.onmessage = async function (ev) {
   }
   // A sticker for each screen: what the screen is about, drawn as one ink line drawing.
   var STICK = {
+    skill: 'M12 3l2.3 5.7L20 11l-5.7 2.3L12 19l-2.3-5.7L4 11l5.7-2.3z',
     intro: 'M4 5h16v11H9l-5 4z M8 9h8 M8 12h5',
     thanks: 'M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z',
     cost: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M15 8.5h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9 M12 6v2.5 M12 16.5V19',
@@ -7438,7 +7523,8 @@ self.onmessage = async function (ev) {
     // The story's last screen, or Skip, closes it onto the Overview, and the rail plays it again.
     // It opens once the caller has also drawn Claude's part, so its screens hold the topics and skills Claude wrote.
     show('read');
-    setTimeout(function () { if (result === r) openStory(0); }, 0);
+    // Claude's part has arrived by now, so the tab behind the story is chosen again: with a skill drafted it is Skills to make.
+    setTimeout(function () { if (result === r) { showTab(firstTab()); openStory(0); } }, 0);
     $('morePanel').hidden = filledPage || example;
   }
 

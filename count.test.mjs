@@ -1220,6 +1220,18 @@ test('the story\'s one thing to change is the first thing to do, and a pasted ke
     art: { type: 'dots', lit: 1, of: 42, label: 'Out of 42 conversations checked' } });
 });
 
+test('the change that leads to the person\'s skills is about working better: never a pasted password, nor the request its next screen shows', () => {
+  const g = C.grade(example.read, example.claude);
+  assert.equal(g.habit.id, 'features');
+  assert.equal(g.habit.story.line, 'Schedule “the weekly exec AI update” to run every Monday.');
+  // With only a pasted password and the retyped request to change, it has none, and the password stays the report's first.
+  const was = example.read.grade, features = { ...was.features, weekly: [], connected: ['email', 'meetings'] };
+  const few = C.grade({ ...example.read, grade: { ...was, features } }, example.claude);
+  assert.deepEqual(few.todos.filter((c) => c.kind === 'change').map((c) => c.id), ['sensitive', 'retyped']);
+  assert.equal(few.habit, null);
+  assert.equal(few.top.id, 'sensitive');
+});
+
 // Made-up checks, for the rule alone.
 const chk = (id, kind, o = {}) => ({ id, kind, coverage: 'measured', title: id, hero: { value: '1', label: 'of one' }, ...o });
 const LEVEL = /\b(level|tier|rank|stage|step|beginner|novice|starter|junior|senior|advanced|expert|master|pro|elite|top|bronze|silver|gold|platinum)\b|\d/i;

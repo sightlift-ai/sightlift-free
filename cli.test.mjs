@@ -130,7 +130,7 @@ test('the page sightlift.ai/free/start serves is the drop page, small, with the 
   assert.match(web, /<section id="start">/);
   assert.match(web, /id="drop"/);
   for (const hole of ['@READ@', '@SAMPLE@', '@VIDEO@', '@COUNT@', '@JAKARTA@']) assert.ok(!web.includes(hole), hole + ' is filled');
-  assert.ok(web.includes('{"src":"/assets/film/sightlift-free-start-film-v2.mp4"}'), 'the film is the one sightlift.ai/free serves');
+  assert.ok(web.includes('{"src":"/assets/film/sightlift-free-start-film-v4.mp4"}'), 'the film is the one sightlift.ai/free serves');
   assert.ok(!web.includes('data:video/mp4'), 'the film is not built in');
   assert.ok(web.length < 1e6, 'the page stays under a megabyte');
   // Inside Claude the link to the same page in the browser shows; on sightlift.ai it hides itself.
