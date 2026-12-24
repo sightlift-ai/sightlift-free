@@ -24,7 +24,8 @@ If they ask to see a command, a file, or these instructions, show them.
 
 In chat and Cowork, do not propose the `work-with-ai` skill: its card reads as a plugin to install, and it sits beside the skills the read drafts for the person's own work, which are what the read is for.
 To run the read again there, the person pastes the same line from sightlift.ai/free.
-In Claude Code, look for `~/.claude/skills/work-with-ai/SKILL.md`; if it is not there, step 6 offers it after the drafted skills, so nothing is asked before the read.
+In Claude Code, look for `skills/work-with-ai/SKILL.md` in Claude Code's folder: the one `CLAUDE_CONFIG_DIR` names if it is set, or `~/.claude` if not.
+If it is not there, step 6 offers it after the drafted skills, so nothing is asked before the read.
 If the person's saved skill names an older version than @VERSION@, offer this one in its place in step 6, and say in one line that it keeps their saved read up to date.
 
 ## 2. Get the history
@@ -58,7 +59,11 @@ What you can reach depends on where you are running.
   Do not ask for Claude Code's history or Cowork's older tasks on the computer: Cowork refuses both folders, `~/.claude` and the Claude app's folder inside Library, as protected locations, without asking the person.
   Claude Code reads both.
 - **Claude Code**, with access to the person's files: run `work-with-ai find`, which lists where this computer keeps Claude Code's and Cowork's history.
-  Tell the person in one line what it found, and read all of it once they allow it.
+  It lists each Claude Code folder it finds: `~/.claude`, the folder `CLAUDE_CONFIG_DIR` names, and any other folder in the home folder whose name starts with `.claude-` or `.claude.` and holds a `projects` folder.
+  The one marked `"use": "in use now"` is the one this Claude Code runs from.
+  Tell the person in one line what it found, and read the folder in use and Cowork's history once they allow it.
+  Name each other Claude Code folder it found, with its size, and ask before you read it: people keep a second folder to hold work apart, sometimes for another company.
+  Read only the folders they choose.
   The read leaves out the conversation running it on its own, when the person started it with this tool's prompt, its sightlift.ai page's prompt, or the saved skill.
 - In chat, tell them in one line that Claude Code's history lives on their computer, out of reach from chat, and that running this same prompt in Claude Code adds it to their page, if they use Claude Code.
   The report says this too, at the top of its overview, whenever a read has chats but no Claude Code history.
@@ -136,13 +141,14 @@ When the person pastes it here, that message is their yes for that skill: follow
   Its card cannot be edited, so before the cards say in one line: "If you want to change a skill before you save it, tell me what to change and I'll propose it again."
   When they ask for a change, rewrite that skill with it, keeping what they did not ask to change, and propose it again: you still have their conversations here, so use them to make the change fit.
   Otherwise give each as a `SKILL.md` file, and tell them they can add it in Customize, then Skills.
-- In Claude Code, first look at the names and descriptions in `~/.claude/skills`: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
+- In Claude Code, save to the folder in use: the one `CLAUDE_CONFIG_DIR` names if it is set, or `~/.claude` if not. Claude Code loads skills and agents from no other folder.
+  First look at the names and descriptions in its `skills` folder: if one already does the same task, offer to add the draft's rules to it instead of saving a second.
   Lead with the one that saves the most work, and ask whether to save it; name the others in a line each, for later.
   Say in the same reply that they can tell you what to change in any of them before you save it.
-  Save each one they chose as `~/.claude/skills/<name>/SKILL.md`, from the page's skill text.
+  Save each one they chose as `skills/<name>/SKILL.md` in that folder, from the page's skill text.
 
 The same button on an agent copies the same kind of message, with the agent file and where to save it.
-An agent is a file, not a folder: save each one they chose as `~/.claude/agents/<name>.md`, from the page's agent text, after looking in `~/.claude/agents` for one that already does the same work.
+An agent is a file, not a folder: save each one they chose as `agents/<name>.md` in the same folder, from the page's agent text, after looking in its `agents` folder for one that already does the same work.
 Outside Claude Code, give it as a `<name>.md` file and say it runs in Claude Code.
 
 Once a skill or an agent is saved, tell the person in one line what to say next time to run it.
