@@ -194,7 +194,8 @@ test('the skill on GitHub is ready to run: it names the package\'s version itsel
     `the skill names ${named.join(' and ') || 'no version'} and package.json says ${version}: a release changes the version in both`);
   assert.equal(run(['skill'], here).stdout, file, 'a skill installed from GitHub is the one Claude offers to save');
   // An install copies the whole folder a SKILL.md is in, and takes the repository's root for that folder when one is there.
-  assert.deepEqual(fs.readdirSync(path.dirname(SKILL)), ['SKILL.md'], 'the skill is alone in its folder');
+  // Finder leaves a .DS_Store in a folder it has shown, and .gitignore keeps it off GitHub.
+  assert.deepEqual(fs.readdirSync(path.dirname(SKILL)).filter((f) => f !== '.DS_Store'), ['SKILL.md'], 'the skill is alone in its folder');
   assert.equal(path.basename(path.dirname(SKILL)), /^---\nname: ([a-z0-9-]+)\n/.exec(file)[1], 'the folder has the skill\'s name');
   assert.ok(!fs.existsSync(path.join(here, 'SKILL.md')), 'the root has no SKILL.md, or an install would copy every file here');
 });
