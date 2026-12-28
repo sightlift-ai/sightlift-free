@@ -2,6 +2,16 @@
   "name": "@sightlift/free",
   "version": "0.0.28",
   "description": "SightLift Free for Claude: free tools Claude runs in your own account. The first, work-with-ai, reads your own Claude history where it already is and shows what you used AI for. Nothing is sent anywhere.",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "claude-cowork",
+    "anthropic",
+    "ai-usage",
+    "ai-adoption",
+    "usage-report",
+    "agent-skills"
+  ],
   "license": "MIT",
   "author": "SightLift, Inc.",
   "homepage": "https://sightlift.ai/free",
