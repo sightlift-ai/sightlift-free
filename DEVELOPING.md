@@ -18,7 +18,7 @@ It needs Node 18 or later and no packages.
 | `build.mjs` | Writes `dist/page.html` for the command line's `page` step, `dist/index.html`, the same page with no read, for its `start` step, and `dist/web.html`, that page with the start film, which sightlift.ai serves by path, which sightlift.ai/free/start serves; it refuses a page that names another host or calls anything that writes or runs a program, and ships the page without its comments and indentation, and fails if a comment survives in any of the three |
 | `strip_comments.mjs` | Takes the HTML, CSS and JS comments out of the built page, and finds any left. sightlift-ai/sightlift-site holds the same file as `tools/strip_comments.mjs`, which strips sightlift.ai on every deploy, so a fix to one belongs in the other |
 | `INSTRUCTIONS.md` | What Claude follows, with `@VERSION@` where the command line fills in the version it runs |
-| `SKILL.md` | The skill Claude offers to save, which runs the read again on request, and the file an install from GitHub copies (see "The skill on GitHub") |
+| `skills/work-with-ai/SKILL.md` | The skill Claude offers to save, which runs the read again on request, and the file an install from GitHub copies (see "The skill on GitHub") |
 | `*.test.mjs` | Tests on made-up histories |
 | `e2e/page.e2e.mjs` | Browser tests: the built page in Chromium, on sightlift.ai under the site's policy and framed as in Claude, through the Select window, a folder upload, a drop, the example, the story, every tab, the card buttons, and a phone screen. Each fails on an error in the page or a request it makes |
 | `.github/workflows/` | `test.yml` builds and tests every pull request, and runs the browser tests; `publish.yml` stages a version on npm with provenance when its `v` tag is pushed, and a maintainer approves it on npm with two-factor sign-in |
@@ -56,10 +56,13 @@ A retired connector, one whose maker's website many makers share, and a maker wi
 ## The skill on GitHub
 
 `npx skills add sightlift-ai/sightlift-free`, and any list of skills that links this repository, copies the skill from GitHub as it is, with no command to fill anything in.
-So `SKILL.md` is committed with the version in it, and `work-with-ai skill` prints the file as it is: a skill installed from GitHub is the one Claude offers to save.
+So `skills/work-with-ai/SKILL.md` is committed with the version in it, and `work-with-ai skill` prints the file as it is: a skill installed from GitHub is the one Claude offers to save.
 A release changes the version there, as it does in `package.json`, `package-lock.json` and `README.md`.
 A test fails while the skill names any version but `package.json`'s, on every pull request and again in `publish.yml` before it stages, so no pull request merges, and no version ships, with a skill that names another.
 From a version's merge until it is approved on npm, minutes so far, the skill on GitHub names a version npm does not have yet, as the README's command does, and a read started from either fails until then.
+The skill is alone in a folder with its name, because an install copies the whole folder a `SKILL.md` is in, and takes the repository's root for that folder when one is there.
+With the file at the root, an install put every file here, 8.8 MB with the tests and the film, into the person's skills folder (a test install, 2026-12-28).
+The command's own output folder is ignored at the root only (`/work-with-ai/` in `.gitignore`), so the rule leaves the skill's folder alone.
 
 ## What it counts
 

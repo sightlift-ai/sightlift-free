@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(here, 'cli.mjs');
-const SKILL = path.join(here, 'SKILL.md');
+const SKILL = path.join(here, 'skills', 'work-with-ai', 'SKILL.md');
 // Every read runs as of one fixed time, and the fixture's sessions sit at whole days before it.
 const NOW = '2026-12-04T15:00:00Z';
 const run = (args, cwd) => spawnSync(process.execPath, [cli, 'work-with-ai', ...args, ...(args[0] === 'count' ? ['--now', NOW] : [])],
@@ -193,6 +193,10 @@ test('the skill on GitHub is ready to run: it names the package\'s version itsel
   assert.deepEqual(named, [version],
     `the skill names ${named.join(' and ') || 'no version'} and package.json says ${version}: a release changes the version in both`);
   assert.equal(run(['skill'], here).stdout, file, 'a skill installed from GitHub is the one Claude offers to save');
+  // An install copies the whole folder a SKILL.md is in, and takes the repository's root for that folder when one is there.
+  assert.deepEqual(fs.readdirSync(path.dirname(SKILL)), ['SKILL.md'], 'the skill is alone in its folder');
+  assert.equal(path.basename(path.dirname(SKILL)), /^---\nname: ([a-z0-9-]+)\n/.exec(file)[1], 'the folder has the skill\'s name');
+  assert.ok(!fs.existsSync(path.join(here, 'SKILL.md')), 'the root has no SKILL.md, or an install would copy every file here');
 });
 
 test('the count says how many chats Claude reads whole with its own tool, besides the ones in full in ask-claude.txt', () => {
