@@ -1,4 +1,5 @@
 dist/
 *.tgz
 node_modules/
-work-with-ai/
+/work-with-ai/
+.DS_Store

@@ -261,9 +261,11 @@ const { flags, rest } = parse(args);
 const major = Number(process.versions.node.split('.')[0]);
 if (major < 18) fail(`This needs Node 18 or later; this computer has Node ${process.versions.node}.`);
 // Both name the exact version running, so a saved skill fetches the code the person first ran.
+// The instructions get it here. The skill is committed with it, since skills.sh copies the file from GitHub as it is, and a test holds it to package.json's.
+// It is alone in its folder, since skills.sh copies the whole folder.
 if (!TOOLS.includes(tool)) fail(`Usage: sightlift-free <tool> <step>. The tools: ${TOOLS.join(', ')}.`);
 else if (command === 'instructions' || command === 'skill') {
-  const file = command === 'skill' ? 'SKILL.md' : 'INSTRUCTIONS.md';
+  const file = command === 'skill' ? 'skills/work-with-ai/SKILL.md' : 'INSTRUCTIONS.md';
   process.stdout.write(fs.readFileSync(path.join(here, file), 'utf8').replaceAll('@VERSION@', VERSION));
 }
 else if (command === 'find') find();
