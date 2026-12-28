@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const cli = path.join(here, 'cli.mjs');
+const SKILL = path.join(here, 'SKILL.md');
 // Every read runs as of one fixed time, and the fixture's sessions sit at whole days before it.
 const NOW = '2026-12-04T15:00:00Z';
 const run = (args, cwd) => spawnSync(process.execPath, [cli, 'work-with-ai', ...args, ...(args[0] === 'count' ? ['--now', NOW] : [])],
@@ -181,6 +182,17 @@ test('the skill names the version Claude is running and is one SKILL.md a skill 
   assert.ok(r.stdout.includes('npm view @sightlift/free version'));
   assert.ok(r.stdout.includes('newer than ' + version));
   assert.ok(!r.stdout.includes('@VERSION@'));
+});
+
+// skills.sh, and any list of skills that links this repository, copies the skill from GitHub as it is, with no command to fill anything in.
+test('the skill on GitHub is ready to run: it names the package\'s version itself, and the command prints it as it is', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8')).version;
+  const file = fs.readFileSync(SKILL, 'utf8');
+  assert.ok(!file.includes('@VERSION@'), 'nothing in it is left for a command to fill in');
+  const named = [...new Set(file.match(/\d+\.\d+\.\d+/g))];
+  assert.deepEqual(named, [version],
+    `the skill names ${named.join(' and ') || 'no version'} and package.json says ${version}: a release changes the version in both`);
+  assert.equal(run(['skill'], here).stdout, file, 'a skill installed from GitHub is the one Claude offers to save');
 });
 
 test('the count says how many chats Claude reads whole with its own tool, besides the ones in full in ask-claude.txt', () => {
