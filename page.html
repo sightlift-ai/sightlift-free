@@ -6366,7 +6366,7 @@ self.onmessage = async function (ev) {
       again: { text: typed ? '\u201c' + it.quote + '\u201d' : it.name, n: it.n }, line: typed && it.days ? cap(daysSpan(it.days)) + '.' : '' };
   }
   function skillSlide(it) {
-    return { kicker: 'Claude drafted a skill for it', id: 'skill', tone: 5, big: 'Next time, say \u201c' + it.say + '\u201d', steps: it.d.steps.slice(0, 5).map(shortStep) };
+    return { kicker: 'SightLift drafted a skill for it', id: 'skill', tone: 5, big: 'Next time, say \u201c' + it.say + '\u201d', steps: it.d.steps.slice(0, 5).map(shortStep) };
   }
   // The last screen: every draft, and one way on, into Skills to make.
   function librarySlide() {

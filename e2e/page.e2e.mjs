@@ -518,8 +518,8 @@ test('with a skill drafted, the story goes from how the person works to their sk
   await o.f.waitForSelector('#story:not([hidden])');
   const n = await o.f.locator('#stProg i').count(), seen = [];
   for (let i = 0; i < n; i++) { seen.push(await o.f.textContent('#stBody')); if (i < n - 1) await o.f.press('#story', 'ArrowRight'); }
-  assert.deepEqual(seen.map((t) => (/^(An example|Your badge|One thing to change|You keep asking for this|Claude drafted a skill for it|Your skill library)/.exec(t) || [t])[0]),
-    ['An example', 'Your badge', 'One thing to change', 'You keep asking for this', 'Claude drafted a skill for it', 'Your skill library']);
+  assert.deepEqual(seen.map((t) => (/^(An example|Your badge|One thing to change|You keep asking for this|SightLift drafted a skill for it|Your skill library)/.exec(t) || [t])[0]),
+    ['An example', 'Your badge', 'One thing to change', 'You keep asking for this', 'SightLift drafted a skill for it', 'Your skill library']);
   assert.match(seen[2], /9.*Mondays you asked for “the weekly exec AI update” by hand/, 'the change is about how they work');
   assert.doesNotMatch(seen.join(' '), /password|pasted/, 'a pasted password is not in a story about working better (Michael, 2026-12-24)');
   assert.match(seen[3], /You typed this 7 times/);
