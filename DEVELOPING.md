@@ -158,7 +158,7 @@ sightlift.ai/free promises "Learn how you really use Claude and get skills to us
    The change here is `grade`'s `habit`, the first one outside Governance: a pasted password does not fit a story about working better, so it stays the first thing to do in the report.
    It is never the retyped request either, which is the next screen.
 2. **You keep asking for this**: the request the first draft takes over, as one message with its repeats stacked behind it (`againSlide`).
-3. **Claude drafted a skill for it**: the short phrase to say instead, and the first five steps the skill follows (`skillSlide`).
+3. **SightLift drafted a skill for it**: the short phrase to say instead, and the first five steps the skill follows (`skillSlide`).
 4. **Your skill library**: every skill and agent Claude drafted, and one way on, into Skills to make (`librarySlide`).
 
 The report then opens on Skills to make (`firstTab`).
