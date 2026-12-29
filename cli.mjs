@@ -85,10 +85,35 @@ function listFiles(root) {
   return out;
 }
 
+// Claude Code keeps its folder at ~/.claude unless CLAUDE_CONFIG_DIR moves it.
+// People who keep work apart, or who switch accounts, often have more than one, such as ~/.claude-work.
+// Each folder is listed once, however many names point at it, with the one in use now first.
+// "use" says which is which: Claude reads the one in use and asks before reading the others,
+// since another folder can hold work for another company.
+function claudeCodeFolders() {
+  const seen = new Set(), out = [];
+  const add = (p, use) => {
+    let real;
+    try { real = fs.realpathSync(p); } catch { real = path.resolve(p); }
+    if (seen.has(real)) return;
+    seen.add(real);
+    out.push({ history: 'Claude Code', path: p, use });
+  };
+  const set = process.env.CLAUDE_CONFIG_DIR;
+  if (set) add(set.replace(/^~(?=$|[\\/])/, os.homedir()), 'in use now');
+  add(home('.claude'), set ? 'other' : 'in use now');
+  let entries = [];
+  try { entries = fs.readdirSync(os.homedir(), { withFileTypes: true }); } catch {}
+  for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (/^\.claude[-.]./.test(e.name) && fs.existsSync(home(e.name, 'projects'))) add(home(e.name), 'other');
+  }
+  return out;
+}
+
 function find() {
   const places = [
-    // All of Claude Code's folder: its conversations, its scheduled tasks, and its skills. Settings and keys are never opened.
-    { history: 'Claude Code', path: home('.claude') },
+    // All of each Claude Code folder: its conversations, its scheduled tasks, and its skills. Settings and keys are never opened.
+    ...claudeCodeFolders(),
     { history: 'Cowork', path: coworkRoot() },
   ];
   for (const p of places) {
@@ -107,7 +132,7 @@ function find() {
 
 async function count(flags, paths) {
   if (!paths.length && !flags.chats && !flags.saved) {
-    fail('Name at least one folder to read, such as ~/.claude, ' +
+    fail('Name at least one folder to read, such as ~/.claude or the folder CLAUDE_CONFIG_DIR names, ' +
       'or give --chats with the list of conversations your tool for past chats returned.');
   }
   let listed = [];
@@ -139,7 +164,7 @@ async function count(flags, paths) {
   const jobs = C.pickFiles(list.map((f) => ({ ...f, file: null })));
   if (!jobs.length && paths.length) {
     fail('Those paths hold no Claude Code or Cowork session files. ' +
-      "Name Claude Code's folder, ~/.claude, or Cowork's local-agent-mode-sessions folder.");
+      "Name Claude Code's folder, ~/.claude or the folder CLAUDE_CONFIG_DIR names, or Cowork's local-agent-mode-sessions folder.");
   }
   const abs = new Map(list.map((f) => [f.path, f.abs]));
   const store = C.newStore(), dec = new TextDecoder(), started = Date.now();
